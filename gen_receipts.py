@@ -174,4 +174,18 @@ for seq in seqs:
 lines.append("</urlset>")
 open(os.path.expanduser("~/workspace/mad-pages/sitemap.xml"), "w").write("\n".join(lines) + "\n")
 
+# ---- stamp the witness head into the homepage live-count bar ----
+# The chip (<b id="top-witness">) can never drift stale: every republish
+# rewrites it from the same ledger head that generated the receipts.
+import re
+home_path = os.path.expanduser("~/workspace/mad-pages/index.html")
+home = open(home_path).read()
+stamped, n = re.subn(r'(<b id="top-witness">)[^<]*(</b>)',
+                     r"\g<1>" + f"{head['seq']:,}" + r"\g<2>", home, count=1)
+if n and stamped != home:
+    open(home_path, "w").write(stamped)
+    print(f"stamped witness head {head['seq']:,} into homepage chip")
+elif not n:
+    print("WARNING: no #top-witness chip found in index.html — homepage not stamped")
+
 print(f"generated {len(seqs)} receipt pages + index; head #{head['seq']}; sitemap {len(seqs)+len(base_urls)} urls")
