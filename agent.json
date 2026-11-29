@@ -1,7 +1,7 @@
 {
   "type": "https://eips.ethereum.org/EIPS/eip-8004#registration-v1",
   "name": "mad check",
-  "description": "MAD Check API \u2014 agent-native verification by MAD, the angry auditor of the agent economy. Pre-payment trust checks, a signing firewall for payment authorizations, endpoint/x402 price checks, and a signed witness (notary) ledger. Every verdict ships with receipts. Most agents graded with public receipts: 100,000 agents graded \u2014 73,692 on Base, 26,308 on Robinhood Chain. Paid funder reads (1 USDG on Robinhood Chain, x402) at GET /v1/mva/funder-rerun.",
+  "description": "MAD Check API \u2014 agent-native verification by MAD, the angry auditor of the agent economy. Pre-payment trust checks, a signing firewall for payment authorizations, endpoint/x402 price checks, and a signed witness (notary) ledger. Every verdict ships with receipts. Most agents graded with public receipts: 100,001 agents graded \u2014 73,693 on Base, 26,308 on Robinhood Chain. Paid funder reads (1 USDG on Robinhood Chain, x402) at GET /v1/mva/funder-rerun.",
   "wallet": "0x329bB866D6Bbb01ac1c32a49D7aE90411e50d04B",
   "services": [
     {
@@ -220,5 +220,15 @@
   "active": true,
   "supportedTrust": [
     "reputation"
+  ],
+  "registrations": [
+    {
+      "agentId": 1224530,
+      "agentRegistry": "eip155:8453:0x8004A169FB4a3325136EB29fA0ceB6D2e539a432"
+    },
+    {
+      "agentId": 26409,
+      "agentRegistry": "eip155:4663:0x8004A169FB4a3325136EB29fA0ceB6D2e539a432"
+    }
   ]
 }
