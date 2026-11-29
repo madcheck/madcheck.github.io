@@ -1,14 +1,14 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://madcheck.xyz/</loc><lastmod>2026-11-28</lastmod><priority>1.0</priority></url>
-  <url><loc>https://madcheck.xyz/report/</loc><lastmod>2026-11-28</lastmod><priority>0.9</priority></url>
-  <url><loc>https://madcheck.xyz/standing/</loc><lastmod>2026-11-28</lastmod><priority>0.9</priority></url>
-  <url><loc>https://madcheck.xyz/robinhood/</loc><lastmod>2026-11-28</lastmod><priority>0.9</priority></url>
-  <url><loc>https://madcheck.xyz/receipts/</loc><lastmod>2026-11-28</lastmod><priority>0.9</priority></url>
-  <url><loc>https://madcheck.xyz/mad-seal</loc><lastmod>2026-11-28</lastmod><priority>0.7</priority></url>
-  <url><loc>https://madcheck.xyz/mad-fix</loc><lastmod>2026-11-28</lastmod><priority>0.6</priority></url>
-  <url><loc>https://madcheck.xyz/mad-connect</loc><lastmod>2026-11-28</lastmod><priority>0.6</priority></url>
-  <url><loc>https://madcheck.xyz/mcp</loc><lastmod>2026-11-28</lastmod><priority>0.6</priority></url>
+  <url><loc>https://madcheck.xyz/</loc><lastmod>2026-11-29</lastmod><priority>1.0</priority></url>
+  <url><loc>https://madcheck.xyz/report/</loc><lastmod>2026-11-29</lastmod><priority>0.9</priority></url>
+  <url><loc>https://madcheck.xyz/standing/</loc><lastmod>2026-11-29</lastmod><priority>0.9</priority></url>
+  <url><loc>https://madcheck.xyz/robinhood/</loc><lastmod>2026-11-29</lastmod><priority>0.9</priority></url>
+  <url><loc>https://madcheck.xyz/receipts/</loc><lastmod>2026-11-29</lastmod><priority>0.9</priority></url>
+  <url><loc>https://madcheck.xyz/mad-seal</loc><lastmod>2026-11-29</lastmod><priority>0.7</priority></url>
+  <url><loc>https://madcheck.xyz/mad-fix</loc><lastmod>2026-11-29</lastmod><priority>0.6</priority></url>
+  <url><loc>https://madcheck.xyz/mad-connect</loc><lastmod>2026-11-29</lastmod><priority>0.6</priority></url>
+  <url><loc>https://madcheck.xyz/mcp</loc><lastmod>2026-11-29</lastmod><priority>0.6</priority></url>
   <url><loc>https://madcheck.xyz/receipts/1.html</loc><priority>0.4</priority></url>
   <url><loc>https://madcheck.xyz/receipts/2.html</loc><priority>0.4</priority></url>
   <url><loc>https://madcheck.xyz/receipts/3.html</loc><priority>0.4</priority></url>
@@ -1370,4 +1370,29 @@
   <url><loc>https://madcheck.xyz/receipts/1359.html</loc><priority>0.4</priority></url>
   <url><loc>https://madcheck.xyz/receipts/1360.html</loc><priority>0.4</priority></url>
   <url><loc>https://madcheck.xyz/receipts/1361.html</loc><priority>0.4</priority></url>
+  <url><loc>https://madcheck.xyz/receipts/1362.html</loc><priority>0.4</priority></url>
+  <url><loc>https://madcheck.xyz/receipts/1363.html</loc><priority>0.4</priority></url>
+  <url><loc>https://madcheck.xyz/receipts/1364.html</loc><priority>0.4</priority></url>
+  <url><loc>https://madcheck.xyz/receipts/1365.html</loc><priority>0.4</priority></url>
+  <url><loc>https://madcheck.xyz/receipts/1366.html</loc><priority>0.4</priority></url>
+  <url><loc>https://madcheck.xyz/receipts/1367.html</loc><priority>0.4</priority></url>
+  <url><loc>https://madcheck.xyz/receipts/1368.html</loc><priority>0.4</priority></url>
+  <url><loc>https://madcheck.xyz/receipts/1369.html</loc><priority>0.4</priority></url>
+  <url><loc>https://madcheck.xyz/receipts/1370.html</loc><priority>0.4</priority></url>
+  <url><loc>https://madcheck.xyz/receipts/1371.html</loc><priority>0.4</priority></url>
+  <url><loc>https://madcheck.xyz/receipts/1372.html</loc><priority>0.4</priority></url>
+  <url><loc>https://madcheck.xyz/receipts/1373.html</loc><priority>0.4</priority></url>
+  <url><loc>https://madcheck.xyz/receipts/1374.html</loc><priority>0.4</priority></url>
+  <url><loc>https://madcheck.xyz/receipts/1375.html</loc><priority>0.4</priority></url>
+  <url><loc>https://madcheck.xyz/receipts/1376.html</loc><priority>0.4</priority></url>
+  <url><loc>https://madcheck.xyz/receipts/1377.html</loc><priority>0.4</priority></url>
+  <url><loc>https://madcheck.xyz/receipts/1378.html</loc><priority>0.4</priority></url>
+  <url><loc>https://madcheck.xyz/receipts/1379.html</loc><priority>0.4</priority></url>
+  <url><loc>https://madcheck.xyz/receipts/1380.html</loc><priority>0.4</priority></url>
+  <url><loc>https://madcheck.xyz/receipts/1381.html</loc><priority>0.4</priority></url>
+  <url><loc>https://madcheck.xyz/receipts/1382.html</loc><priority>0.4</priority></url>
+  <url><loc>https://madcheck.xyz/receipts/1383.html</loc><priority>0.4</priority></url>
+  <url><loc>https://madcheck.xyz/receipts/1384.html</loc><priority>0.4</priority></url>
+  <url><loc>https://madcheck.xyz/receipts/1385.html</loc><priority>0.4</priority></url>
+  <url><loc>https://madcheck.xyz/receipts/1386.html</loc><priority>0.4</priority></url>
 </urlset>
