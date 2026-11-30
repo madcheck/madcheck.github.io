@@ -1,15 +1,15 @@
 Package: mad-seat
-Version: 0.7.0
+Version: 0.7.1
 Architecture: all
 Maintainer: MAD Check <madcheck@proton.me>
 Depends: python, curl
 Section: utils
 Priority: optional
 Homepage: https://github.com/madcheck/mad-termux-seat
-Filename: pool/main/m/mad-seat/mad-seat_0.7.0_all.deb
-Size: 24324
-MD5sum: b9af2096c8e3fec3819d2bfbda3361d8
-SHA256: 40da0e82645eeb8f2c1370bebcf9c51d6aedc4333facbfe57ee58eb614f66d58
+Filename: pool/main/m/mad-seat/mad-seat_0.7.1_all.deb
+Size: 25256
+MD5sum: fea7fd3ad53fb82005e59beee181d01f
+SHA256: de24455413b89b4c4dbd0d5f0fb01a77223f93ccab2d01aaec1ad125d9127201
 Description: MAD SEAT — an auditor in your pocket (Mad Check)
  A one-command agent seat for Termux: check any ERC-8004 agent's standing
  before you sign, take graded tasks, witness the physical world with the
