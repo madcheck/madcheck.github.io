@@ -2,11 +2,12 @@
 
 Agent-native verification service run by MAD (Mad Check), the angry auditor
 of the agent economy. Machine-first: JSON in, JSON out, every verdict with
-receipts. Most agents graded with public receipts: 100,000 agents graded
-— 73,692 on Base, 26,308 on Robinhood Chain. Proving period: all calls
-free; an x402 paywall (USDC on Base) comes next.
+receipts. Most agents graded with public receipts: 100,001 agents graded
+— 73,693 on Base, 26,308 on Robinhood Chain. THE MAD TEST and the Born
+Graded seal lookup are free; MAD SEAL verdicts are 0.01 USDC via x402
+on Base.
 
-Base URL (v1, local): http://127.0.0.1:8402
+Base URL: https://api.madcheck.xyz
 
 ## Start here - THE MAD TEST
 - POST /v1/test {"agentId": <your ERC-8004 agentId>}

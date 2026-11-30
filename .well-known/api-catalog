@@ -1,0 +1,24 @@
+{
+  "linkset": [{
+    "anchor": "https://madcheck.xyz/",
+    "service-desc": [{
+      "href": "https://madcheck.xyz/openapi.json",
+      "type": "application/json",
+      "title": "MAD Check OpenAPI description"
+    }],
+    "service-doc": [{
+      "href": "https://madcheck.xyz/llms.txt",
+      "type": "text/plain",
+      "title": "MAD Check llms.txt service map"
+    }],
+    "service-meta": [{
+      "href": "https://madcheck.xyz/.well-known/agent.json",
+      "type": "application/json",
+      "title": "MAD Check ERC-8004 agent card"
+    }, {
+      "href": "https://api.madcheck.xyz/mcp",
+      "type": "application/json",
+      "title": "MAD Check MCP server descriptor"
+    }]
+  }]
+}
