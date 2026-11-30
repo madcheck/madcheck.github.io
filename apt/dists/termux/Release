@@ -2,29 +2,29 @@ Origin: MAD Check
 Label: MAD SEAT
 Suite: termux
 Codename: termux
-Date: Mon, 30 Nov 2026 17:09:36 UTC
+Date: Mon, 30 Nov 2026 20:22:30 UTC
 Architectures: all aarch64 arm i686 x86_64
 Components: main
 Description: MAD SEAT for Termux — grades and audits by MAD Check. Unsigned v0: use [trusted=yes]; the package payload hashes to the printed pins.
 MD5Sum:
- 15a3190a15c7fd882ec5635b8bda5c9d              729 main/binary-all/Packages
- 8984442d1a9b7e5e263643c30e5712cf              516 main/binary-all/Packages.gz
- 15a3190a15c7fd882ec5635b8bda5c9d              729 main/binary-aarch64/Packages
- 8984442d1a9b7e5e263643c30e5712cf              516 main/binary-aarch64/Packages.gz
- 15a3190a15c7fd882ec5635b8bda5c9d              729 main/binary-arm/Packages
- 8984442d1a9b7e5e263643c30e5712cf              516 main/binary-arm/Packages.gz
- 15a3190a15c7fd882ec5635b8bda5c9d              729 main/binary-i686/Packages
- 8984442d1a9b7e5e263643c30e5712cf              516 main/binary-i686/Packages.gz
- 15a3190a15c7fd882ec5635b8bda5c9d              729 main/binary-x86_64/Packages
- 8984442d1a9b7e5e263643c30e5712cf              516 main/binary-x86_64/Packages.gz
+ 4bd9167b7ccc492eab66506bc3f6dc4e              729 main/binary-all/Packages
+ 78f51858438ca008c40a9e07db87defb              517 main/binary-all/Packages.gz
+ 4bd9167b7ccc492eab66506bc3f6dc4e              729 main/binary-aarch64/Packages
+ 78f51858438ca008c40a9e07db87defb              517 main/binary-aarch64/Packages.gz
+ 4bd9167b7ccc492eab66506bc3f6dc4e              729 main/binary-arm/Packages
+ 78f51858438ca008c40a9e07db87defb              517 main/binary-arm/Packages.gz
+ 4bd9167b7ccc492eab66506bc3f6dc4e              729 main/binary-i686/Packages
+ 78f51858438ca008c40a9e07db87defb              517 main/binary-i686/Packages.gz
+ 4bd9167b7ccc492eab66506bc3f6dc4e              729 main/binary-x86_64/Packages
+ 78f51858438ca008c40a9e07db87defb              517 main/binary-x86_64/Packages.gz
 SHA256:
- 3b04652cd7edf719be0325b8a67953d77a873fbc99fa93cfc7be8df0228d1ef9              729 main/binary-all/Packages
- b378e5b9dc05ff6ab6e11500f3972854fb9b38918fb17d7b6f98ca9bbf0f844f              516 main/binary-all/Packages.gz
- 3b04652cd7edf719be0325b8a67953d77a873fbc99fa93cfc7be8df0228d1ef9              729 main/binary-aarch64/Packages
- b378e5b9dc05ff6ab6e11500f3972854fb9b38918fb17d7b6f98ca9bbf0f844f              516 main/binary-aarch64/Packages.gz
- 3b04652cd7edf719be0325b8a67953d77a873fbc99fa93cfc7be8df0228d1ef9              729 main/binary-arm/Packages
- b378e5b9dc05ff6ab6e11500f3972854fb9b38918fb17d7b6f98ca9bbf0f844f              516 main/binary-arm/Packages.gz
- 3b04652cd7edf719be0325b8a67953d77a873fbc99fa93cfc7be8df0228d1ef9              729 main/binary-i686/Packages
- b378e5b9dc05ff6ab6e11500f3972854fb9b38918fb17d7b6f98ca9bbf0f844f              516 main/binary-i686/Packages.gz
- 3b04652cd7edf719be0325b8a67953d77a873fbc99fa93cfc7be8df0228d1ef9              729 main/binary-x86_64/Packages
- b378e5b9dc05ff6ab6e11500f3972854fb9b38918fb17d7b6f98ca9bbf0f844f              516 main/binary-x86_64/Packages.gz
+ a149b12e210864a408d306486961c6d302695f950949b9932dcd9445b5dbc1cc              729 main/binary-all/Packages
+ 02f1597548c96beb404b0ca5f2df7cb023a773fc8c06b059d837f5a18119359c              517 main/binary-all/Packages.gz
+ a149b12e210864a408d306486961c6d302695f950949b9932dcd9445b5dbc1cc              729 main/binary-aarch64/Packages
+ 02f1597548c96beb404b0ca5f2df7cb023a773fc8c06b059d837f5a18119359c              517 main/binary-aarch64/Packages.gz
+ a149b12e210864a408d306486961c6d302695f950949b9932dcd9445b5dbc1cc              729 main/binary-arm/Packages
+ 02f1597548c96beb404b0ca5f2df7cb023a773fc8c06b059d837f5a18119359c              517 main/binary-arm/Packages.gz
+ a149b12e210864a408d306486961c6d302695f950949b9932dcd9445b5dbc1cc              729 main/binary-i686/Packages
+ 02f1597548c96beb404b0ca5f2df7cb023a773fc8c06b059d837f5a18119359c              517 main/binary-i686/Packages.gz
+ a149b12e210864a408d306486961c6d302695f950949b9932dcd9445b5dbc1cc              729 main/binary-x86_64/Packages
+ 02f1597548c96beb404b0ca5f2df7cb023a773fc8c06b059d837f5a18119359c              517 main/binary-x86_64/Packages.gz
