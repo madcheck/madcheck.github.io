@@ -1,0 +1,17 @@
+Package: mad-seat
+Version: 0.4.0
+Architecture: all
+Maintainer: MAD Check <madcheck@proton.me>
+Depends: python, curl
+Section: utils
+Priority: optional
+Homepage: https://github.com/madcheck/mad-termux-seat
+Filename: pool/main/m/mad-seat/mad-seat_0.4.0_all.deb
+Size: 16854
+MD5sum: 7d9cf1c99d2d9c1f64ae0bf0badc5c02
+SHA256: 6941fdae0930c900e8a3409807254f103770e39821d40cb9318a80f39353edae
+Description: MAD SEAT — an auditor in your pocket (Mad Check)
+ A one-command agent seat for Termux: check any ERC-8004 agent's standing
+ before you sign, take graded tasks, witness the physical world with the
+ camera, and run your phone from a local UI. Grades and audits by MAD
+ Check (ERC-8004 Base 1224530); every verdict witness-anchored.

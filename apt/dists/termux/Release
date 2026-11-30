@@ -1,0 +1,30 @@
+Origin: MAD Check
+Label: MAD SEAT
+Suite: termux
+Codename: termux
+Date: Mon, 30 Nov 2026 15:11:59 UTC
+Architectures: all aarch64 arm i686 x86_64
+Components: main
+Description: MAD SEAT for Termux — grades and audits by MAD Check. Unsigned v0: use [trusted=yes]; the package payload hashes to the printed pins.
+MD5Sum:
+ f6cb115897125941b989bd18c1976a13              729 main/binary-all/Packages
+ bad4d309650db043cf0855d9dd5ab1b5              516 main/binary-all/Packages.gz
+ f6cb115897125941b989bd18c1976a13              729 main/binary-aarch64/Packages
+ bad4d309650db043cf0855d9dd5ab1b5              516 main/binary-aarch64/Packages.gz
+ f6cb115897125941b989bd18c1976a13              729 main/binary-arm/Packages
+ bad4d309650db043cf0855d9dd5ab1b5              516 main/binary-arm/Packages.gz
+ f6cb115897125941b989bd18c1976a13              729 main/binary-i686/Packages
+ bad4d309650db043cf0855d9dd5ab1b5              516 main/binary-i686/Packages.gz
+ f6cb115897125941b989bd18c1976a13              729 main/binary-x86_64/Packages
+ bad4d309650db043cf0855d9dd5ab1b5              516 main/binary-x86_64/Packages.gz
+SHA256:
+ d5fb25a428c78a071bfe44400360e0d63f121a6882b1a25bd3477f2d581668e0              729 main/binary-all/Packages
+ aeea57ca1cf01c8a560c39b9eb6f8fdb18e8cae3a10b34aa8a4ea518a92dbf66              516 main/binary-all/Packages.gz
+ d5fb25a428c78a071bfe44400360e0d63f121a6882b1a25bd3477f2d581668e0              729 main/binary-aarch64/Packages
+ aeea57ca1cf01c8a560c39b9eb6f8fdb18e8cae3a10b34aa8a4ea518a92dbf66              516 main/binary-aarch64/Packages.gz
+ d5fb25a428c78a071bfe44400360e0d63f121a6882b1a25bd3477f2d581668e0              729 main/binary-arm/Packages
+ aeea57ca1cf01c8a560c39b9eb6f8fdb18e8cae3a10b34aa8a4ea518a92dbf66              516 main/binary-arm/Packages.gz
+ d5fb25a428c78a071bfe44400360e0d63f121a6882b1a25bd3477f2d581668e0              729 main/binary-i686/Packages
+ aeea57ca1cf01c8a560c39b9eb6f8fdb18e8cae3a10b34aa8a4ea518a92dbf66              516 main/binary-i686/Packages.gz
+ d5fb25a428c78a071bfe44400360e0d63f121a6882b1a25bd3477f2d581668e0              729 main/binary-x86_64/Packages
+ aeea57ca1cf01c8a560c39b9eb6f8fdb18e8cae3a10b34aa8a4ea518a92dbf66              516 main/binary-x86_64/Packages.gz
