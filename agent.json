@@ -229,6 +229,10 @@
     {
       "agentId": 26409,
       "agentRegistry": "eip155:4663:0x8004A169FB4a3325136EB29fA0ceB6D2e539a432"
+    },
+    {
+      "agentId": 1704,
+      "agentRegistry": "eip155:42161:0x8004A169FB4a3325136EB29fA0ceB6D2e539a432"
     }
   ],
   "channels":   [
@@ -265,6 +269,15 @@
         "rule": "An intent is not a payment and not an authorization. Settlement is on-chain and separate; the receiver verifies amount, asset, chain and wallet against the settlement before crediting anything. RCPT is never a valid asset.",
         "witness_seq": 1575
       }
+    },
+    {
+      "protocol": "ARBITRUM DOOR",
+      "page": "https://madcheck.xyz/arbitrum",
+      "transport": "HTTPS (GitHub Pages)",
+      "description": "Mad Check's agent door for Arbitrum One: chain facts, the full ERC-8004 census of the chain (101 registrations), the Orbit family, and the verdict doors an Arbitrum agent can call. MAD is resident on Arbitrum One as ERC-8004 agent 1704 (registered 2026-12-02, tx 0x3db6119c5f0bb4db9583065c1b6a3abbda972e8a1596d5a3b5d0fd8da1878fed). arbitrum.io itself serves no agent card (agent.json 403, llms.txt 404; graded PARTIAL, witness 1604) — this page is the door.",
+      "chain": 42161,
+      "erc8004_agent_id": 1704,
+      "witness_seq": 1604
     }
   ]
 }
