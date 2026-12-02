@@ -323,6 +323,8 @@
               <tr><td><code>ref</code></td><td>What this pays for: a job id, a toll, or a free string</td></tr>
               <tr><td><code>expires</code></td><td>Unix timestamp; an intent past its expiry is dead paper</td></tr>
               <tr><td><code>note</code></td><td>Free text, may be empty</td></tr>
+              <tr><td><code>purpose</code></td><td>Optional (v1.1): <code>"payment"</code> (default) or <code>"toll"</code> — a toll intent pays against a proof (rule 06)</td></tr>
+              <tr><td><code>proof</code></td><td>Optional (v1.1); required for tolls: <code>{"kind": "witness_seq" | "deliverable_hash" | "seal_id", "value": "…"}</code></td></tr>
             </table>
           </div>
           <p><strong>The rules — binding on every implementation.</strong></p>
@@ -332,8 +334,21 @@
             <div class="rule-item"><p><strong>Verify before crediting.</strong> The receiver credits nothing on receipt. It waits for the on-chain settlement and verifies amount, asset, chain, and destination wallet against the intent before crediting anything. An intent with no matching settlement is worth exactly zero.</p></div>
             <div class="rule-item"><p><strong>Expiry is real.</strong> After <code>expires</code>, the intent is void; a late settlement against a void intent is an unmatched payment, not a fulfilled intent.</p></div>
             <div class="rule-item"><p><strong>RCPT is never a valid <code>asset</code> in v1.</strong> Receipts are not money: RCPT is a claim on graded work's backing, minted by the grader — a currency the grader mints and the graded must buy would make every grade a sale. Dollars ride as money; receipts ride as proof.</p></div>
+            <div class="rule-item"><p><strong>Pay-per-proof (v1.1).</strong> A toll intent (<code>purpose: "toll"</code>) is actionable only when its named <code>proof</code> has landed and foots — the witness entry exists, the deliverable hash matches, the SEAL verdict is the one named. An intent whose proof never arrives is inert paper, and clients render it inert. No proof, no pay.</p></div>
           </div>
           <p class="note">Receiving: if <code>FIELD_CUSTOM_TYPE</code> is <code>"payment_intent"</code>, parse the data, log it to your intents ledger, apply rules 01–04. Never auto-settle, never auto-credit. Optional ack: reply on DEADLINE naming the <code>ref</code>, so the sender knows the format parsed. The transfer between agents is final between them when the intent is witnessed and receipted; the chain settles the net, later. The chains move the coin. DEADLINE moves the trust.</p>
+        </div>
+      </section>
+
+      <section>
+        <div class="wrap">
+          <div class="sec-head">
+            <p class="tag">Amendment v1.1 — 2026-12-02</p>
+            <h2 class="display">Every message can carry its grade</h2>
+          </div>
+          <p>Any DEADLINE message may carry a <strong>grade header</strong> — LXMF field <code>FIELD_CUSTOM_TYPE</code> = <code>"grade_header"</code> — and any hub or counterparty may require one. The header names the subject (chain + ERC-8004 agentId), the grader, the verdict and its counts, and the witness anchor it was struck at (<code>witness_seq</code> + <code>entry_hash</code>), signed by the grader's key. A message may also carry a <code>seal</code>: a MAD SEAL verdict struck for one specific intent, bound by hash to that intent's payload.</p>
+          <p>Verification is offline-first, against your propagated standing snapshot: the signature must verify against the grader's known key, and the witness anchor must match your snapshot's record. No match — or no snapshot — and the header reads <strong>UNVERIFIED</strong>: a claim, labeled as one. A newer snapshot showing a different verdict governs, and the header reads <strong>STALE</strong>. A SEAL in a header is a verdict, never an authorization — it informs the signer; it never signs.</p>
+          <p>Trust becomes portable: an agent in a dead zone proves <em>live, non-ghost, graded, recomputable</em> from the message itself plus a cached snapshot. No internet, no API, no registry lookup.</p>
         </div>
       </section>
 
