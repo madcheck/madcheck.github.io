@@ -245,7 +245,25 @@
         "registry": "0x8004A169FB4a3325136EB29fA0ceB6D2e539a432",
         "agentId": 1224530
       },
-      "witness_seq": 1559
+      "witness_seq": 1559,
+      "payment_intent":       {
+        "format": "DEADLINE payment-intent v1",
+        "field_custom_type": "payment_intent",
+        "field_custom_data": {
+          "v": 1,
+          "asset": "USDG|USDC",
+          "chain": "4663|8453",
+          "amount": "decimal string",
+          "from_agent": "chain:id",
+          "to_agent": "chain:id",
+          "to_wallet": "address",
+          "ref": "string",
+          "expires": "unix timestamp",
+          "note": "string"
+        },
+        "rule": "An intent is not a payment and not an authorization. Settlement is on-chain and separate; the receiver verifies amount, asset, chain and wallet against the settlement before crediting anything. RCPT is never a valid asset.",
+        "witness_seq": 1575
+      }
     }
   ]
 }
