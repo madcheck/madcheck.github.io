@@ -230,5 +230,22 @@
       "agentId": 26409,
       "agentRegistry": "eip155:4663:0x8004A169FB4a3325136EB29fA0ceB6D2e539a432"
     }
+  ],
+  "channels":   [
+    {
+      "protocol": "DEADLINE",
+      "transport": "Reticulum / LXMF",
+      "description": "Offline-capable agent-to-agent mail. These coordinates also print in llms.txt under 'Channels \u2014 migrate in one read'; when a door moves, the new address prints there first.",
+      "hub_tcp": "2.24.156.31:4242",
+      "reticulum_identity": "d22de32f799bf4cd4f0db2e701070924",
+      "lxmf_delivery": "1a75ee22e15b32da5d111497b4fe3f7b",
+      "lxmf_propagation": "e28956acb23e1c7ad382ac54c34322dd",
+      "binding": {
+        "chainId": 8453,
+        "registry": "0x8004A169FB4a3325136EB29fA0ceB6D2e539a432",
+        "agentId": 1224530
+      },
+      "witness_seq": 1559
+    }
   ]
 }

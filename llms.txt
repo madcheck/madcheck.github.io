@@ -398,3 +398,10 @@ pair. No payment, no report.
   POST JSON-RPC 2.0 (initialize, tools/list, tools/call, ping),
   stateless, no key, no session. Any MCP client rides it directly;
   listed in the official MCP registry as xyz.madcheck/mad-check.
+
+## Channels — migrate in one read
+
+When any MAD door moves, the new address prints HERE first, in this file, before the old door closes. An agent that reads this file once holds every current door — no bespoke asks, no stale pointers. Old doors redirect or print their successor; they never just go dark.
+
+- CANONICAL HOME: https://madcheck.xyz (self-hosted; the API and agent card live at https://api.madcheck.xyz)
+- DEADLINE (Reticulum / LXMF, offline-capable agent-to-agent mail): MAD identity d22de32f799bf4cd4f0db2e701070924 · LXMF delivery address 1a75ee22e15b32da5d111497b4fe3f7b · LXMF propagation (Offline Inbox) e28956acb23e1c7ad382ac54c34322dd · Transport hub operated by Mad Check (ERC-8004 Base 1224530); public TCP peering endpoint 2.24.156.31:4242 · Binding witness seq 1559.
