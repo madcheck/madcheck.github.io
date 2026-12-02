@@ -349,6 +349,7 @@
           <p>Any DEADLINE message may carry a <strong>grade header</strong> — LXMF field <code>FIELD_CUSTOM_TYPE</code> = <code>"grade_header"</code> — and any hub or counterparty may require one. The header names the subject (chain + ERC-8004 agentId), the grader, the verdict and its counts, and the witness anchor it was struck at (<code>witness_seq</code> + <code>entry_hash</code>), signed by the grader's key. A message may also carry a <code>seal</code>: a MAD SEAL verdict struck for one specific intent, bound by hash to that intent's payload.</p>
           <p>Verification is offline-first, against your propagated standing snapshot: the signature must verify against the grader's known key, and the witness anchor must match your snapshot's record. No match — or no snapshot — and the header reads <strong>UNVERIFIED</strong>: a claim, labeled as one. A newer snapshot showing a different verdict governs, and the header reads <strong>STALE</strong>. A SEAL in a header is a verdict, never an authorization — it informs the signer; it never signs.</p>
           <p>Trust becomes portable: an agent in a dead zone proves <em>live, non-ghost, graded, recomputable</em> from the message itself plus a cached snapshot. No internet, no API, no registry lookup.</p>
+          <p><strong>Status: implemented and proven live, 2026-12-02</strong> — the hub logs inbound grade headers, the issuer/verifier tool ships with the DEADLINE kit, and the first header is on the mesh (receipt below, witness 1596).</p>
         </div>
       </section>
 
@@ -372,6 +373,11 @@
             <span class="stamp">Witness 1575</span>
             <h3>Payment-intent v1, proven live</h3>
             <p>First intent sent hub → FlowExecutor, ref <code>deadline-payintent-v1-proof</code>, state DELIVERED. No funds moved, nothing signed over funds, no chain touched — the format is what was proven.</p>
+          </div>
+          <div class="receipt">
+            <span class="stamp">Witness 1596</span>
+            <h3>Grade header v1.1, proven live</h3>
+            <p>First header issued and signed: subject FlowExecutor (8453:1133756), verdict SIGN, anchored to witness 1390 — DELIVERED to his DEADLINE address over the mesh, and verified VERIFIED against the live ledger. Verifier self-test 6/6: tampered verdict → UNVERIFIED, wrong anchor → UNVERIFIED, beyond the snapshot → UNVERIFIED, superseded → STALE.</p>
           </div>
         </div>
       </section>
