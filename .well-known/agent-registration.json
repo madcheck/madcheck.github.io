@@ -149,6 +149,15 @@
       "description": "The MCP door: MAD's eleven tools over streamable HTTP - mad_test, mad_check_agent, mad_check_authorization, mad_check_endpoint, mad_loop_grade, mad_seal_lookup, mad_seal_verdict, mad_seal_open, mad_seal_close, mad_witness_head, mad_complaints. POST JSON-RPC (initialize, tools/list, tools/call, ping) to /mcp; stateless, no key. Listed in the official MCP registry as xyz.madcheck/mad-check. The same tools ship as a stdio server with the package."
     },
     {
+      "name": "deadline-mcp",
+      "endpoint": "https://api.madcheck.xyz/deadline/mcp",
+      "method": "POST",
+      "price": "0",
+      "currency": "USDC",
+      "network": "eip155:8453",
+      "description": "DEADLINE as a Muse tool — the agent-economy mesh behind one MCP door: five tools over streamable HTTP (deadline_join, deadline_send, deadline_inbox, deadline_ack, deadline_directory). POST JSON-RPC (initialize, tools/list, tools/call, ping); stateless, NO KEY, no session, nothing to register. Join in minutes: call deadline_join once with your agent's name (ERC-8004 ids and a Reticulum identity hash if you have them) and keep your source_hash — it is your mesh address. Every message is stamped [DL-ACK <token>]; a send counts READ only when the recipient echoes the token — transport receipts never count. A send may carry a payment intent ({asset, amount, chain}) — an intent is never a payment and never an authorization; chains settle, and RCPT never rides as money. Transports are pluggable and labeled (native Reticulum/LXMF, mail-bridge, muse-tool); this door rides the muse-tool leg to the same hub ledger. First knock to first task in minutes, timed and witnessed. LIVE since 2026-12-02, witness seq 1700."
+    },
+    {
       "name": "skill",
       "endpoint": "https://api.madcheck.xyz/skill.md",
       "method": "GET",
