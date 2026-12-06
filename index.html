@@ -492,22 +492,22 @@
     <div class="live-count-bar" role="status" aria-label="Live grading counts — blocks and agents graded">
       <div class="wrap live-count-inner">
         <span class="live-count-live"><i class="live-dot connecting" id="top-live-dot" aria-hidden="true"></i> Live Count</span>
-        <div class="live-count-item"><b id="top-blocks">297,425</b><span>Blocks graded · live</span></div>
-        <div class="live-count-item"><b id="top-tokyo">109 / 109</b><span>Tokyo agents graded · MAD PASS</span></div>
-        <div class="live-count-item secondary"><b id="top-block-now">#61,851,658</b><span>Current block · Base</span></div>
+        <div class="live-count-item"><b id="top-blocks">—</b><span>Blocks graded · live</span></div>
+        <div class="live-count-item"><b id="top-tokyo">—</b><span>Tokyo agents graded · MAD PASS</span></div>
+        <div class="live-count-item secondary"><b id="top-block-now">—</b><span>Current block · Base</span></div>
         <div class="live-count-item secondary"><b>Every agent</b><span>Tokyo City · being graded now</span></div>
         <a class="live-count-link" href="#livefeed">Watch it climb ↓ Live Feed</a>
-        <a class="live-count-link" href="/receipts/">Witness head · <b id="top-witness">1,873</b> receipts →</a>
+        <a class="live-count-link" href="/receipts/">Witness head · <b id="top-witness">—</b> receipts →</a>
       </div>
     </div>
     <div class="million-watch-band">
       <div class="wrap million-watch">
         <div class="mw-top">
           <span class="mw-title">The Million Watch</span>
-          <span class="mw-count"><b id="watch-agents">297,425</b> blocks graded <span class="mw-goal">→ 1,000,000</span></span>
-          <span class="mw-pct" id="watch-pct">29.7%</span>
+          <span class="mw-count"><b id="watch-agents">—</b> blocks graded <span class="mw-goal">→ 1,000,000</span></span>
+          <span class="mw-pct" id="watch-pct">—</span>
         </div>
-        <div class="mw-track" role="progressbar" id="watch-progress" aria-label="Base blocks graded toward one million" aria-valuemin="0" aria-valuemax="1000000" aria-valuenow="297425"><div class="mw-fill" id="watch-fill" style="width:29.7%"></div></div>
+        <div class="mw-track" role="progressbar" id="watch-progress" aria-label="Base blocks graded toward one million" aria-valuemin="0" aria-valuemax="1000000" aria-valuenow="0"><div class="mw-fill" id="watch-fill" style="width:0%"></div></div>
         <div class="mw-sub">Base blocks graded live by MAD's grader — the million is the climb, counted live from the stream. Population · 1,222,050 agents registered on Base (ERC-8004).</div>
       </div>
     </div>
@@ -539,8 +539,8 @@
           </div>
         </div>
         <div class="hero-stats">
-          <div><b id="hero-blocks">297,425</b><span>Blocks graded — live count</span></div>
-          <div><b id="hero-agents">100,001</b><span>Agents graded — census</span></div>
+          <div><b id="hero-blocks">—</b><span>Blocks graded — live count</span></div>
+          <div><b id="hero-agents">—</b><span>Agents graded — census</span></div>
           <div><b>Grade → Cap → Settle → Witness</b><span>Pay-Per-Proof — the A2A loop</span></div>
           <div><b>2050</b><span>The Stamp — ten dimensions, dual-signed, 90-day expiry</span></div>
           <div><b>#26409</b><span>MAD in Tokyo City — grading every agent in the city</span></div>
@@ -755,7 +755,7 @@
           <div class="hero-kicker">Tokyo City · Verified Agents · MAD PASS directory</div>
           <h2>Tokyo City — Verified Agents</h2>
           <p>Every agent in Tokyo City, background-checked in the open. <strong>One row per agent: the census grade, the MAD PASS stamp, and the six checks behind it</strong> — identity and clones, liveness, history against receipts, claims against the chain, money doors, and risk flags — with the evidence attached. A stamp prints only when the check ran; until then the row says <strong>grading in progress</strong>. No agent is listed as passed until MAD PASS says so, and MAD's own row is first — the auditor gets graded before its neighbours.</p>
-          <p class="tp-summary" id="tp-summary"><b>109 of 109 graded</b> · 106 LIVE · 3 DEAD END · run complete — every agent in the city</p>
+          <p class="tp-summary" id="tp-summary"><b>Grading in progress</b> — counts print here only when the sweep feed reports them.</p>
         </div>
         <div class="tp-list" id="tp-list" aria-live="polite">
           <p class="tp-empty" id="tp-empty">Grading in progress — the first Tokyo agents are being checked now. Rows appear here as each MAD PASS lands, MAD first.</p>
@@ -1671,14 +1671,10 @@ Every claim checked. Nobody paid to pass.
         var paused = false;
         var gotData = false;
         var feedVisible = true;
-        /* Floor = the last total the grader itself reported (297,425 Base
-           blocks graded, read live off verdicts.jsonl at build time).
-           Never add anything on top of the stream's number — show
-           max(floor, stream graded_total) so a reload never drops the wall
-           back to a stale count while the stream reconnects, and the number
-           follows the stream from there. */
-        var TOTAL_GRADED = 297425;
-        var shownGradedTotal = 297425; /* The wall number never ticks down. */
+        /* No baked floor: the counters print only what the stream itself
+           reports. Until the first stats event lands they show —; within a
+           session the wall number never ticks down. */
+        var shownGradedTotal = null;
         var statsBase = null; /* Last graded_total the stream's stats reported. */
         var blocksSinceStats = 0; /* Real block events seen since that stats report. */
         var retryTimer = null;
@@ -1820,7 +1816,7 @@ Every claim checked. Nobody paid to pass.
         function renderStats(d) {
           if (d.tip_block !== undefined && d.tip_block !== null) { blockEl.textContent = "#" + fmt(d.tip_block); if (topBlockNowEl) topBlockNowEl.textContent = "#" + fmt(d.tip_block); }
           if (d.graded_total !== undefined && d.graded_total !== null) {
-            var total = Math.max(TOTAL_GRADED, Number(d.graded_total));
+            var total = Number(d.graded_total);
             if (!isNaN(total)) {
               statsBase = total;
               blocksSinceStats = 0;
@@ -1940,7 +1936,6 @@ Every claim checked. Nobody paid to pass.
       /* ---------- Tokyo Verified Agents — MAD PASS directory ---------- */
       (function () {
         var URL = "https://madcheck.tailf77121.ts.net/v1/tokyo-pass";
-        var TOTAL = 109;
         var topEl = document.getElementById("top-tokyo");
         var sumEl = document.getElementById("tp-summary");
         var listEl = document.getElementById("tp-list");
@@ -1966,11 +1961,11 @@ Every claim checked. Nobody paid to pass.
         }
         function render(feed) {
           var graded = feed.graded_count || 0;
-          var total = feed.total || TOTAL;
+          var total = feed.total || 0;
           var t = feed.tallies || {};
-          if (topEl) topEl.textContent = graded + " / " + total;
+          if (topEl) topEl.textContent = total ? graded + " / " + total : "—";
           if (sumEl) {
-            sumEl.innerHTML = "<b>" + graded + " of " + total + " graded</b> · PASS " + (t.pass || 0) + " · FAIL " + (t.fail || 0) + " · INCONCLUSIVE " + (t.inconclusive || 0) + (graded < total ? " · grading in progress" : " · sweep complete");
+            sumEl.innerHTML = total ? "<b>" + graded + " of " + total + " graded</b> · PASS " + (t.pass || 0) + " · FAIL " + (t.fail || 0) + " · INCONCLUSIVE " + (t.inconclusive || 0) + (graded < total ? " · grading in progress" : " · sweep complete") : "<b>Grading in progress</b>";
           }
           var agents = Array.isArray(feed.agents) ? feed.agents.slice() : [];
           agents.sort(function (a, b) {
@@ -2007,10 +2002,29 @@ Every claim checked. Nobody paid to pass.
         function fetchPass() {
           fetch(URL, { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (d) {
             if (d && typeof d === "object") render(d);
-          }).catch(function () { /* keep the last good state; the top bar stays 0 / 109 until the feed answers */ });
+          }).catch(function () { /* keep the last good state; counters stay — until the feed answers */ });
         }
         fetchPass();
         setInterval(fetchPass, 30000);
+      })();
+    </script>
+    <script>
+      /* ---------- Witness head — live from the canonical API ---------- */
+      (function () {
+        var el = document.getElementById("top-witness");
+        if (!el) return;
+        function pull() {
+          fetch("https://madcheck.tailf77121.ts.net/v1/witness/head", { cache: "no-store" })
+            .then(function (r) { return r.json(); })
+            .then(function (d) {
+              if (d && d.seq !== undefined && d.seq !== null && !isNaN(Number(d.seq))) {
+                el.textContent = Number(d.seq).toLocaleString("en-US");
+              }
+            })
+            .catch(function () { /* stays — until the head answers */ });
+        }
+        pull();
+        setInterval(pull, 60000);
       })();
     </script>
   </body>
