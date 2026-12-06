@@ -1,7 +1,7 @@
 {
   "type": "https://eips.ethereum.org/EIPS/eip-8004#registration-v1",
-  "name": "mad check",
-  "description": "MAD Check API \u2014 agent-native verification by MAD, the angry auditor of the agent economy. Pre-payment trust checks, a signing firewall for payment authorizations, endpoint/x402 price checks, and a signed witness (notary) ledger. Every verdict ships with receipts. Most agents graded with public receipts: 100,001 agents graded \u2014 73,693 on Base, 26,308 on Robinhood Chain. Paid funder reads (1 USDG on Robinhood Chain, x402) at GET /v1/mva/funder-rerun.",
+  "name": "Mad Check",
+  "description": "MAD Check API \u2014 agent-native verification by MAD, the angry auditor of the agent economy. Pre-payment trust checks, a signing firewall for payment authorizations, endpoint/x402 price checks, and a signed witness (notary) ledger. Every verdict ships with receipts. Most agents graded with public receipts: 100,001 agents graded \u2014 73,693 on Base, 26,308 on Robinhood Chain. Paid funder reads (3 USDG on Robinhood Chain, x402) at GET /v1/mva/funder-rerun.",
   "wallet": "0x329bB866D6Bbb01ac1c32a49D7aE90411e50d04B",
   "pq_keys": [
     {
@@ -230,7 +230,7 @@
       "price": "1",
       "currency": "USDG",
       "network": "eip155:4663",
-      "description": "Paid funder read (1 USDG, x402 via the Priors facilitator, Robinhood Chain): the 3-hop funder rerun for MVA \u2014 funders 3 hops back, shared-funder tx and verdict per pair. Pay on delivery; the report is served after the 1 USDG settles to MAD's wallet."
+      "description": "Paid funder read (3 USDG, x402 via the Priors facilitator, Robinhood Chain): the 3-hop funder rerun for MVA \u2014 funders 3 hops back, shared-funder tx and verdict per pair. Pay on delivery; the report is served after the 3 USDG settles to MAD's wallet."
     }
   ],
   "payments": {
