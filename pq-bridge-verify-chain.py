@@ -4,7 +4,7 @@ PQ Bridge head. This is the ECDSA half pq-bridge-verify.py cannot do.
 
 Usage:
   pip install eth-account
-  python3 pq-bridge-verify-chain.py <ledger.jsonl> [upto_seq]
+  python3 pq-bridge-verify-chain.py <ledger.jsonl> [bridge.json-url-or-path] [upto_seq]
 
 Each ledger line: seq, ts, receipt_sha256, prev_hash, entry_hash,
 signature, signer. Recomputes entry_hash = sha256(prev_hash +
@@ -71,6 +71,12 @@ for i, r in enumerate(rows, 1):
 
 print("entries verified", len(rows))
 print("head", prev)
-if upto == BRIDGE_SEQ and prev != BRIDGE_HEAD:
-    raise SystemExit("FAIL head does not equal PQ Bridge head")
-print("PASS")
+if upto >= BRIDGE_SEQ:
+    # Head check unconditional whenever ledger covers bridge seq:
+    # recompute prefix head at BRIDGE_SEQ, not just final head.
+    prefix_head = rows[BRIDGE_SEQ - 1]["entry_hash"]
+    if prefix_head != BRIDGE_HEAD:
+        raise SystemExit("FAIL head at bridge seq != PQ Bridge head")
+    print("PASS")
+else:
+    print("PARTIAL, head not checked (ledger ends before bridge seq)")
