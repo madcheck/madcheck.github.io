@@ -30,8 +30,22 @@ print("anchored match", digest == ANCHORED_SHA256)
 d = json.loads(raw)
 ds = d["pq_dual_sign"]
 msg = ds["message"].encode()
-assert f"seq={d['seq']}" in ds["message"], "message does not bind seq"
-assert d["head_hash"] in ds["message"], "message does not bind head_hash"
+if f"seq={d['seq']}" not in ds["message"]:
+    raise SystemExit("FAIL message does not bind seq")
+if d["head_hash"] not in ds["message"]:
+    raise SystemExit("FAIL message does not bind head_hash")
+# ECDSA epoch-1 material: pubkey must derive the printed address.
+ec = d["ecdsa_epoch1"]
+try:
+    from Crypto.Hash import keccak
+    pub = bytes.fromhex(ec["public_key_hex"])
+    addr = "0x" + keccak.new(digest_bits=256, data=pub).hexdigest()[-40:]
+    print("ecdsa pubkey derives", addr)
+    if addr.lower() != ec["address"].lower():
+        raise SystemExit("FAIL ecdsa pubkey does not derive printed address")
+except ImportError:
+    print("ecdsa pubkey check skipped (pip install pycryptodome); "
+          "chain recompute: pq-bridge-verify-chain.py")
 sig = bytes.fromhex(ds["signature_hex"])
 pk = bytes.fromhex(ds["public_key_hex"])
 print("algorithm", ds["algorithm"], "sig bytes", len(sig), "pk bytes", len(pk))
