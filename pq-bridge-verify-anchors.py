@@ -38,14 +38,23 @@ def rpc(method, params):
     raise SystemExit(f"FAIL rpc unreachable: {err}")
 
 
+prev_tx = "genesis"
 for a in anchors:
     tx = rpc("eth_getTransactionByHash", [a["tx"]])
     if not tx:
         raise SystemExit(f"FAIL anchor tx not found {a['tx']}")
     calldata = bytes.fromhex(tx["input"][2:]).decode()
     expect = f"mad-witness-anchor seq={a['seq']} head={a['head']}"
-    if calldata != expect:
+    # Anchors from seq1968 onward carry prev=<prior anchor tx>:
+    # dropping one breaks the next. First anchor predates linkage.
+    if " prev=" in calldata:
+        if calldata != expect + f" prev={prev_tx}":
+            raise SystemExit(f"FAIL prev linkage broken {a['tx']}: {calldata}")
+    elif prev_tx != "genesis":
+        raise SystemExit(f"FAIL anchor missing prev linkage {a['tx']}")
+    elif calldata != expect:
         raise SystemExit(f"FAIL calldata mismatch {a['tx']}: {calldata}")
+    prev_tx = a["tx"]
     row = rows.get(a["seq"])
     if not row or row["entry_hash"] != a["head"]:
         raise SystemExit(f"FAIL ledger head mismatch at seq {a['seq']}")

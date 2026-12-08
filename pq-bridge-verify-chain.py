@@ -80,3 +80,4 @@ if upto >= BRIDGE_SEQ:
     print("PASS")
 else:
     print("PARTIAL, head not checked (ledger ends before bridge seq)")
+    sys.exit(2)
