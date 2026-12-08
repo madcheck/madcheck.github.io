@@ -21,12 +21,31 @@ import sys
 from eth_account import Account
 from eth_account.messages import encode_defunct
 
-SIGNER = "0x329bb866d6bbb01ac1c32a49d7ae90411e50d04b"
-BRIDGE_SEQ = 1962
-BRIDGE_HEAD = "dad6599c080110fcdb999488bb4bd888cc53b61227eee9497e34ffd9497a597d"
+# Join, not constants: signer/head/seq are read from the anchored
+# bridge file, whose sha256 must equal the four-chain anchor.
+ANCHORED_SHA256 = "3a8dbf39a36bb6e29c027cad6e0390fab75ecac0cf509598dd03800055898540"
+bridge_src = sys.argv[2] if len(sys.argv) > 2 else \
+    "https://raw.githubusercontent.com/madcheck/madcheck.github.io/main/pq-bridge.json"
+if bridge_src.startswith("http"):
+    import urllib.request
+    req = urllib.request.Request(bridge_src, headers={"User-Agent": "Mozilla/5.0"})
+    bridge_raw = urllib.request.urlopen(req, timeout=30).read()
+else:
+    bridge_raw = open(bridge_src, "rb").read()
+if hashlib.sha256(bridge_raw).hexdigest() != ANCHORED_SHA256:
+    raise SystemExit("FAIL bridge file sha256 != anchored hash")
+bridge = json.loads(bridge_raw)
+SIGNER = bridge["ecdsa_epoch1"]["address"].lower()
+BRIDGE_SEQ = bridge["seq"]
+BRIDGE_HEAD = bridge["head_hash"]
+signed_msg = bridge["pq_dual_sign"]["message"]
+if BRIDGE_HEAD not in signed_msg or f"seq={BRIDGE_SEQ}" not in signed_msg:
+    raise SystemExit("FAIL PQ-signed message does not bind seq/head")
+print("signer from anchored file", SIGNER)
+print("bridge seq/head from anchored file", BRIDGE_SEQ, BRIDGE_HEAD)
 
 path = sys.argv[1]
-upto = int(sys.argv[2]) if len(sys.argv) > 2 else BRIDGE_SEQ
+upto = int(sys.argv[3]) if len(sys.argv) > 3 else BRIDGE_SEQ
 rows = [json.loads(l) for l in open(path) if l.strip()]
 rows = [r for r in rows if r["seq"] <= upto]
 rows.sort(key=lambda r: r["seq"])
