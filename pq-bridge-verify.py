@@ -15,7 +15,7 @@ import json
 import sys
 import urllib.request
 
-ANCHORED_SHA256 = "3a8dbf39a36bb6e29c027cad6e0390fab75ecac0cf509598dd03800055898540"
+ANCHORED_SHA256 = "9b3fda89564793c07397232272fafc69aff83f6088165c11fa8a87c857a3db2b"  # revision 2; prior revision 1: 3a8dbf39a36bb6e29c027cad6e0390fab75ecac0cf509598dd03800055898540
 src = sys.argv[1] if len(sys.argv) > 1 else "https://madcheck.xyz/pq-bridge.json"
 if src.startswith("http"):
     req = urllib.request.Request(src, headers={"User-Agent": "Mozilla/5.0"})

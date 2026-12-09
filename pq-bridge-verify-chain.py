@@ -23,7 +23,7 @@ from eth_account.messages import encode_defunct
 
 # Join, not constants: signer/head/seq are read from the anchored
 # bridge file, whose sha256 must equal the four-chain anchor.
-ANCHORED_SHA256 = "3a8dbf39a36bb6e29c027cad6e0390fab75ecac0cf509598dd03800055898540"
+ANCHORED_SHA256 = "9b3fda89564793c07397232272fafc69aff83f6088165c11fa8a87c857a3db2b"  # revision 2; prior revision 1: 3a8dbf39a36bb6e29c027cad6e0390fab75ecac0cf509598dd03800055898540
 bridge_src = sys.argv[2] if len(sys.argv) > 2 else \
     "https://raw.githubusercontent.com/madcheck/madcheck.github.io/main/pq-bridge.json"
 if bridge_src.startswith("http"):

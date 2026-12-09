@@ -1,6 +1,6 @@
 {
   "subject": "mad check",
-  "purpose": "Pointer door for the epoch-1 ML-DSA-65 key: where the frozen bridge statement lives, and where revocation status is checked before trusting it. The bridge file itself is hash-anchored and carries no revocation pointer in its own bytes; this file and the agent cards carry that pointer instead.",
+  "purpose": "Pointer door for the epoch-1 keys: ML-DSA-65 witness mad-pq-1 and the gate triple-leg (ECDSA-secp256k1 + ML-DSA-65 + ML-DSA-87, epoch 1). Bridge revision 2 carries the revocation pointer inside its anchored bytes; check revocation status before trusting any stamp.",
   "pq_keys": [
     {
       "key_id": "mad-pq-1",
@@ -15,17 +15,44 @@
         "https://madcheck.xyz/agent.json",
         "https://madcheck.xyz/pq-bridge.json"
       ]
+    },
+    {
+      "key_id": "mad-gate-ecdsa-secp256k1+ml-dsa-65+ml-dsa-87-epoch-1",
+      "epoch": 1,
+      "alg": "ML-DSA-65",
+      "fingerprint": "9289bc882be30953",
+      "status": "active",
+      "public_key_bytes": 1952,
+      "signature_bytes": 3309,
+      "public_key_sources": [
+        "https://madcheck.xyz/gate-public-keys.json",
+        "https://madcheck.xyz/pq-bridge.json"
+      ]
+    },
+    {
+      "key_id": "mad-gate-ecdsa-secp256k1+ml-dsa-65+ml-dsa-87-epoch-1",
+      "epoch": 1,
+      "alg": "ML-DSA-87",
+      "fingerprint": "7cea6f4001c3ff73",
+      "status": "active",
+      "public_key_bytes": 2592,
+      "signature_bytes": 4627,
+      "public_key_sources": [
+        "https://madcheck.xyz/gate-public-keys.json",
+        "https://madcheck.xyz/pq-bridge.json"
+      ]
     }
   ],
   "pq_revocations": "https://madcheck.xyz/pq-revocations.json",
-  "revocation_check": "Before trusting any epoch-1 ML-DSA-65 stamp, read pq_revocations and confirm key_id mad-pq-1 epoch 1 status is active and revoked_at is null. A revocation entry there overrides the frozen bridge statement.",
+  "revocation_check": "Before trusting any epoch-1 stamp, read pq_revocations and confirm the key_id epoch 1 status is active and revoked_at is null. A revocation entry there overrides the bridge statement.",
   "pq_bridge": {
     "url": "https://madcheck.xyz/pq-bridge.json",
-    "sha256": "3a8dbf39a36bb6e29c027cad6e0390fab75ecac0cf509598dd03800055898540",
+    "sha256": "9b3fda89564793c07397232272fafc69aff83f6088165c11fa8a87c857a3db2b",
     "seq": 1962,
     "key_epoch": 1,
+    "revision": 2,
     "frozen": true,
-    "note": "Anchored hash; any byte change, including adding a revocation field, breaks the anchor and the pinned verify scripts. Revocation pointer therefore lives outside the frozen bytes."
+    "note": "Anchored revision 2 (Arbitrum tx 0xa2afda209253300f4a69887f50ab419cad2f35a26465030d18b5faa4f8a2e1a6 block 531748694; Solana sig 2kyD8DtybmDirprPyb4k7bwg69hA8rCt9A7YCyHGEEMuxemzwGhMpmuZcfAEbAtrPx1QaAtA6M3eohWN4Qb8pNSW slot 479428965; payload 'pq-bridge sha256 9b3fda89564793c07397232272fafc69aff83f6088165c11fa8a87c857a3db2b'). Robinhood leg not broadcast: balance below the 0.0001 ETH runway floor at send time. Prior revision 1 hash 3a8dbf39a36bb6e29c027cad6e0390fab75ecac0cf509598dd03800055898540 remains referenced inside revision 2 with its anchors."
   },
   "agent_cards": [
     "https://madcheck.xyz/.well-known/agent.json",
