@@ -1,8 +1,8 @@
 {
   "issuer": "mad check",
-  "updated": "2026-12-09T13:46:35.000Z",
-  "revocation_list_for": "mad-pq-1 epoch 1 ML-DSA-65",
-  "revocation_story": "This file is the revocation list for the epoch-1 ML-DSA-65 key. Check it before trusting any epoch-1 stamp: status active with revoked_at null means not revoked. A revocation published here overrides the frozen pq-bridge.json statement, whose anchored bytes carry no revocation pointer.",
+  "updated": "2026-12-09T14:16:13Z",
+  "revocation_list_for": "mad-pq-1 epoch 1 ML-DSA-65 + mad-gate epoch 1 triple-leg (ECDSA+ML-DSA-65+ML-DSA-87)",
+  "revocation_story": "This file is the revocation list for the epoch-1 ML-DSA-65 witness key (mad-pq-1) and the epoch-1 production gate key (mad-gate-ecdsa-secp256k1+ml-dsa-65+ml-dsa-87-epoch-1, public keys at https://madcheck.xyz/gate-public-keys.json). Check it before trusting any epoch-1 stamp: status active with revoked_at null means not revoked. A revocation published here overrides the frozen pq-bridge.json statement, whose anchored bytes carry no revocation pointer.",
   "keys": [
     {
       "key_id": "mad-pq-1",
@@ -12,6 +12,22 @@
       "status": "active",
       "revoked_at": null,
       "reason": null
+    },
+    {
+      "key_id": "mad-gate-ecdsa-secp256k1+ml-dsa-65+ml-dsa-87-epoch-1",
+      "epoch": 1,
+      "alg": "ECDSA-secp256k1+ML-DSA-65+ML-DSA-87",
+      "fingerprint": "9289bc882be30953",
+      "status": "active",
+      "revoked_at": null,
+      "reason": null,
+      "fingerprints": {
+        "ecdsa_address": "0x37e5abebd64747856170dd0301ae63afda80cded",
+        "ecdsa_public_key_sha256": "b671b37f438c947a41d0d933cb752ae5a065ba650475c8cfddd4f555e19878bc",
+        "ml_dsa_65_public_key_sha256": "9289bc882be309532aa45e5e0c2aadc389aa0f51a9ea306e751904af4150b14d",
+        "ml_dsa_87_public_key_sha256": "7cea6f4001c3ff731d444535ec6decf21f94b1fefa581e041575b9e8d9fa587a"
+      },
+      "public_keys": "https://madcheck.xyz/gate-public-keys.json"
     }
   ]
 }
