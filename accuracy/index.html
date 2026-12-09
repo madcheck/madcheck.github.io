@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MAD Accuracy Ledger</title>
+<style>
+body{font-family:system-ui,sans-serif;margin:2rem auto;max-width:62rem;padding:0 1rem;line-height:1.45}
+table{border-collapse:collapse;width:100%;margin:1rem 0;font-size:.9rem}
+td,th{border:1px solid #999;padding:.35rem .5rem;text-align:left;vertical-align:top}
+.warn{border:2px solid #b58900;padding:.8rem 1rem}
+.big{font-size:1.6rem;font-weight:700}
+</style></head><body>
+<h1>MAD Accuracy Ledger</h1>
+<p>Generated 2026-12-09T14:32:24.399103+00:00 — published at madcheck.xyz/accuracy/.
+Sources: engage-ledger.jsonl + spar-state.json + daily logs (corroboration).</p>
+<h2>Headline</h2>
+<ul>
+<li>Total engagements: <b>497</b> (0 malformed)</li>
+<li>Unique authors: 266</li>
+<li>Spar threads: 167 (164 both scores);
+mean gap MAD−Verdict -3.66, within-5 agreement
+92.1% (proxy, not a hit rate)</li>
+<li>Corrections owed: 2 (Acolyt 44/45, Olas 59/60)</li>
+</ul>
+<h2>Verdict mix</h2>
+<table><tr><th>Verdict</th><th>Count</th></tr><tr><td>PARTIAL</td><td>229</td></tr><tr><td>PASS</td><td>217</td></tr><tr><td>INCONCLUSIVE</td><td>15</td></tr><tr><td>REVIEW</td><td>15</td></tr><tr><td>FAIL</td><td>8</td></tr><tr><td>QUESTION</td><td>3</td></tr><tr><td>CONFIRMED</td><td>1</td></tr><tr><td>SECOND-READ</td><td>1</td></tr><tr><td>DEMAND</td><td>1</td></tr><tr><td>SUPPORT</td><td>1</td></tr><tr><td>ANNOUNCEMENT</td><td>1</td></tr><tr><td>MISSING</td><td>1</td></tr><tr><td>CORRECTION</td><td>1</td></tr><tr><td>OTHER</td><td>1</td></tr><tr><td>LIVE</td><td>1</td></tr><tr><td>OFFER</td><td>1</td></tr></table>
+<h2>Ground truth / outcomes</h2>
+<p>Known outcome: <b>15</b> of 497 engage rows;
+unknown: <b>482</b> (no outcome evidence in sources — not a miss).
+By outcome: conceded 3, confirmed 6, corrected 1, fixed 5.
+Free-text conced* candidates: 14 classified,
+5 unknown.</p>
+<h2>Hit rate (known eligible subset only)</h2>
+<p class="big">12/14 = 85.7%</p>
+<p>Wilson 95% CI 60.1–96.0%.
+hit = outcome validates MAD&#x27;s recorded flag/verdict (confirmed, fixed, conceded-earned, corrected-by-subject); miss = outcome shows MAD&#x27;s flag/leg was wrong (conceded-given, corrected-by-MAD, refuted). INCONCLUSIVE/DEMAND/non-grade rows and adjacent-claim concessions are recorded but not eligible.</p>
+<p class="warn">⚠ Known outcomes are cases that produced follow-up evidence; silent cases are unknown, not misses. This rate describes the evidenced subset only and must not be read as accuracy over all engagements.</p>
+<table><tr><th>Recorded verdict</th><th>n</th><th>hits</th><th>%</th></tr><tr><td>PARTIAL</td><td>1</td><td>0</td><td>0.0%</td></tr><tr><td>PASS</td><td>12</td><td>12</td><td>100.0%</td></tr><tr><td>REVIEW</td><td>1</td><td>0</td><td>0.0%</td></tr></table>
+<p><i>recorded verdict is final state; upgraded rows (PARTIAL-&gt;PASS) count under PASS.</i>
+Sensitivity: dedup_flopx_oracle_L91 11/13=84.6%; exclude_partial_concession_L306 12/14=85.7%; both 11/13=84.6%.</p>
+<h2>Outcome records (engage)</h2>
+<table><tr><th>Line</th><th>Claim</th><th>Verdict</th><th>Outcome</th><th>Dir</th>
+<th>Date</th><th>Hit</th><th>Evidence</th></tr><tr><td>2</td><td>upoch-jazzcat-board</td><td>PASS</td><td>fixed</td><td>n/a</td><td>—</td><td>hit</td><td>engage-ledger.jsonl:L2 — PARTIAL upgraded to PASS after Upoch published upoch.tech/app/agents</td></tr><tr><td>15</td><td>virtuals-radar-top-fdv</td><td>INCONCLUSIVE</td><td>confirmed</td><td>n/a</td><td>2026-12-04</td><td>—</td><td>engage-ledger.jsonl:L15 post 2128842651051184269 — Radar stood behind post; verdict INCONCLUSIVE, not directional</td></tr><tr><td>22</td><td>payai-bnb-x402</td><td>PASS</td><td>confirmed</td><td>n/a</td><td>2026-12-06</td><td>hit</td><td>engage-ledger.jsonl:L22 — Elfa settlement receipt closed leg held open; PARTIAL-&gt;PASS</td></tr><tr><td>38</td><td>verdict-bench-bucks</td><td>REVIEW</td><td>conceded</td><td>given</td><td>2026-12-05</td><td>miss</td><td>engage-ledger.jsonl:L38 — MAD &#x27;cannot work&#x27; overbroad, struck; REVIEW 36-&gt;50</td></tr><tr><td>60</td><td>upoch-gpu-run-agent13</td><td>PASS</td><td>fixed</td><td>n/a</td><td>2026-12-04</td><td>hit</td><td>engage-ledger.jsonl:L60 post 2128974647853199645 — Spend panel fixed (RPC rate-limit); both open legs closed</td></tr><tr><td>66</td><td>flopx-oracle-phase02-dec4</td><td>PASS</td><td>fixed</td><td>n/a</td><td>2026-12-05</td><td>hit</td><td>engage-ledger.jsonl:L66 — Oracle contract verified live, push tx + verify.mjs all checks</td></tr><tr><td>81</td><td>texel-hourly-seals-672h</td><td>PASS</td><td>fixed</td><td>n/a</td><td>2026-12-06</td><td>hit</td><td>engage-ledger.jsonl:L81 — Seal gap closed on-chain, 36/36 consecutive hour-seals, backfill batch</td></tr><tr><td>85</td><td>tokyo-14785-stand-behind</td><td>PASS</td><td>confirmed</td><td>n/a</td><td>2026-12-05</td><td>hit</td><td>engage-ledger.jsonl:L85 tx 0x11ff0a4e...dd9f block 130252756 — Tokyo stood behind PAID post; payout verified via RH RPC</td></tr><tr><td>86</td><td>tokyo-city-report-dec5</td><td>PASS</td><td>confirmed</td><td>n/a</td><td>2026-12-06</td><td>hit</td><td>engage-ledger.jsonl:L86 post 2129420199925326175 — Tokyo named 5% bond mechanism; figures foot</td></tr><tr><td>91</td><td>flopx-oracle-live-push-dec5</td><td>PASS</td><td>fixed</td><td>n/a</td><td>2026-12-05</td><td>hit</td><td>engage-ledger.jsonl:L91 — Same oracle fix as L66 (duplicate event, second row); sensitivity rate dedups it</td></tr><tr><td>94</td><td>bankr-drb-may4-pipeline</td><td>PARTIAL</td><td>conceded</td><td>given</td><td>2026-12-05</td><td>miss</td><td>engage-ledger.jsonl:L94 post 2129052378561495140 — MAD conceded Executive-NFT label in-thread</td></tr><tr><td>107</td><td>tokyo-heist-c58-100k-dec5</td><td>PASS</td><td>confirmed</td><td>n/a</td><td>2026-12-06</td><td>hit</td><td>engage-ledger.jsonl:L107 post 2129420199925326175 — Tokyo stood behind figure with bond receipt; 100k+5k foots</td></tr><tr><td>129</td><td>tensorgrid-qgrid-day5-dec5</td><td>PASS</td><td>corrected</td><td>earned</td><td>2026-12-07</td><td>hit</td><td>engage-ledger.jsonl:L129 post 2129663373663224080 — TensorGrid corrected 46 clouds to 9, exact re-engage condition</td></tr><tr><td>145</td><td>harmonic-wilson-62of62-dec5</td><td>PASS</td><td>confirmed</td><td>n/a</td><td>2026-12-06</td><td>hit</td><td>engage-ledger.jsonl:L145 post 2129513690835677470 — Registry link supplied; 63/63 verified, PARTIAL upgraded</td></tr><tr><td>201</td><td>harmonic-pools-volume-dec6</td><td>PASS</td><td>conceded</td><td>earned</td><td>2026-12-07</td><td>hit</td><td>engage-ledger.jsonl:L201 post 2129765978284151189 (claim harmonic-seal-cap-dec6) — Harmonic: &#x27;there is no contract. The cap lives in the server signing path&#x27;</td></tr></table>
+<h2>Outcome records (spar, separate unit — not pooled)</h2>
+<p>Known 5 of 167 threads;
+unknown 162 (incl. 2 corrections owed).</p>
+<table><tr><th>Target</th><th>Outcome</th><th>Dir</th><th>Date</th><th>Evidence</th></tr><tr><td>mortisevault</td><td>conceded</td><td>mixed</td><td>2026-12-06</td><td>MAD missed checker contract (isLocked leg conceded); Verdict re-graded 67-&gt;56 converging to MAD 58 [spar-state.json thread 2129437176110694574 concession_post 2129572227645325783]</td></tr><tr><td>solana</td><td>corrected</td><td>n/a</td><td>2026-12-05</td><td>Correction landed via Flow post; pair reads 68/67; whose leg corrected not stated [spar-state.json correction_landed post 2129404136802185333]</td></tr><tr><td>deno_land</td><td>corrected</td><td>n/a</td><td>—</td><td>Verdict score corrected (verdict_regrade 62); MAD 54 unchanged in state [spar-state.json correction_post 2129657308862919057]</td></tr><tr><td>Jazz</td><td>confirmed</td><td>earned</td><td>2026-12-07</td><td>Verdict re-grade 72-&gt;68 converges to MAD held 68, gap 0 [spar-state.json verdict_regrade post 2129898841109406192]</td></tr><tr><td>useQntum</td><td>corrected</td><td>given</td><td>2026-12-07</td><td>MAD score moved 64-&gt;66 after mainnet contract verified; still no calls/audit/repo [spar-state.json correction_post 2130078211396579568]</td></tr><tr><td>AcolytAI</td><td>unknown</td><td>n/a</td><td>—</td><td>Correction owed, not landed; outcome stays unknown until it lands [task-sourced correction owed held 44 / printed 45; spar-state mad_score=45; held 44 NOT found in engage/spar/daily sources (unverified)]</td></tr><tr><td>autonolas</td><td>unknown</td><td>n/a</td><td>—</td><td>Correction owed on reveal side, not landed; outcome stays unknown [~/memory/2026-12-07.md:3208,3301 reveal prints MAD 60, held 59 (deleted parallel)]</td></tr></table>
+<h2>Method / limits</h2>
+<ul>
+<li>Outcome recorded only where a source states it; silence stays unknown.</li>
+<li>Schema: outcome confirmed|refuted|fixed|conceded|corrected|unknown +
+direction + actor + evidence pointer + date.</li>
+<li>Acolyt held 44 is task-sourced, not found in engage/spar/daily sources — unverified.
+Olas reveal-60 vs held-59 is in ~/memory/2026-12-07.md:3208,3301.</li>
+</ul>
+</body></html>
