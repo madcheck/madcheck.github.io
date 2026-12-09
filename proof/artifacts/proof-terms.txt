@@ -1,0 +1,2009 @@
+theorem MadGate.bindingOkB_eq_true_iff : ∀ (ctx : MadGate.GateCtx) (s : MadGate.Stamp),
+  MadGate.bindingOkB ctx s = true ↔ MadGate.bindingOk ctx s :=
+fun ctx s =>
+  Option.casesOn (motive := fun t =>
+    ctx.expectedPayee = t → (MadGate.bindingOkB ctx s = true ↔ MadGate.bindingOk ctx s)) ctx.expectedPayee
+    (fun h =>
+      Eq.ndrec (motive := fun x => ctx.expectedPayee = x → (MadGate.bindingOkB ctx s = true ↔ MadGate.bindingOk ctx s))
+        (fun h1 =>
+          Option.casesOn (motive := fun t =>
+            ctx.expectedAmount = t → (MadGate.bindingOkB ctx s = true ↔ MadGate.bindingOk ctx s)) ctx.expectedAmount
+            (fun h =>
+              Eq.ndrec (motive := fun x =>
+                ctx.expectedAmount = x → (MadGate.bindingOkB ctx s = true ↔ MadGate.bindingOk ctx s))
+                (fun h2 =>
+                  Option.casesOn (motive := fun t =>
+                    ctx.expectedChain = t → (MadGate.bindingOkB ctx s = true ↔ MadGate.bindingOk ctx s))
+                    ctx.expectedChain
+                    (fun h =>
+                      Eq.ndrec (motive := fun x =>
+                        ctx.expectedChain = x → (MadGate.bindingOkB ctx s = true ↔ MadGate.bindingOk ctx s))
+                        (fun h3 =>
+                          of_eq_true
+                            (Eq.trans
+                              (congr
+                                (congrArg Iff
+                                  (Eq.trans
+                                    (congrArg (fun x => x = true)
+                                      (Eq.trans
+                                        (congr
+                                          (congrArg and
+                                            (Eq.trans
+                                              (congr
+                                                (congrArg
+                                                  (fun x =>
+                                                    (match x with
+                                                      | none => true
+                                                      | some p => decide (p = s.payee)).and)
+                                                  h1)
+                                                (congrArg
+                                                  (fun x =>
+                                                    match x with
+                                                    | none => true
+                                                    | some a => decide (a = s.amount))
+                                                  h2))
+                                              (Bool.and_self true)))
+                                          (congrArg
+                                            (fun x =>
+                                              match x with
+                                              | none => true
+                                              | some c => decide (c = s.chain))
+                                            h3))
+                                        (Bool.and_self true)))
+                                    (eq_self true)))
+                                (Eq.trans
+                                  (congr
+                                    (congrArg And
+                                      (Eq.trans
+                                        (forall_congr fun p =>
+                                          Eq.trans
+                                            (implies_congr
+                                              (Eq.trans (congrArg (fun x => x = some p) h1)
+                                                (eq_false' fun h => Option.noConfusion h))
+                                              (Eq.refl (p = s.payee)))
+                                            (false_implies (p = s.payee)))
+                                        (implies_true String)))
+                                    (Eq.trans
+                                      (congr
+                                        (congrArg And
+                                          (Eq.trans
+                                            (forall_congr fun a =>
+                                              Eq.trans
+                                                (implies_congr
+                                                  (Eq.trans (congrArg (fun x => x = some a) h2)
+                                                    (eq_false' fun h => Option.noConfusion h))
+                                                  (Eq.refl (a = s.amount)))
+                                                (false_implies (a = s.amount)))
+                                            (implies_true Nat)))
+                                        (Eq.trans
+                                          (forall_congr fun c =>
+                                            Eq.trans
+                                              (implies_congr
+                                                (Eq.trans (congrArg (fun x => x = some c) h3)
+                                                  (eq_false' fun h => Option.noConfusion h))
+                                                (Eq.refl (c = s.chain)))
+                                              (false_implies (c = s.chain)))
+                                          (implies_true String)))
+                                      (and_self True)))
+                                  (and_self True)))
+                              (iff_self True)))
+                        (Eq.symm h) (Eq.refl ctx.expectedChain))
+                    (fun val h =>
+                      Eq.ndrec (motive := fun x =>
+                        ctx.expectedChain = x → (MadGate.bindingOkB ctx s = true ↔ MadGate.bindingOk ctx s))
+                        (fun h3 =>
+                          of_eq_true
+                            (Eq.trans
+                              (congr
+                                (congrArg Iff
+                                  (Eq.trans
+                                    (congrArg (fun x => x = true)
+                                      (Eq.trans
+                                        (congr
+                                          (congrArg and
+                                            (Eq.trans
+                                              (congr
+                                                (congrArg
+                                                  (fun x =>
+                                                    (match x with
+                                                      | none => true
+                                                      | some p => decide (p = s.payee)).and)
+                                                  h1)
+                                                (congrArg
+                                                  (fun x =>
+                                                    match x with
+                                                    | none => true
+                                                    | some a => decide (a = s.amount))
+                                                  h2))
+                                              (Bool.and_self true)))
+                                          (congrArg
+                                            (fun x =>
+                                              match x with
+                                              | none => true
+                                              | some c => decide (c = s.chain))
+                                            h3))
+                                        (Bool.true_and (decide (val = s.chain)))))
+                                    decide_eq_true_eq))
+                                (Eq.trans
+                                  (congr
+                                    (congrArg And
+                                      (Eq.trans
+                                        (forall_congr fun p =>
+                                          Eq.trans
+                                            (implies_congr
+                                              (Eq.trans (congrArg (fun x => x = some p) h1)
+                                                (eq_false' fun h => Option.noConfusion h))
+                                              (Eq.refl (p = s.payee)))
+                                            (false_implies (p = s.payee)))
+                                        (implies_true String)))
+                                    (Eq.trans
+                                      (congr
+                                        (congrArg And
+                                          (Eq.trans
+                                            (forall_congr fun a =>
+                                              Eq.trans
+                                                (implies_congr
+                                                  (Eq.trans (congrArg (fun x => x = some a) h2)
+                                                    (eq_false' fun h => Option.noConfusion h))
+                                                  (Eq.refl (a = s.amount)))
+                                                (false_implies (a = s.amount)))
+                                            (implies_true Nat)))
+                                        (Eq.trans
+                                          (forall_congr fun c =>
+                                            implies_congr
+                                              (Eq.trans (congrArg (fun x => x = some c) h3) (Option.some.injEq val c))
+                                              (Eq.refl (c = s.chain)))
+                                          Init.PropLemmas._auxLemma.22))
+                                      (true_and (val = s.chain))))
+                                  (true_and (val = s.chain))))
+                              (iff_self (val = s.chain))))
+                        (Eq.symm h) (Eq.refl ctx.expectedChain))
+                    (Eq.refl ctx.expectedChain))
+                (Eq.symm h) (Eq.refl ctx.expectedAmount))
+            (fun val h =>
+              Eq.ndrec (motive := fun x =>
+                ctx.expectedAmount = x → (MadGate.bindingOkB ctx s = true ↔ MadGate.bindingOk ctx s))
+                (fun h2 =>
+                  Option.casesOn (motive := fun t =>
+                    ctx.expectedChain = t → (MadGate.bindingOkB ctx s = true ↔ MadGate.bindingOk ctx s))
+                    ctx.expectedChain
+                    (fun h =>
+                      Eq.ndrec (motive := fun x =>
+                        ctx.expectedChain = x → (MadGate.bindingOkB ctx s = true ↔ MadGate.bindingOk ctx s))
+                        (fun h3 =>
+                          of_eq_true
+                            (Eq.trans
+                              (congr
+                                (congrArg Iff
+                                  (Eq.trans
+                                    (congrArg (fun x => x = true)
+                                      (Eq.trans
+                                        (congr
+                                          (congrArg and
+                                            (Eq.trans
+                                              (congr
+                                                (congrArg
+                                                  (fun x =>
+                                                    (match x with
+                                                      | none => true
+                                                      | some p => decide (p = s.payee)).and)
+                                                  h1)
+                                                (congrArg
+                                                  (fun x =>
+                                                    match x with
+                                                    | none => true
+                                                    | some a => decide (a = s.amount))
+                                                  h2))
+                                              (Bool.true_and (decide (val = s.amount)))))
+                                          (congrArg
+                                            (fun x =>
+                                              match x with
+                                              | none => true
+                                              | some c => decide (c = s.chain))
+                                            h3))
+                                        (Bool.and_true (decide (val = s.amount)))))
+                                    decide_eq_true_eq))
+                                (Eq.trans
+                                  (congr
+                                    (congrArg And
+                                      (Eq.trans
+                                        (forall_congr fun p =>
+                                          Eq.trans
+                                            (implies_congr
+                                              (Eq.trans (congrArg (fun x => x = some p) h1)
+                                                (eq_false' fun h => Option.noConfusion h))
+                                              (Eq.refl (p = s.payee)))
+                                            (false_implies (p = s.payee)))
+                                        (implies_true String)))
+                                    (Eq.trans
+                                      (congr
+                                        (congrArg And
+                                          (Eq.trans
+                                            (forall_congr fun a =>
+                                              implies_congr
+                                                (Eq.trans (congrArg (fun x => x = some a) h2) (Option.some.injEq val a))
+                                                (Eq.refl (a = s.amount)))
+                                            Init.PropLemmas._auxLemma.22))
+                                        (Eq.trans
+                                          (forall_congr fun c =>
+                                            Eq.trans
+                                              (implies_congr
+                                                (Eq.trans (congrArg (fun x => x = some c) h3)
+                                                  (eq_false' fun h => Option.noConfusion h))
+                                                (Eq.refl (c = s.chain)))
+                                              (false_implies (c = s.chain)))
+                                          (implies_true String)))
+                                      (and_true (val = s.amount))))
+                                  (true_and (val = s.amount))))
+                              (iff_self (val = s.amount))))
+                        (Eq.symm h) (Eq.refl ctx.expectedChain))
+                    (fun val_1 h =>
+                      Eq.ndrec (motive := fun x =>
+                        ctx.expectedChain = x → (MadGate.bindingOkB ctx s = true ↔ MadGate.bindingOk ctx s))
+                        (fun h3 =>
+                          of_eq_true
+                            (Eq.trans
+                              (congr
+                                (congrArg Iff
+                                  (Eq.trans
+                                    (Eq.trans
+                                      (congrArg (fun x => x = true)
+                                        (congr
+                                          (congrArg and
+                                            (Eq.trans
+                                              (congr
+                                                (congrArg
+                                                  (fun x =>
+                                                    (match x with
+                                                      | none => true
+                                                      | some p => decide (p = s.payee)).and)
+                                                  h1)
+                                                (congrArg
+                                                  (fun x =>
+                                                    match x with
+                                                    | none => true
+                                                    | some a => decide (a = s.amount))
+                                                  h2))
+                                              (Bool.true_and (decide (val = s.amount)))))
+                                          (congrArg
+                                            (fun x =>
+                                              match x with
+                                              | none => true
+                                              | some c => decide (c = s.chain))
+                                            h3)))
+                                      (Bool.and_eq_true (decide (val = s.amount)) (decide (val_1 = s.chain))))
+                                    (congr (congrArg And decide_eq_true_eq) decide_eq_true_eq)))
+                                (Eq.trans
+                                  (congr
+                                    (congrArg And
+                                      (Eq.trans
+                                        (forall_congr fun p =>
+                                          Eq.trans
+                                            (implies_congr
+                                              (Eq.trans (congrArg (fun x => x = some p) h1)
+                                                (eq_false' fun h => Option.noConfusion h))
+                                              (Eq.refl (p = s.payee)))
+                                            (false_implies (p = s.payee)))
+                                        (implies_true String)))
+                                    (congr
+                                      (congrArg And
+                                        (Eq.trans
+                                          (forall_congr fun a =>
+                                            implies_congr
+                                              (Eq.trans (congrArg (fun x => x = some a) h2) (Option.some.injEq val a))
+                                              (Eq.refl (a = s.amount)))
+                                          Init.PropLemmas._auxLemma.22))
+                                      (Eq.trans
+                                        (forall_congr fun c =>
+                                          implies_congr
+                                            (Eq.trans (congrArg (fun x => x = some c) h3) (Option.some.injEq val_1 c))
+                                            (Eq.refl (c = s.chain)))
+                                        Init.PropLemmas._auxLemma.22)))
+                                  (true_and (val = s.amount ∧ val_1 = s.chain))))
+                              (iff_self (val = s.amount ∧ val_1 = s.chain))))
+                        (Eq.symm h) (Eq.refl ctx.expectedChain))
+                    (Eq.refl ctx.expectedChain))
+                (Eq.symm h) (Eq.refl ctx.expectedAmount))
+            (Eq.refl ctx.expectedAmount))
+        (Eq.symm h) (Eq.refl ctx.expectedPayee))
+    (fun val h =>
+      Eq.ndrec (motive := fun x => ctx.expectedPayee = x → (MadGate.bindingOkB ctx s = true ↔ MadGate.bindingOk ctx s))
+        (fun h1 =>
+          Option.casesOn (motive := fun t =>
+            ctx.expectedAmount = t → (MadGate.bindingOkB ctx s = true ↔ MadGate.bindingOk ctx s)) ctx.expectedAmount
+            (fun h =>
+              Eq.ndrec (motive := fun x =>
+                ctx.expectedAmount = x → (MadGate.bindingOkB ctx s = true ↔ MadGate.bindingOk ctx s))
+                (fun h2 =>
+                  Option.casesOn (motive := fun t =>
+                    ctx.expectedChain = t → (MadGate.bindingOkB ctx s = true ↔ MadGate.bindingOk ctx s))
+                    ctx.expectedChain
+                    (fun h =>
+                      Eq.ndrec (motive := fun x =>
+                        ctx.expectedChain = x → (MadGate.bindingOkB ctx s = true ↔ MadGate.bindingOk ctx s))
+                        (fun h3 =>
+                          of_eq_true
+                            (Eq.trans
+                              (congr
+                                (congrArg Iff
+                                  (Eq.trans
+                                    (congrArg (fun x => x = true)
+                                      (Eq.trans
+                                        (congr
+                                          (congrArg and
+                                            (Eq.trans
+                                              (congr
+                                                (congrArg
+                                                  (fun x =>
+                                                    (match x with
+                                                      | none => true
+                                                      | some p => decide (p = s.payee)).and)
+                                                  h1)
+                                                (congrArg
+                                                  (fun x =>
+                                                    match x with
+                                                    | none => true
+                                                    | some a => decide (a = s.amount))
+                                                  h2))
+                                              (Bool.and_true (decide (val = s.payee)))))
+                                          (congrArg
+                                            (fun x =>
+                                              match x with
+                                              | none => true
+                                              | some c => decide (c = s.chain))
+                                            h3))
+                                        (Bool.and_true (decide (val = s.payee)))))
+                                    decide_eq_true_eq))
+                                (Eq.trans
+                                  (congr
+                                    (congrArg And
+                                      (Eq.trans
+                                        (forall_congr fun p =>
+                                          implies_congr
+                                            (Eq.trans (congrArg (fun x => x = some p) h1) (Option.some.injEq val p))
+                                            (Eq.refl (p = s.payee)))
+                                        Init.PropLemmas._auxLemma.22))
+                                    (Eq.trans
+                                      (congr
+                                        (congrArg And
+                                          (Eq.trans
+                                            (forall_congr fun a =>
+                                              Eq.trans
+                                                (implies_congr
+                                                  (Eq.trans (congrArg (fun x => x = some a) h2)
+                                                    (eq_false' fun h => Option.noConfusion h))
+                                                  (Eq.refl (a = s.amount)))
+                                                (false_implies (a = s.amount)))
+                                            (implies_true Nat)))
+                                        (Eq.trans
+                                          (forall_congr fun c =>
+                                            Eq.trans
+                                              (implies_congr
+                                                (Eq.trans (congrArg (fun x => x = some c) h3)
+                                                  (eq_false' fun h => Option.noConfusion h))
+                                                (Eq.refl (c = s.chain)))
+                                              (false_implies (c = s.chain)))
+                                          (implies_true String)))
+                                      (and_self True)))
+                                  (and_true (val = s.payee))))
+                              (iff_self (val = s.payee))))
+                        (Eq.symm h) (Eq.refl ctx.expectedChain))
+                    (fun val_1 h =>
+                      Eq.ndrec (motive := fun x =>
+                        ctx.expectedChain = x → (MadGate.bindingOkB ctx s = true ↔ MadGate.bindingOk ctx s))
+                        (fun h3 =>
+                          of_eq_true
+                            (Eq.trans
+                              (congr
+                                (congrArg Iff
+                                  (Eq.trans
+                                    (Eq.trans
+                                      (congrArg (fun x => x = true)
+                                        (congr
+                                          (congrArg and
+                                            (Eq.trans
+                                              (congr
+                                                (congrArg
+                                                  (fun x =>
+                                                    (match x with
+                                                      | none => true
+                                                      | some p => decide (p = s.payee)).and)
+                                                  h1)
+                                                (congrArg
+                                                  (fun x =>
+                                                    match x with
+                                                    | none => true
+                                                    | some a => decide (a = s.amount))
+                                                  h2))
+                                              (Bool.and_true (decide (val = s.payee)))))
+                                          (congrArg
+                                            (fun x =>
+                                              match x with
+                                              | none => true
+                                              | some c => decide (c = s.chain))
+                                            h3)))
+                                      (Bool.and_eq_true (decide (val = s.payee)) (decide (val_1 = s.chain))))
+                                    (congr (congrArg And decide_eq_true_eq) decide_eq_true_eq)))
+                                (congr
+                                  (congrArg And
+                                    (Eq.trans
+                                      (forall_congr fun p =>
+                                        implies_congr
+                                          (Eq.trans (congrArg (fun x => x = some p) h1) (Option.some.injEq val p))
+                                          (Eq.refl (p = s.payee)))
+                                      Init.PropLemmas._auxLemma.22))
+                                  (Eq.trans
+                                    (congr
+                                      (congrArg And
+                                        (Eq.trans
+                                          (forall_congr fun a =>
+                                            Eq.trans
+                                              (implies_congr
+                                                (Eq.trans (congrArg (fun x => x = some a) h2)
+                                                  (eq_false' fun h => Option.noConfusion h))
+                                                (Eq.refl (a = s.amount)))
+                                              (false_implies (a = s.amount)))
+                                          (implies_true Nat)))
+                                      (Eq.trans
+                                        (forall_congr fun c =>
+                                          implies_congr
+                                            (Eq.trans (congrArg (fun x => x = some c) h3) (Option.some.injEq val_1 c))
+                                            (Eq.refl (c = s.chain)))
+                                        Init.PropLemmas._auxLemma.22))
+                                    (true_and (val_1 = s.chain)))))
+                              (iff_self (val = s.payee ∧ val_1 = s.chain))))
+                        (Eq.symm h) (Eq.refl ctx.expectedChain))
+                    (Eq.refl ctx.expectedChain))
+                (Eq.symm h) (Eq.refl ctx.expectedAmount))
+            (fun val_1 h =>
+              Eq.ndrec (motive := fun x =>
+                ctx.expectedAmount = x → (MadGate.bindingOkB ctx s = true ↔ MadGate.bindingOk ctx s))
+                (fun h2 =>
+                  Option.casesOn (motive := fun t =>
+                    ctx.expectedChain = t → (MadGate.bindingOkB ctx s = true ↔ MadGate.bindingOk ctx s))
+                    ctx.expectedChain
+                    (fun h =>
+                      Eq.ndrec (motive := fun x =>
+                        ctx.expectedChain = x → (MadGate.bindingOkB ctx s = true ↔ MadGate.bindingOk ctx s))
+                        (fun h3 =>
+                          of_eq_true
+                            (Eq.trans
+                              (congr
+                                (congrArg Iff
+                                  (Eq.trans
+                                    (Eq.trans
+                                      (congrArg (fun x => x = true)
+                                        (Eq.trans
+                                          (congr
+                                            (congrArg and
+                                              (congr
+                                                (congrArg
+                                                  (fun x =>
+                                                    (match x with
+                                                      | none => true
+                                                      | some p => decide (p = s.payee)).and)
+                                                  h1)
+                                                (congrArg
+                                                  (fun x =>
+                                                    match x with
+                                                    | none => true
+                                                    | some a => decide (a = s.amount))
+                                                  h2)))
+                                            (congrArg
+                                              (fun x =>
+                                                match x with
+                                                | none => true
+                                                | some c => decide (c = s.chain))
+                                              h3))
+                                          (Bool.and_true (decide (val = s.payee) && decide (val_1 = s.amount)))))
+                                      (Bool.and_eq_true (decide (val = s.payee)) (decide (val_1 = s.amount))))
+                                    (congr (congrArg And decide_eq_true_eq) decide_eq_true_eq)))
+                                (congr
+                                  (congrArg And
+                                    (Eq.trans
+                                      (forall_congr fun p =>
+                                        implies_congr
+                                          (Eq.trans (congrArg (fun x => x = some p) h1) (Option.some.injEq val p))
+                                          (Eq.refl (p = s.payee)))
+                                      Init.PropLemmas._auxLemma.22))
+                                  (Eq.trans
+                                    (congr
+                                      (congrArg And
+                                        (Eq.trans
+                                          (forall_congr fun a =>
+                                            implies_congr
+                                              (Eq.trans (congrArg (fun x => x = some a) h2) (Option.some.injEq val_1 a))
+                                              (Eq.refl (a = s.amount)))
+                                          Init.PropLemmas._auxLemma.22))
+                                      (Eq.trans
+                                        (forall_congr fun c =>
+                                          Eq.trans
+                                            (implies_congr
+                                              (Eq.trans (congrArg (fun x => x = some c) h3)
+                                                (eq_false' fun h => Option.noConfusion h))
+                                              (Eq.refl (c = s.chain)))
+                                            (false_implies (c = s.chain)))
+                                        (implies_true String)))
+                                    (and_true (val_1 = s.amount)))))
+                              (iff_self (val = s.payee ∧ val_1 = s.amount))))
+                        (Eq.symm h) (Eq.refl ctx.expectedChain))
+                    (fun val_2 h =>
+                      Eq.ndrec (motive := fun x =>
+                        ctx.expectedChain = x → (MadGate.bindingOkB ctx s = true ↔ MadGate.bindingOk ctx s))
+                        (fun h3 =>
+                          of_eq_true
+                            (Eq.trans
+                              (congr
+                                (congrArg Iff
+                                  (Eq.trans
+                                    (Eq.trans
+                                      (congrArg (fun x => x = true)
+                                        (congr
+                                          (congrArg and
+                                            (congr
+                                              (congrArg
+                                                (fun x =>
+                                                  (match x with
+                                                    | none => true
+                                                    | some p => decide (p = s.payee)).and)
+                                                h1)
+                                              (congrArg
+                                                (fun x =>
+                                                  match x with
+                                                  | none => true
+                                                  | some a => decide (a = s.amount))
+                                                h2)))
+                                          (congrArg
+                                            (fun x =>
+                                              match x with
+                                              | none => true
+                                              | some c => decide (c = s.chain))
+                                            h3)))
+                                      (Bool.and_eq_true (decide (val = s.payee) && decide (val_1 = s.amount))
+                                        (decide (val_2 = s.chain))))
+                                    (Eq.trans
+                                      (congr
+                                        (congrArg And
+                                          (Eq.trans
+                                            (Bool.and_eq_true (decide (val = s.payee)) (decide (val_1 = s.amount)))
+                                            (congr (congrArg And decide_eq_true_eq) decide_eq_true_eq)))
+                                        decide_eq_true_eq)
+                                      MadProof._auxLemma.1)))
+                                (congr
+                                  (congrArg And
+                                    (Eq.trans
+                                      (forall_congr fun p =>
+                                        implies_congr
+                                          (Eq.trans (congrArg (fun x => x = some p) h1) (Option.some.injEq val p))
+                                          (Eq.refl (p = s.payee)))
+                                      Init.PropLemmas._auxLemma.22))
+                                  (congr
+                                    (congrArg And
+                                      (Eq.trans
+                                        (forall_congr fun a =>
+                                          implies_congr
+                                            (Eq.trans (congrArg (fun x => x = some a) h2) (Option.some.injEq val_1 a))
+                                            (Eq.refl (a = s.amount)))
+                                        Init.PropLemmas._auxLemma.22))
+                                    (Eq.trans
+                                      (forall_congr fun c =>
+                                        implies_congr
+                                          (Eq.trans (congrArg (fun x => x = some c) h3) (Option.some.injEq val_2 c))
+                                          (Eq.refl (c = s.chain)))
+                                      Init.PropLemmas._auxLemma.22))))
+                              (iff_self (val = s.payee ∧ val_1 = s.amount ∧ val_2 = s.chain))))
+                        (Eq.symm h) (Eq.refl ctx.expectedChain))
+                    (Eq.refl ctx.expectedChain))
+                (Eq.symm h) (Eq.refl ctx.expectedAmount))
+            (Eq.refl ctx.expectedAmount))
+        (Eq.symm h) (Eq.refl ctx.expectedPayee))
+    (Eq.refl ctx.expectedPayee)
+theorem MadGate.verify_eq_valid_iff : ∀ (ctx : MadGate.GateCtx) (s : MadGate.Stamp),
+  MadGate.verify ctx s = MadGate.Status.valid ↔ MadGate.AllowConditions ctx s :=
+fun ctx s =>
+  {
+    mp := fun h =>
+      Decidable.casesOn instDecidableNot
+        (fun h_1 =>
+          Decidable.casesOn instDecidableNot
+            (fun h_2 =>
+              Decidable.casesOn instDecidableNot
+                (fun h_3 =>
+                  Decidable.casesOn instDecidableOr
+                    (fun h_4 =>
+                      Decidable.casesOn instDecidableNot
+                        (fun h_5 =>
+                          Decidable.casesOn instDecidableNot
+                            (fun h_6 =>
+                              Decidable.casesOn instDecidableNot
+                                (fun h_7 =>
+                                  Decidable.casesOn (s.expiresAt.decLe ctx.now)
+                                    (fun h_8 =>
+                                      Decidable.casesOn instDecidableNot
+                                        (fun h =>
+                                          ⟨of_eq_true
+                                              (Eq.trans
+                                                (congrArg (fun x => x = true)
+                                                  (id
+                                                    (Eq.mp
+                                                      (Eq.trans (congrArg Not (Bool.not_eq_true s.wellFormed))
+                                                        (Bool.not_eq_false s.wellFormed))
+                                                      h_1)))
+                                                (eq_self true)),
+                                            ⟨of_eq_true
+                                                (Eq.trans
+                                                  (congrArg (fun x => x = ctx.trustedEpoch)
+                                                    (id (Eq.mp Init.PropLemmas._auxLemma.52 h_2)))
+                                                  (eq_self ctx.trustedEpoch)),
+                                              ⟨of_eq_true
+                                                  (Eq.trans
+                                                    (congrArg (fun x => x = ctx.trustedKeyId)
+                                                      (id (Eq.mp Init.PropLemmas._auxLemma.52 h_3)))
+                                                    (eq_self ctx.trustedKeyId)),
+                                                ⟨of_eq_true
+                                                    (Eq.trans
+                                                      (congrArg Not
+                                                        (eq_false
+                                                          (id
+                                                              (Eq.mp
+                                                                (Eq.trans
+                                                                  (congrArg
+                                                                    (fun x =>
+                                                                      ¬(s.stampId ∈ ctx.revokedStampIds ∨
+                                                                          x ∈ ctx.revokedKeyIds))
+                                                                    (id (Eq.mp Init.PropLemmas._auxLemma.52 h_3)))
+                                                                  Init.PropLemmas._auxLemma.4)
+                                                                h_4)).1))
+                                                      not_false_eq_true),
+                                                  ⟨of_eq_true
+                                                      (Eq.trans
+                                                        (congrArg Not
+                                                          (Eq.trans
+                                                            (congrArg (Membership.mem ctx.revokedKeyIds)
+                                                              (id (Eq.mp Init.PropLemmas._auxLemma.52 h_3)))
+                                                            (eq_false
+                                                              (id
+                                                                  (Eq.mp
+                                                                    (Eq.trans
+                                                                      (congrArg
+                                                                        (fun x =>
+                                                                          ¬(s.stampId ∈ ctx.revokedStampIds ∨
+                                                                              x ∈ ctx.revokedKeyIds))
+                                                                        (id (Eq.mp Init.PropLemmas._auxLemma.52 h_3)))
+                                                                      Init.PropLemmas._auxLemma.4)
+                                                                    h_4)).2)))
+                                                        not_false_eq_true),
+                                                    ⟨of_eq_true
+                                                        (Eq.trans
+                                                          (congrArg (fun x => x = true)
+                                                            (id
+                                                              (Eq.mp
+                                                                (Eq.trans
+                                                                  (congrArg Not (Bool.not_eq_true s.signerAvailable))
+                                                                  (Bool.not_eq_false s.signerAvailable))
+                                                                h_5)))
+                                                          (eq_self true)),
+                                                      ⟨of_eq_true
+                                                          (Eq.trans
+                                                            (congrArg (fun x => x = true)
+                                                              (id
+                                                                  (Eq.mp
+                                                                    (Eq.trans
+                                                                      (Eq.trans
+                                                                        (congrArg Not
+                                                                          (Eq.trans Init.SimpLemmas._auxLemma.5
+                                                                            (implies_congr_ctx
+                                                                              (Eq.refl (s.ecdsaValid = true)) fun a =>
+                                                                              Bool.not_eq_true s.mlDsaValid)))
+                                                                        Init.Classical._auxLemma.7)
+                                                                      (congrArg (And (s.ecdsaValid = true))
+                                                                        (Bool.not_eq_false s.mlDsaValid)))
+                                                                    h_6)).1)
+                                                            (eq_self true)),
+                                                        ⟨of_eq_true
+                                                            (Eq.trans
+                                                              (congrArg (fun x => x = true)
+                                                                (id
+                                                                    (Eq.mp
+                                                                      (Eq.trans
+                                                                        (Eq.trans
+                                                                          (congrArg Not
+                                                                            (Eq.trans Init.SimpLemmas._auxLemma.5
+                                                                              (implies_congr_ctx
+                                                                                (Eq.refl (s.ecdsaValid = true)) fun a =>
+                                                                                Bool.not_eq_true s.mlDsaValid)))
+                                                                          Init.Classical._auxLemma.7)
+                                                                        (congrArg (And (s.ecdsaValid = true))
+                                                                          (Bool.not_eq_false s.mlDsaValid)))
+                                                                      h_6)).2)
+                                                              (eq_self true)),
+                                                          ⟨of_eq_true
+                                                              (Eq.trans
+                                                                (congrArg (fun x => x = true)
+                                                                  (id
+                                                                    (Eq.mp
+                                                                      (Eq.trans
+                                                                        (congrArg Not
+                                                                          (Bool.not_eq_true s.expiresParseable))
+                                                                        (Bool.not_eq_false s.expiresParseable))
+                                                                      h_7)))
+                                                                (eq_self true)),
+                                                            ⟨of_eq_true
+                                                                (eq_true
+                                                                  (id
+                                                                    (Eq.mp
+                                                                      (Eq.trans (congrArg Not Init.Core._auxLemma.6)
+                                                                        Init.Data.Nat.Basic._auxLemma.10)
+                                                                      h_8))),
+                                                              of_eq_true
+                                                                (eq_true
+                                                                  (id
+                                                                    (Eq.mp
+                                                                      (Eq.trans
+                                                                        (congrArg (fun x => ¬¬x)
+                                                                          (MadProof._auxLemma.2 ctx s))
+                                                                        Init.Classical._auxLemma.2)
+                                                                      h)))⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩)
+                                        fun h_9 =>
+                                        Eq.casesOn (motive := fun a t =>
+                                          MadGate.Status.valid = a →
+                                            HEq
+                                                (Eq.mp (congrArg (fun x => x = MadGate.Status.valid) (if_pos h_9))
+                                                  (Eq.mp (congrArg (fun x => x = MadGate.Status.valid) (if_neg h_8))
+                                                    (Eq.mp (congrArg (fun x => x = MadGate.Status.valid) (if_neg h_7))
+                                                      (Eq.mp (congrArg (fun x => x = MadGate.Status.valid) (if_neg h_6))
+                                                        (Eq.mp
+                                                          (congrArg (fun x => x = MadGate.Status.valid) (if_neg h_5))
+                                                          (Eq.mp
+                                                            (congrArg (fun x => x = MadGate.Status.valid) (if_neg h_4))
+                                                            (Eq.mp
+                                                              (congrArg (fun x => x = MadGate.Status.valid)
+                                                                (if_neg h_3))
+                                                              (Eq.mp
+                                                                (congrArg (fun x => x = MadGate.Status.valid)
+                                                                  (if_neg h_2))
+                                                                (Eq.mp
+                                                                  (congrArg (fun x => x = MadGate.Status.valid)
+                                                                    (if_neg h_1))
+                                                                  h)))))))))
+                                                t →
+                                              MadGate.AllowConditions ctx s)
+                                          (Eq.mp (congrArg (fun x => x = MadGate.Status.valid) (if_pos h_9))
+                                            (Eq.mp (congrArg (fun x => x = MadGate.Status.valid) (if_neg h_8))
+                                              (Eq.mp (congrArg (fun x => x = MadGate.Status.valid) (if_neg h_7))
+                                                (Eq.mp (congrArg (fun x => x = MadGate.Status.valid) (if_neg h_6))
+                                                  (Eq.mp (congrArg (fun x => x = MadGate.Status.valid) (if_neg h_5))
+                                                    (Eq.mp (congrArg (fun x => x = MadGate.Status.valid) (if_neg h_4))
+                                                      (Eq.mp (congrArg (fun x => x = MadGate.Status.valid) (if_neg h_3))
+                                                        (Eq.mp
+                                                          (congrArg (fun x => x = MadGate.Status.valid) (if_neg h_2))
+                                                          (Eq.mp
+                                                            (congrArg (fun x => x = MadGate.Status.valid) (if_neg h_1))
+                                                            h)))))))))
+                                          (fun h_10 => MadGate.Status.noConfusion h_10) (Eq.refl MadGate.Status.valid)
+                                          (HEq.refl
+                                            (Eq.mp (congrArg (fun x => x = MadGate.Status.valid) (if_pos h_9))
+                                              (Eq.mp (congrArg (fun x => x = MadGate.Status.valid) (if_neg h_8))
+                                                (Eq.mp (congrArg (fun x => x = MadGate.Status.valid) (if_neg h_7))
+                                                  (Eq.mp (congrArg (fun x => x = MadGate.Status.valid) (if_neg h_6))
+                                                    (Eq.mp (congrArg (fun x => x = MadGate.Status.valid) (if_neg h_5))
+                                                      (Eq.mp (congrArg (fun x => x = MadGate.Status.valid) (if_neg h_4))
+                                                        (Eq.mp
+                                                          (congrArg (fun x => x = MadGate.Status.valid) (if_neg h_3))
+                                                          (Eq.mp
+                                                            (congrArg (fun x => x = MadGate.Status.valid) (if_neg h_2))
+                                                            (Eq.mp
+                                                              (congrArg (fun x => x = MadGate.Status.valid)
+                                                                (if_neg h_1))
+                                                              h)))))))))))
+                                    fun h_8 =>
+                                    Eq.casesOn (motive := fun a t =>
+                                      MadGate.Status.valid = a →
+                                        HEq
+                                            (Eq.mp (congrArg (fun x => x = MadGate.Status.valid) (if_pos h_8))
+                                              (Eq.mp (congrArg (fun x => x = MadGate.Status.valid) (if_neg h_7))
+                                                (Eq.mp (congrArg (fun x => x = MadGate.Status.valid) (if_neg h_6))
+                                                  (Eq.mp (congrArg (fun x => x = MadGate.Status.valid) (if_neg h_5))
+                                                    (Eq.mp (congrArg (fun x => x = MadGate.Status.valid) (if_neg h_4))
+                                                      (Eq.mp (congrArg (fun x => x = MadGate.Status.valid) (if_neg h_3))
+                                                        (Eq.mp
+                                                          (congrArg (fun x => x = MadGate.Status.valid) (if_neg h_2))
+                                                          (Eq.mp
+                                                            (congrArg (fun x => x = MadGate.Status.valid) (if_neg h_1))
+                                                            h))))))))
+                                            t →
+                                          MadGate.AllowConditions ctx s)
+                                      (Eq.mp (congrArg (fun x => x = MadGate.Status.valid) (if_pos h_8))
+                                        (Eq.mp (congrArg (fun x => x = MadGate.Status.valid) (if_neg h_7))
+                                          (Eq.mp (congrArg (fun x => x = MadGate.Status.valid) (if_neg h_6))
+                                            (Eq.mp (congrArg (fun x => x = MadGate.Status.valid) (if_neg h_5))
+                                              (Eq.mp (congrArg (fun x => x = MadGate.Status.valid) (if_neg h_4))
+                                                (Eq.mp (congrArg (fun x => x = MadGate.Status.valid) (if_neg h_3))
+                                                  (Eq.mp (congrArg (fun x => x = MadGate.Status.valid) (if_neg h_2))
+                                                    (Eq.mp (congrArg (fun x => x = MadGate.Status.valid) (if_neg h_1))
+                                                      h))))))))
+                                      (fun h_9 => MadGate.Status.noConfusion h_9) (Eq.refl MadGate.Status.valid)
+                                      (HEq.refl
+                                        (Eq.mp (congrArg (fun x => x = MadGate.Status.valid) (if_pos h_8))
+                                          (Eq.mp (congrArg (fun x => x = MadGate.Status.valid) (if_neg h_7))
+                                            (Eq.mp (congrArg (fun x => x = MadGate.Status.valid) (if_neg h_6))
+                                              (Eq.mp (congrArg (fun x => x = MadGate.Status.valid) (if_neg h_5))
+                                                (Eq.mp (congrArg (fun x => x = MadGate.Status.valid) (if_neg h_4))
+                                                  (Eq.mp (congrArg (fun x => x = MadGate.Status.valid) (if_neg h_3))
+                                                    (Eq.mp (congrArg (fun x => x = MadGate.Status.valid) (if_neg h_2))
+                                                      (Eq.mp (congrArg (fun x => x = MadGate.Status.valid) (if_neg h_1))
+                                                        h))))))))))
+                                fun h_7 =>
+                                Eq.casesOn (motive := fun a t =>
+                                  MadGate.Status.valid = a →
+                                    HEq
+                                        (Eq.mp (congrArg (fun x => x = MadGate.Status.valid) (if_pos h_7))
+                                          (Eq.mp (congrArg (fun x => x = MadGate.Status.valid) (if_neg h_6))
+                                            (Eq.mp (congrArg (fun x => x = MadGate.Status.valid) (if_neg h_5))
+                                              (Eq.mp (congrArg (fun x => x = MadGate.Status.valid) (if_neg h_4))
+                                                (Eq.mp (congrArg (fun x => x = MadGate.Status.valid) (if_neg h_3))
+                                                  (Eq.mp (congrArg (fun x => x = MadGate.Status.valid) (if_neg h_2))
+                                                    (Eq.mp (congrArg (fun x => x = MadGate.Status.valid) (if_neg h_1))
+                                                      h)))))))
+                                        t →
+                                      MadGate.AllowConditions ctx s)
+                                  (Eq.mp (congrArg (fun x => x = MadGate.Status.valid) (if_pos h_7))
+                                    (Eq.mp (congrArg (fun x => x = MadGate.Status.valid) (if_neg h_6))
+                                      (Eq.mp (congrArg (fun x => x = MadGate.Status.valid) (if_neg h_5))
+                                        (Eq.mp (congrArg (fun x => x = MadGate.Status.valid) (if_neg h_4))
+                                          (Eq.mp (congrArg (fun x => x = MadGate.Status.valid) (if_neg h_3))
+                                            (Eq.mp (congrArg (fun x => x = MadGate.Status.valid) (if_neg h_2))
+                                              (Eq.mp (congrArg (fun x => x = MadGate.Status.valid) (if_neg h_1))
+                                                h)))))))
+                                  (fun h_8 => MadGate.Status.noConfusion h_8) (Eq.refl MadGate.Status.valid)
+                                  (HEq.refl
+                                    (Eq.mp (congrArg (fun x => x = MadGate.Status.valid) (if_pos h_7))
+                                      (Eq.mp (congrArg (fun x => x = MadGate.Status.valid) (if_neg h_6))
+                                        (Eq.mp (congrArg (fun x => x = MadGate.Status.valid) (if_neg h_5))
+                                          (Eq.mp (congrArg (fun x => x = MadGate.Status.valid) (if_neg h_4))
+                                            (Eq.mp (congrArg (fun x => x = MadGate.Status.valid) (if_neg h_3))
+                                              (Eq.mp (congrArg (fun x => x = MadGate.Status.valid) (if_neg h_2))
+                                                (Eq.mp (congrArg (fun x => x = MadGate.Status.valid) (if_neg h_1))
+                                                  h)))))))))
+                            fun h_6 =>
+                            Eq.casesOn (motive := fun a t =>
+                              MadGate.Status.valid = a →
+                                HEq
+                                    (Eq.mp (congrArg (fun x => x = MadGate.Status.valid) (if_pos h_6))
+                                      (Eq.mp (congrArg (fun x => x = MadGate.Status.valid) (if_neg h_5))
+                                        (Eq.mp (congrArg (fun x => x = MadGate.Status.valid) (if_neg h_4))
+                                          (Eq.mp (congrArg (fun x => x = MadGate.Status.valid) (if_neg h_3))
+                                            (Eq.mp (congrArg (fun x => x = MadGate.Status.valid) (if_neg h_2))
+                                              (Eq.mp (congrArg (fun x => x = MadGate.Status.valid) (if_neg h_1)) h))))))
+                                    t →
+                                  MadGate.AllowConditions ctx s)
+                              (Eq.mp (congrArg (fun x => x = MadGate.Status.valid) (if_pos h_6))
+                                (Eq.mp (congrArg (fun x => x = MadGate.Status.valid) (if_neg h_5))
+                                  (Eq.mp (congrArg (fun x => x = MadGate.Status.valid) (if_neg h_4))
+                                    (Eq.mp (congrArg (fun x => x = MadGate.Status.valid) (if_neg h_3))
+                                      (Eq.mp (congrArg (fun x => x = MadGate.Status.valid) (if_neg h_2))
+                                        (Eq.mp (congrArg (fun x => x = MadGate.Status.valid) (if_neg h_1)) h))))))
+                              (fun h_7 => MadGate.Status.noConfusion h_7) (Eq.refl MadGate.Status.valid)
+                              (HEq.refl
+                                (Eq.mp (congrArg (fun x => x = MadGate.Status.valid) (if_pos h_6))
+                                  (Eq.mp (congrArg (fun x => x = MadGate.Status.valid) (if_neg h_5))
+                                    (Eq.mp (congrArg (fun x => x = MadGate.Status.valid) (if_neg h_4))
+                                      (Eq.mp (congrArg (fun x => x = MadGate.Status.valid) (if_neg h_3))
+                                        (Eq.mp (congrArg (fun x => x = MadGate.Status.valid) (if_neg h_2))
+                                          (Eq.mp (congrArg (fun x => x = MadGate.Status.valid) (if_neg h_1)) h))))))))
+                        fun h_5 =>
+                        Eq.casesOn (motive := fun a t =>
+                          MadGate.Status.valid = a →
+                            HEq
+                                (Eq.mp (congrArg (fun x => x = MadGate.Status.valid) (if_pos h_5))
+                                  (Eq.mp (congrArg (fun x => x = MadGate.Status.valid) (if_neg h_4))
+                                    (Eq.mp (congrArg (fun x => x = MadGate.Status.valid) (if_neg h_3))
+                                      (Eq.mp (congrArg (fun x => x = MadGate.Status.valid) (if_neg h_2))
+                                        (Eq.mp (congrArg (fun x => x = MadGate.Status.valid) (if_neg h_1)) h)))))
+                                t →
+                              MadGate.AllowConditions ctx s)
+                          (Eq.mp (congrArg (fun x => x = MadGate.Status.valid) (if_pos h_5))
+                            (Eq.mp (congrArg (fun x => x = MadGate.Status.valid) (if_neg h_4))
+                              (Eq.mp (congrArg (fun x => x = MadGate.Status.valid) (if_neg h_3))
+                                (Eq.mp (congrArg (fun x => x = MadGate.Status.valid) (if_neg h_2))
+                                  (Eq.mp (congrArg (fun x => x = MadGate.Status.valid) (if_neg h_1)) h)))))
+                          (fun h_6 => MadGate.Status.noConfusion h_6) (Eq.refl MadGate.Status.valid)
+                          (HEq.refl
+                            (Eq.mp (congrArg (fun x => x = MadGate.Status.valid) (if_pos h_5))
+                              (Eq.mp (congrArg (fun x => x = MadGate.Status.valid) (if_neg h_4))
+                                (Eq.mp (congrArg (fun x => x = MadGate.Status.valid) (if_neg h_3))
+                                  (Eq.mp (congrArg (fun x => x = MadGate.Status.valid) (if_neg h_2))
+                                    (Eq.mp (congrArg (fun x => x = MadGate.Status.valid) (if_neg h_1)) h)))))))
+                    fun h_4 =>
+                    Eq.casesOn (motive := fun a t =>
+                      MadGate.Status.valid = a →
+                        HEq
+                            (Eq.mp (congrArg (fun x => x = MadGate.Status.valid) (if_pos h_4))
+                              (Eq.mp (congrArg (fun x => x = MadGate.Status.valid) (if_neg h_3))
+                                (Eq.mp (congrArg (fun x => x = MadGate.Status.valid) (if_neg h_2))
+                                  (Eq.mp (congrArg (fun x => x = MadGate.Status.valid) (if_neg h_1)) h))))
+                            t →
+                          MadGate.AllowConditions ctx s)
+                      (Eq.mp (congrArg (fun x => x = MadGate.Status.valid) (if_pos h_4))
+                        (Eq.mp (congrArg (fun x => x = MadGate.Status.valid) (if_neg h_3))
+                          (Eq.mp (congrArg (fun x => x = MadGate.Status.valid) (if_neg h_2))
+                            (Eq.mp (congrArg (fun x => x = MadGate.Status.valid) (if_neg h_1)) h))))
+                      (fun h_5 => MadGate.Status.noConfusion h_5) (Eq.refl MadGate.Status.valid)
+                      (HEq.refl
+                        (Eq.mp (congrArg (fun x => x = MadGate.Status.valid) (if_pos h_4))
+                          (Eq.mp (congrArg (fun x => x = MadGate.Status.valid) (if_neg h_3))
+                            (Eq.mp (congrArg (fun x => x = MadGate.Status.valid) (if_neg h_2))
+                              (Eq.mp (congrArg (fun x => x = MadGate.Status.valid) (if_neg h_1)) h))))))
+                fun h_3 =>
+                Eq.casesOn (motive := fun a t =>
+                  MadGate.Status.valid = a →
+                    HEq
+                        (Eq.mp (congrArg (fun x => x = MadGate.Status.valid) (if_pos h_3))
+                          (Eq.mp (congrArg (fun x => x = MadGate.Status.valid) (if_neg h_2))
+                            (Eq.mp (congrArg (fun x => x = MadGate.Status.valid) (if_neg h_1)) h)))
+                        t →
+                      MadGate.AllowConditions ctx s)
+                  (Eq.mp (congrArg (fun x => x = MadGate.Status.valid) (if_pos h_3))
+                    (Eq.mp (congrArg (fun x => x = MadGate.Status.valid) (if_neg h_2))
+                      (Eq.mp (congrArg (fun x => x = MadGate.Status.valid) (if_neg h_1)) h)))
+                  (fun h_4 => MadGate.Status.noConfusion h_4) (Eq.refl MadGate.Status.valid)
+                  (HEq.refl
+                    (Eq.mp (congrArg (fun x => x = MadGate.Status.valid) (if_pos h_3))
+                      (Eq.mp (congrArg (fun x => x = MadGate.Status.valid) (if_neg h_2))
+                        (Eq.mp (congrArg (fun x => x = MadGate.Status.valid) (if_neg h_1)) h)))))
+            fun h_2 =>
+            Eq.casesOn (motive := fun a t =>
+              MadGate.Status.valid = a →
+                HEq
+                    (Eq.mp (congrArg (fun x => x = MadGate.Status.valid) (if_pos h_2))
+                      (Eq.mp (congrArg (fun x => x = MadGate.Status.valid) (if_neg h_1)) h))
+                    t →
+                  MadGate.AllowConditions ctx s)
+              (Eq.mp (congrArg (fun x => x = MadGate.Status.valid) (if_pos h_2))
+                (Eq.mp (congrArg (fun x => x = MadGate.Status.valid) (if_neg h_1)) h))
+              (fun h_3 => MadGate.Status.noConfusion h_3) (Eq.refl MadGate.Status.valid)
+              (HEq.refl
+                (Eq.mp (congrArg (fun x => x = MadGate.Status.valid) (if_pos h_2))
+                  (Eq.mp (congrArg (fun x => x = MadGate.Status.valid) (if_neg h_1)) h))))
+        fun h_1 =>
+        Eq.casesOn (motive := fun a t =>
+          MadGate.Status.valid = a →
+            HEq (Eq.mp (congrArg (fun x => x = MadGate.Status.valid) (if_pos h_1)) h) t → MadGate.AllowConditions ctx s)
+          (Eq.mp (congrArg (fun x => x = MadGate.Status.valid) (if_pos h_1)) h)
+          (fun h_2 => MadGate.Status.noConfusion h_2) (Eq.refl MadGate.Status.valid)
+          (HEq.refl (Eq.mp (congrArg (fun x => x = MadGate.Status.valid) (if_pos h_1)) h)),
+    mpr := fun h =>
+      And.casesOn h fun h1 right =>
+        And.casesOn right fun h2 right =>
+          And.casesOn right fun h3 right =>
+            And.casesOn right fun h4 right =>
+              And.casesOn right fun h5 right =>
+                And.casesOn right fun h6 right =>
+                  And.casesOn right fun h7 right =>
+                    And.casesOn right fun h8 right =>
+                      And.casesOn right fun h9 right =>
+                        And.casesOn right fun h10 h11 =>
+                          id
+                            (Eq.mpr
+                              (id
+                                (congrArg (fun _a => _a = MadGate.Status.valid)
+                                  (if_neg
+                                    (of_eq_true
+                                      (Eq.trans
+                                        (congrArg Not
+                                          (Eq.trans (congrArg (fun x => x ≠ true) h1)
+                                            (Eq.trans (congrArg Not (eq_self true)) not_true_eq_false)))
+                                        not_false_eq_true)))))
+                              (Eq.mpr
+                                (id
+                                  (congrArg (fun _a => _a = MadGate.Status.valid)
+                                    (if_neg
+                                      (of_eq_true
+                                        (Eq.trans
+                                          (congrArg Not
+                                            (Eq.trans (congrArg (fun x => x ≠ ctx.trustedEpoch) h2)
+                                              (Eq.trans (congrArg Not (eq_self ctx.trustedEpoch)) not_true_eq_false)))
+                                          not_false_eq_true)))))
+                                (Eq.mpr
+                                  (id
+                                    (congrArg (fun _a => _a = MadGate.Status.valid)
+                                      (if_neg
+                                        (of_eq_true
+                                          (Eq.trans
+                                            (congrArg Not
+                                              (Eq.trans (congrArg (fun x => x ≠ ctx.trustedKeyId) h3)
+                                                (Eq.trans (congrArg Not (eq_self ctx.trustedKeyId)) not_true_eq_false)))
+                                            not_false_eq_true)))))
+                                  (Eq.mpr
+                                    (id
+                                      (congrArg (fun _a => _a = MadGate.Status.valid)
+                                        (if_neg
+                                          (of_eq_true
+                                            (Eq.trans
+                                              (congrArg Not
+                                                (Eq.trans (congr (congrArg Or (eq_false h4)) (eq_false h5))
+                                                  (or_self False)))
+                                              not_false_eq_true)))))
+                                    (Eq.mpr
+                                      (id
+                                        (congrArg (fun _a => _a = MadGate.Status.valid)
+                                          (if_neg
+                                            (of_eq_true
+                                              (Eq.trans
+                                                (congrArg Not
+                                                  (Eq.trans (congrArg (fun x => x ≠ true) h6)
+                                                    (Eq.trans (congrArg Not (eq_self true)) not_true_eq_false)))
+                                                not_false_eq_true)))))
+                                      (Eq.mpr
+                                        (id
+                                          (congrArg (fun _a => _a = MadGate.Status.valid)
+                                            (if_neg
+                                              (of_eq_true
+                                                (Eq.trans
+                                                  (congrArg Not
+                                                    (Eq.trans
+                                                      (congrArg Not
+                                                        (Eq.trans
+                                                          (congr
+                                                            (congrArg And
+                                                              (Eq.trans (congrArg (fun x => x = true) h7)
+                                                                (eq_self true)))
+                                                            (Eq.trans (congrArg (fun x => x = true) h8) (eq_self true)))
+                                                          (and_self True)))
+                                                      not_true_eq_false))
+                                                  not_false_eq_true)))))
+                                        (Eq.mpr
+                                          (id
+                                            (congrArg (fun _a => _a = MadGate.Status.valid)
+                                              (if_neg
+                                                (of_eq_true
+                                                  (Eq.trans
+                                                    (congrArg Not
+                                                      (Eq.trans (congrArg (fun x => x ≠ true) h9)
+                                                        (Eq.trans (congrArg Not (eq_self true)) not_true_eq_false)))
+                                                    not_false_eq_true)))))
+                                          (Eq.mpr
+                                            (id
+                                              (congrArg (fun _a => _a = MadGate.Status.valid)
+                                                (if_neg
+                                                  (let_fun this := fun a =>
+                                                    Lean.Omega.Constraint.not_sat'_of_isImpossible
+                                                      (of_decide_eq_true (id (Eq.refl true)))
+                                                      (Lean.Omega.Constraint.combine_sat' (Lean.Omega.tidy_sat ⋯)
+                                                        (Lean.Omega.Constraint.addInequality_sat ⋯));
+                                                  this))))
+                                            (Eq.mpr
+                                              (id
+                                                (congrArg (fun _a => _a = MadGate.Status.valid)
+                                                  (if_neg
+                                                    (of_eq_true
+                                                      (Eq.trans
+                                                        (congrArg Not
+                                                          (Eq.trans
+                                                            (congrArg (fun x => x ≠ true)
+                                                              ((MadGate.bindingOkB_eq_true_iff ctx s).mpr h11))
+                                                            (Eq.trans (congrArg Not (eq_self true)) not_true_eq_false)))
+                                                        not_false_eq_true)))))
+                                              (Eq.refl MadGate.Status.valid)))))))))) }
+theorem MadGate.allow_iff : ∀ (ctx : MadGate.GateCtx) (s : MadGate.Stamp),
+  MadGate.verifyDecision ctx s = MadGate.Decision.allow ↔ MadGate.AllowConditions ctx s :=
+fun ctx s =>
+  {
+    mp := fun h =>
+      let_fun hv :=
+        MadGate.Status.casesOn (motive := fun t =>
+          MadGate.verify ctx s = t → MadGate.verify ctx s = MadGate.Status.valid) (MadGate.verify ctx s)
+          (fun h =>
+            Eq.ndrec (motive := fun x => MadGate.verify ctx s = x → x = MadGate.Status.valid)
+              (fun hv => of_eq_true (eq_self MadGate.Status.valid)) (Eq.symm h) (Eq.refl (MadGate.verify ctx s)))
+          (fun h_1 =>
+            Eq.ndrec (motive := fun x => MadGate.verify ctx s = x → x = MadGate.Status.valid)
+              (fun hv =>
+                False.elim
+                  (Eq.mp
+                    (Eq.trans
+                      (congrArg
+                        (fun x =>
+                          (match x with
+                            | MadGate.Status.valid => MadGate.Decision.allow
+                            | x => MadGate.Decision.deny) =
+                            MadGate.Decision.allow)
+                        hv)
+                      (eq_false' fun h => MadGate.Decision.noConfusion h))
+                    h))
+              (Eq.symm h_1) (Eq.refl (MadGate.verify ctx s)))
+          (fun h_1 =>
+            Eq.ndrec (motive := fun x => MadGate.verify ctx s = x → x = MadGate.Status.valid)
+              (fun hv =>
+                False.elim
+                  (Eq.mp
+                    (Eq.trans
+                      (congrArg
+                        (fun x =>
+                          (match x with
+                            | MadGate.Status.valid => MadGate.Decision.allow
+                            | x => MadGate.Decision.deny) =
+                            MadGate.Decision.allow)
+                        hv)
+                      (eq_false' fun h => MadGate.Decision.noConfusion h))
+                    h))
+              (Eq.symm h_1) (Eq.refl (MadGate.verify ctx s)))
+          (fun h_1 =>
+            Eq.ndrec (motive := fun x => MadGate.verify ctx s = x → x = MadGate.Status.valid)
+              (fun hv =>
+                False.elim
+                  (Eq.mp
+                    (Eq.trans
+                      (congrArg
+                        (fun x =>
+                          (match x with
+                            | MadGate.Status.valid => MadGate.Decision.allow
+                            | x => MadGate.Decision.deny) =
+                            MadGate.Decision.allow)
+                        hv)
+                      (eq_false' fun h => MadGate.Decision.noConfusion h))
+                    h))
+              (Eq.symm h_1) (Eq.refl (MadGate.verify ctx s)))
+          (fun h_1 =>
+            Eq.ndrec (motive := fun x => MadGate.verify ctx s = x → x = MadGate.Status.valid)
+              (fun hv =>
+                False.elim
+                  (Eq.mp
+                    (Eq.trans
+                      (congrArg
+                        (fun x =>
+                          (match x with
+                            | MadGate.Status.valid => MadGate.Decision.allow
+                            | x => MadGate.Decision.deny) =
+                            MadGate.Decision.allow)
+                        hv)
+                      (eq_false' fun h => MadGate.Decision.noConfusion h))
+                    h))
+              (Eq.symm h_1) (Eq.refl (MadGate.verify ctx s)))
+          (fun h_1 =>
+            Eq.ndrec (motive := fun x => MadGate.verify ctx s = x → x = MadGate.Status.valid)
+              (fun hv =>
+                False.elim
+                  (Eq.mp
+                    (Eq.trans
+                      (congrArg
+                        (fun x =>
+                          (match x with
+                            | MadGate.Status.valid => MadGate.Decision.allow
+                            | x => MadGate.Decision.deny) =
+                            MadGate.Decision.allow)
+                        hv)
+                      (eq_false' fun h => MadGate.Decision.noConfusion h))
+                    h))
+              (Eq.symm h_1) (Eq.refl (MadGate.verify ctx s)))
+          (fun h_1 =>
+            Eq.ndrec (motive := fun x => MadGate.verify ctx s = x → x = MadGate.Status.valid)
+              (fun hv =>
+                False.elim
+                  (Eq.mp
+                    (Eq.trans
+                      (congrArg
+                        (fun x =>
+                          (match x with
+                            | MadGate.Status.valid => MadGate.Decision.allow
+                            | x => MadGate.Decision.deny) =
+                            MadGate.Decision.allow)
+                        hv)
+                      (eq_false' fun h => MadGate.Decision.noConfusion h))
+                    h))
+              (Eq.symm h_1) (Eq.refl (MadGate.verify ctx s)))
+          (fun h_1 =>
+            Eq.ndrec (motive := fun x => MadGate.verify ctx s = x → x = MadGate.Status.valid)
+              (fun hv =>
+                False.elim
+                  (Eq.mp
+                    (Eq.trans
+                      (congrArg
+                        (fun x =>
+                          (match x with
+                            | MadGate.Status.valid => MadGate.Decision.allow
+                            | x => MadGate.Decision.deny) =
+                            MadGate.Decision.allow)
+                        hv)
+                      (eq_false' fun h => MadGate.Decision.noConfusion h))
+                    h))
+              (Eq.symm h_1) (Eq.refl (MadGate.verify ctx s)))
+          (fun h_1 =>
+            Eq.ndrec (motive := fun x => MadGate.verify ctx s = x → x = MadGate.Status.valid)
+              (fun hv =>
+                False.elim
+                  (Eq.mp
+                    (Eq.trans
+                      (congrArg
+                        (fun x =>
+                          (match x with
+                            | MadGate.Status.valid => MadGate.Decision.allow
+                            | x => MadGate.Decision.deny) =
+                            MadGate.Decision.allow)
+                        hv)
+                      (eq_false' fun h => MadGate.Decision.noConfusion h))
+                    h))
+              (Eq.symm h_1) (Eq.refl (MadGate.verify ctx s)))
+          (Eq.refl (MadGate.verify ctx s));
+      (MadGate.verify_eq_valid_iff ctx s).mp hv,
+    mpr := fun h =>
+      let_fun hv := (MadGate.verify_eq_valid_iff ctx s).mpr h;
+      of_eq_true
+        (Eq.trans
+          (congrArg
+            (fun x =>
+              (match x with
+                | MadGate.Status.valid => MadGate.Decision.allow
+                | x => MadGate.Decision.deny) =
+                MadGate.Decision.allow)
+            hv)
+          (eq_self MadGate.Decision.allow)) }
+theorem MadGate.allow_implies_all : ∀ (ctx : MadGate.GateCtx) (s : MadGate.Stamp),
+  MadGate.verifyDecision ctx s = MadGate.Decision.allow →
+    s.wellFormed = true ∧
+      s.keyEpoch = ctx.trustedEpoch ∧
+        s.keyId = ctx.trustedKeyId ∧
+          ¬s.stampId ∈ ctx.revokedStampIds ∧
+            ¬s.keyId ∈ ctx.revokedKeyIds ∧
+              s.signerAvailable = true ∧
+                s.ecdsaValid = true ∧
+                  s.mlDsaValid = true ∧ s.expiresParseable = true ∧ ctx.now < s.expiresAt ∧ MadGate.bindingOk ctx s :=
+fun ctx s h => (MadGate.allow_iff ctx s).mp h
+theorem MadGate.all_conditions_allow : ∀ (ctx : MadGate.GateCtx) (s : MadGate.Stamp),
+  MadGate.AllowConditions ctx s → MadGate.verifyDecision ctx s = MadGate.Decision.allow :=
+fun ctx s h => (MadGate.allow_iff ctx s).mpr h
+theorem MadGate.deny_iff_not_allow : ∀ (ctx : MadGate.GateCtx) (s : MadGate.Stamp),
+  MadGate.verifyDecision ctx s = MadGate.Decision.deny ↔ ¬MadGate.AllowConditions ctx s :=
+fun ctx s =>
+  {
+    mp := fun h hc =>
+      MadGate.Decision.noConfusion
+        (Eq.mp (congrArg (fun _a => _a = MadGate.Decision.deny) (MadGate.all_conditions_allow ctx s hc)) h),
+    mpr := fun h =>
+      MadGate.Decision.casesOn (motive := fun t =>
+        MadGate.verifyDecision ctx s = t → MadGate.verifyDecision ctx s = MadGate.Decision.deny)
+        (MadGate.verifyDecision ctx s)
+        (fun h_1 =>
+          Eq.ndrec (motive := fun x => MadGate.verifyDecision ctx s = x → x = MadGate.Decision.deny)
+            (fun hd => absurd ((MadGate.allow_iff ctx s).mp hd) h) (Eq.symm h_1)
+            (Eq.refl (MadGate.verifyDecision ctx s)))
+        (fun h =>
+          Eq.ndrec (motive := fun x => MadGate.verifyDecision ctx s = x → x = MadGate.Decision.deny)
+            (fun hd => Eq.refl MadGate.Decision.deny) (Eq.symm h) (Eq.refl (MadGate.verifyDecision ctx s)))
+        (Eq.refl (MadGate.verifyDecision ctx s)) }
+theorem MadGate.ecdsa_leg_false_denies : ∀ (ctx : MadGate.GateCtx) (s : MadGate.Stamp),
+  s.ecdsaValid ≠ true → MadGate.verifyDecision ctx s = MadGate.Decision.deny :=
+fun ctx s h =>
+  Eq.mpr (id (congrArg (fun _a => _a) (propext (MadGate.deny_iff_not_allow ctx s)))) fun hc =>
+    h hc.right.right.right.right.right.right.left
+theorem MadGate.ml_dsa_leg_false_denies : ∀ (ctx : MadGate.GateCtx) (s : MadGate.Stamp),
+  s.mlDsaValid ≠ true → MadGate.verifyDecision ctx s = MadGate.Decision.deny :=
+fun ctx s h =>
+  Eq.mpr (id (congrArg (fun _a => _a) (propext (MadGate.deny_iff_not_allow ctx s)))) fun hc =>
+    h hc.right.right.right.right.right.right.right.left
+theorem MadGate.payee_mismatch_denies : ∀ (ctx : MadGate.GateCtx) (s : MadGate.Stamp) (p : String),
+  ctx.expectedPayee = some p → p ≠ s.payee → MadGate.verifyDecision ctx s = MadGate.Decision.deny :=
+fun ctx s p hp hne =>
+  Eq.mpr (id (congrArg (fun _a => _a) (propext (MadGate.deny_iff_not_allow ctx s)))) fun hc =>
+    hne (hc.right.right.right.right.right.right.right.right.right.right.left p hp)
+theorem MadGate.amount_mismatch_denies : ∀ (ctx : MadGate.GateCtx) (s : MadGate.Stamp) (a : Nat),
+  ctx.expectedAmount = some a → a ≠ s.amount → MadGate.verifyDecision ctx s = MadGate.Decision.deny :=
+fun ctx s a ha hne =>
+  Eq.mpr (id (congrArg (fun _a => _a) (propext (MadGate.deny_iff_not_allow ctx s)))) fun hc =>
+    hne (hc.right.right.right.right.right.right.right.right.right.right.right.left a ha)
+theorem MadGate.chain_mismatch_denies : ∀ (ctx : MadGate.GateCtx) (s : MadGate.Stamp) (c : String),
+  ctx.expectedChain = some c → c ≠ s.chain → MadGate.verifyDecision ctx s = MadGate.Decision.deny :=
+fun ctx s c hc' hne =>
+  Eq.mpr (id (congrArg (fun _a => _a) (propext (MadGate.deny_iff_not_allow ctx s)))) fun hc =>
+    hne (hc.right.right.right.right.right.right.right.right.right.right.right.right c hc')
+theorem MadGate.expired_denies : ∀ (ctx : MadGate.GateCtx) (s : MadGate.Stamp),
+  ctx.now ≥ s.expiresAt → MadGate.verifyDecision ctx s = MadGate.Decision.deny :=
+fun ctx s h =>
+  Eq.mpr (id (congrArg (fun _a => _a) (propext (MadGate.deny_iff_not_allow ctx s)))) fun hc =>
+    let_fun hlt := hc.right.right.right.right.right.right.right.right.right.left;
+    Lean.Omega.Constraint.not_sat'_of_isImpossible (of_decide_eq_true (id (Eq.refl true)))
+      (Lean.Omega.Constraint.combine_sat'
+        (Lean.Omega.tidy_sat
+          (Lean.Omega.Constraint.addInequality_sat
+            (le_of_le_of_eq (Int.sub_nonneg_of_le (Int.add_one_le_of_lt (Lean.Omega.Int.ofNat_lt_of_lt hlt)))
+              (Eq.trans
+                (Lean.Omega.Int.sub_congr (Eq.symm Lean.Omega.LinearCombo.coordinate_eval_1)
+                  (Eq.trans
+                    (Lean.Omega.Int.add_congr (Eq.symm Lean.Omega.LinearCombo.coordinate_eval_0) (id (Eq.refl 1)))
+                    (Eq.symm
+                      (Lean.Omega.LinearCombo.add_eval { const := 0, coeffs := [1] } { const := 1, coeffs := [] }
+                        (Lean.Omega.Coeffs.ofList [↑ctx.now, ↑s.expiresAt])))))
+                (Eq.symm
+                  (Lean.Omega.LinearCombo.sub_eval { const := 0, coeffs := [0, 1] } { const := 1, coeffs := [1] }
+                    (Lean.Omega.Coeffs.ofList [↑ctx.now, ↑s.expiresAt])))))))
+        (Lean.Omega.Constraint.addInequality_sat
+          (le_of_le_of_eq (Int.sub_nonneg_of_le (Lean.Omega.Int.ofNat_le_of_le h))
+            (Eq.trans
+              (Lean.Omega.Int.sub_congr (Eq.symm Lean.Omega.LinearCombo.coordinate_eval_0)
+                (Eq.symm Lean.Omega.LinearCombo.coordinate_eval_1))
+              (Eq.symm
+                (Lean.Omega.LinearCombo.sub_eval { const := 0, coeffs := [1] } { const := 0, coeffs := [0, 1] }
+                  (Lean.Omega.Coeffs.ofList [↑ctx.now, ↑s.expiresAt])))))))
+theorem MadGate.revoked_stamp_denies : ∀ (ctx : MadGate.GateCtx) (s : MadGate.Stamp),
+  s.stampId ∈ ctx.revokedStampIds → MadGate.verifyDecision ctx s = MadGate.Decision.deny :=
+fun ctx s h =>
+  Eq.mpr (id (congrArg (fun _a => _a) (propext (MadGate.deny_iff_not_allow ctx s)))) fun hc =>
+    hc.right.right.right.left h
+theorem MadGate.revoked_key_denies : ∀ (ctx : MadGate.GateCtx) (s : MadGate.Stamp),
+  s.keyId ∈ ctx.revokedKeyIds → MadGate.verifyDecision ctx s = MadGate.Decision.deny :=
+fun ctx s h =>
+  Eq.mpr (id (congrArg (fun _a => _a) (propext (MadGate.deny_iff_not_allow ctx s)))) fun hc =>
+    hc.right.right.right.right.left h
+theorem MadGate.malformed_denies : ∀ (ctx : MadGate.GateCtx) (s : MadGate.Stamp),
+  s.wellFormed ≠ true → MadGate.verifyDecision ctx s = MadGate.Decision.deny :=
+fun ctx s h => Eq.mpr (id (congrArg (fun _a => _a) (propext (MadGate.deny_iff_not_allow ctx s)))) fun hc => h hc.left
+theorem MadGate.epoch_mismatch_denies : ∀ (ctx : MadGate.GateCtx) (s : MadGate.Stamp),
+  s.keyEpoch ≠ ctx.trustedEpoch → MadGate.verifyDecision ctx s = MadGate.Decision.deny :=
+fun ctx s h =>
+  Eq.mpr (id (congrArg (fun _a => _a) (propext (MadGate.deny_iff_not_allow ctx s)))) fun hc => h hc.right.left
+theorem MadGate.key_mismatch_denies : ∀ (ctx : MadGate.GateCtx) (s : MadGate.Stamp),
+  s.keyId ≠ ctx.trustedKeyId → MadGate.verifyDecision ctx s = MadGate.Decision.deny :=
+fun ctx s h =>
+  Eq.mpr (id (congrArg (fun _a => _a) (propext (MadGate.deny_iff_not_allow ctx s)))) fun hc => h hc.right.right.left
+theorem MadGate.signer_unavailable_denies : ∀ (ctx : MadGate.GateCtx) (s : MadGate.Stamp),
+  s.signerAvailable ≠ true → MadGate.verifyDecision ctx s = MadGate.Decision.deny :=
+fun ctx s h =>
+  Eq.mpr (id (congrArg (fun _a => _a) (propext (MadGate.deny_iff_not_allow ctx s)))) fun hc =>
+    h hc.right.right.right.right.right.left
+theorem MadGate.unparseable_expiry_denies : ∀ (ctx : MadGate.GateCtx) (s : MadGate.Stamp),
+  s.expiresParseable ≠ true → MadGate.verifyDecision ctx s = MadGate.Decision.deny :=
+fun ctx s h =>
+  Eq.mpr (id (congrArg (fun _a => _a) (propext (MadGate.deny_iff_not_allow ctx s)))) fun hc =>
+    h hc.right.right.right.right.right.right.right.right.left
+theorem MadGate.ttl_is_90_days : MadGate.ttlSeconds = 7776000 :=
+of_decide_eq_true (id (Eq.refl true))
+theorem MadGate.fresh_iff_before_expiry : ∀ (issuedAt now : Nat),
+  now < MadGate.expiryOf issuedAt ↔ now < issuedAt + 7776000 :=
+fun issuedAt now =>
+  id
+    (id
+      (Decidable.byContradiction fun a =>
+        Or.elim (Lean.Omega.Decidable.and_not_or_not_and_of_not_iff a)
+          (fun h₁ =>
+            Lean.Omega.Constraint.not_sat'_of_isImpossible (of_decide_eq_true (id (Eq.refl true)))
+              (Lean.Omega.Constraint.combine_sat'
+                (Lean.Omega.tidy_sat
+                  (Lean.Omega.Constraint.addInequality_sat
+                    (le_of_le_of_eq (Int.sub_nonneg_of_le (Lean.Omega.Int.ofNat_le_of_le (Nat.le_of_not_lt h₁.right)))
+                      (Eq.trans
+                        (Lean.Omega.Int.sub_congr (Eq.symm Lean.Omega.LinearCombo.coordinate_eval_1)
+                          (Eq.trans (Int.ofNat_add issuedAt 7776000)
+                            (Eq.trans
+                              (Lean.Omega.Int.add_congr (Eq.symm Lean.Omega.LinearCombo.coordinate_eval_0)
+                                (id (Eq.refl ↑7776000)))
+                              (Eq.symm
+                                (Lean.Omega.LinearCombo.add_eval { const := 0, coeffs := [1] }
+                                  { const := 7776000, coeffs := [] } (Lean.Omega.Coeffs.ofList [↑issuedAt, ↑now]))))))
+                        (Eq.symm
+                          (Lean.Omega.LinearCombo.sub_eval { const := 0, coeffs := [0, 1] }
+                            { const := 7776000, coeffs := [1] } (Lean.Omega.Coeffs.ofList [↑issuedAt, ↑now])))))))
+                (Lean.Omega.Constraint.addInequality_sat
+                  (le_of_le_of_eq (Int.sub_nonneg_of_le (Int.add_one_le_of_lt (Lean.Omega.Int.ofNat_lt_of_lt h₁.left)))
+                    (Eq.trans
+                      (Lean.Omega.Int.sub_congr
+                        (Eq.trans (Int.ofNat_add issuedAt (90 * 24 * 60 * 60))
+                          (Eq.trans
+                            (Lean.Omega.Int.add_congr (Eq.symm Lean.Omega.LinearCombo.coordinate_eval_0)
+                              (id (Eq.refl ↑(90 * 24 * 60 * 60))))
+                            (Eq.symm
+                              (Lean.Omega.LinearCombo.add_eval { const := 0, coeffs := [1] }
+                                { const := 7776000, coeffs := [] } (Lean.Omega.Coeffs.ofList [↑issuedAt, ↑now])))))
+                        (Eq.trans
+                          (Lean.Omega.Int.add_congr (Eq.symm Lean.Omega.LinearCombo.coordinate_eval_1) (id (Eq.refl 1)))
+                          (Eq.symm
+                            (Lean.Omega.LinearCombo.add_eval { const := 0, coeffs := [0, 1] }
+                              { const := 1, coeffs := [] } (Lean.Omega.Coeffs.ofList [↑issuedAt, ↑now])))))
+                      (Eq.symm
+                        (Lean.Omega.LinearCombo.sub_eval { const := 7776000, coeffs := [1] }
+                          { const := 1, coeffs := [0, 1] } (Lean.Omega.Coeffs.ofList [↑issuedAt, ↑now]))))))))
+          fun h₂ =>
+          Lean.Omega.Constraint.not_sat'_of_isImpossible (of_decide_eq_true (id (Eq.refl true)))
+            (Lean.Omega.Constraint.combine_sat'
+              (Lean.Omega.tidy_sat
+                (Lean.Omega.Constraint.addInequality_sat
+                  (le_of_le_of_eq (Int.sub_nonneg_of_le (Int.add_one_le_of_lt (Lean.Omega.Int.ofNat_lt_of_lt h₂.right)))
+                    (Eq.trans
+                      (Lean.Omega.Int.sub_congr
+                        (Eq.trans (Int.ofNat_add issuedAt 7776000)
+                          (Eq.trans
+                            (Lean.Omega.Int.add_congr (Eq.symm Lean.Omega.LinearCombo.coordinate_eval_1)
+                              (id (Eq.refl ↑7776000)))
+                            (Eq.symm
+                              (Lean.Omega.LinearCombo.add_eval { const := 0, coeffs := [0, 1] }
+                                { const := 7776000, coeffs := [] } (Lean.Omega.Coeffs.ofList [↑now, ↑issuedAt])))))
+                        (Eq.trans
+                          (Lean.Omega.Int.add_congr (Eq.symm Lean.Omega.LinearCombo.coordinate_eval_0) (id (Eq.refl 1)))
+                          (Eq.symm
+                            (Lean.Omega.LinearCombo.add_eval { const := 0, coeffs := [1] } { const := 1, coeffs := [] }
+                              (Lean.Omega.Coeffs.ofList [↑now, ↑issuedAt])))))
+                      (Eq.symm
+                        (Lean.Omega.LinearCombo.sub_eval { const := 7776000, coeffs := [0, 1] }
+                          { const := 1, coeffs := [1] } (Lean.Omega.Coeffs.ofList [↑now, ↑issuedAt])))))))
+              (Lean.Omega.Constraint.addInequality_sat
+                (le_of_le_of_eq (Int.sub_nonneg_of_le (Lean.Omega.Int.ofNat_le_of_le (Nat.le_of_not_lt h₂.left)))
+                  (Eq.trans
+                    (Lean.Omega.Int.sub_congr (Eq.symm Lean.Omega.LinearCombo.coordinate_eval_0)
+                      (Eq.trans (Int.ofNat_add issuedAt (90 * 24 * 60 * 60))
+                        (Eq.trans
+                          (Lean.Omega.Int.add_congr (Eq.symm Lean.Omega.LinearCombo.coordinate_eval_1)
+                            (id (Eq.refl ↑(90 * 24 * 60 * 60))))
+                          (Eq.symm
+                            (Lean.Omega.LinearCombo.add_eval { const := 0, coeffs := [0, 1] }
+                              { const := 7776000, coeffs := [] } (Lean.Omega.Coeffs.ofList [↑now, ↑issuedAt]))))))
+                    (Eq.symm
+                      (Lean.Omega.LinearCombo.sub_eval { const := 0, coeffs := [1] }
+                        { const := 7776000, coeffs := [0, 1] } (Lean.Omega.Coeffs.ofList [↑now, ↑issuedAt])))))))))
+theorem MadGate.check_allow_iff_pass_or_confirmed : ∀ (v : Option MadGate.GradeVerdict),
+  MadGate.checkDecision v = MadGate.Decision.allow ↔
+    v = some MadGate.GradeVerdict.vPass ∨ v = some MadGate.GradeVerdict.vConfirmed :=
+fun v =>
+  Option.casesOn (motive := fun t =>
+    v = t →
+      (MadGate.checkDecision v = MadGate.Decision.allow ↔
+        v = some MadGate.GradeVerdict.vPass ∨ v = some MadGate.GradeVerdict.vConfirmed))
+    v
+    (fun h =>
+      Eq.symm h ▸
+        of_eq_true
+          (Eq.trans
+            (congr (congrArg Iff (eq_false' fun h => MadGate.Decision.noConfusion h))
+              (Eq.trans
+                (congr (congrArg Or (eq_false' fun h => Option.noConfusion h))
+                  (eq_false' fun h => Option.noConfusion h))
+                (or_self False)))
+            (iff_self False)))
+    (fun verdict h =>
+      Eq.symm h ▸
+        MadGate.GradeVerdict.casesOn (motive := fun t =>
+          verdict = t →
+            (MadGate.checkDecision (some verdict) = MadGate.Decision.allow ↔
+              some verdict = some MadGate.GradeVerdict.vPass ∨ some verdict = some MadGate.GradeVerdict.vConfirmed))
+          verdict
+          (fun h =>
+            Eq.symm h ▸
+              of_eq_true
+                (Eq.trans
+                  (congr (congrArg Iff (eq_self MadGate.Decision.allow))
+                    (Eq.trans
+                      (congr (congrArg Or (eq_self (some MadGate.GradeVerdict.vPass)))
+                        (Eq.trans (Option.some.injEq MadGate.GradeVerdict.vPass MadGate.GradeVerdict.vConfirmed)
+                          (eq_false' fun h => MadGate.GradeVerdict.noConfusion h)))
+                      (or_false True)))
+                  (iff_self True)))
+          (fun h =>
+            Eq.symm h ▸
+              of_eq_true
+                (Eq.trans
+                  (congr (congrArg Iff (eq_self MadGate.Decision.allow))
+                    (Eq.trans
+                      (congr
+                        (congrArg Or
+                          (Eq.trans (Option.some.injEq MadGate.GradeVerdict.vConfirmed MadGate.GradeVerdict.vPass)
+                            (eq_false' fun h => MadGate.GradeVerdict.noConfusion h)))
+                        (eq_self (some MadGate.GradeVerdict.vConfirmed)))
+                      (or_true False)))
+                  (iff_self True)))
+          (fun h =>
+            Eq.symm h ▸
+              of_eq_true
+                (Eq.trans
+                  (congr (congrArg Iff (eq_false' fun h => MadGate.Decision.noConfusion h))
+                    (Eq.trans
+                      (congr
+                        (congrArg Or
+                          (Eq.trans (Option.some.injEq MadGate.GradeVerdict.vFail MadGate.GradeVerdict.vPass)
+                            (eq_false' fun h => MadGate.GradeVerdict.noConfusion h)))
+                        (Eq.trans (Option.some.injEq MadGate.GradeVerdict.vFail MadGate.GradeVerdict.vConfirmed)
+                          (eq_false' fun h => MadGate.GradeVerdict.noConfusion h)))
+                      (or_self False)))
+                  (iff_self False)))
+          (fun h =>
+            Eq.symm h ▸
+              of_eq_true
+                (Eq.trans
+                  (congr (congrArg Iff (eq_false' fun h => MadGate.Decision.noConfusion h))
+                    (Eq.trans
+                      (congr
+                        (congrArg Or
+                          (Eq.trans (Option.some.injEq MadGate.GradeVerdict.vPartial MadGate.GradeVerdict.vPass)
+                            (eq_false' fun h => MadGate.GradeVerdict.noConfusion h)))
+                        (Eq.trans (Option.some.injEq MadGate.GradeVerdict.vPartial MadGate.GradeVerdict.vConfirmed)
+                          (eq_false' fun h => MadGate.GradeVerdict.noConfusion h)))
+                      (or_self False)))
+                  (iff_self False)))
+          (fun h =>
+            Eq.symm h ▸
+              of_eq_true
+                (Eq.trans
+                  (congr (congrArg Iff (eq_false' fun h => MadGate.Decision.noConfusion h))
+                    (Eq.trans
+                      (congr
+                        (congrArg Or
+                          (Eq.trans (Option.some.injEq MadGate.GradeVerdict.vInconclusive MadGate.GradeVerdict.vPass)
+                            (eq_false' fun h => MadGate.GradeVerdict.noConfusion h)))
+                        (Eq.trans (Option.some.injEq MadGate.GradeVerdict.vInconclusive MadGate.GradeVerdict.vConfirmed)
+                          (eq_false' fun h => MadGate.GradeVerdict.noConfusion h)))
+                      (or_self False)))
+                  (iff_self False)))
+          (fun h =>
+            Eq.symm h ▸
+              of_eq_true
+                (Eq.trans
+                  (congr (congrArg Iff (eq_false' fun h => MadGate.Decision.noConfusion h))
+                    (Eq.trans
+                      (congr
+                        (congrArg Or
+                          (Eq.trans (Option.some.injEq MadGate.GradeVerdict.vReview MadGate.GradeVerdict.vPass)
+                            (eq_false' fun h => MadGate.GradeVerdict.noConfusion h)))
+                        (Eq.trans (Option.some.injEq MadGate.GradeVerdict.vReview MadGate.GradeVerdict.vConfirmed)
+                          (eq_false' fun h => MadGate.GradeVerdict.noConfusion h)))
+                      (or_self False)))
+                  (iff_self False)))
+          (Eq.refl verdict))
+    (Eq.refl v)
+theorem MadGate.check_unknown_denies : MadGate.checkDecision none = MadGate.Decision.deny :=
+rfl
+theorem MadGate.check_fail_denies : MadGate.checkDecision (some MadGate.GradeVerdict.vFail) = MadGate.Decision.deny :=
+rfl
+theorem MadGate.example_allows : MadGate.verifyDecision MadGate.exampleCtx MadGate.exampleStamp =
+  MadGate.Decision.allow :=
+of_decide_eq_true (id (Eq.refl true))
+theorem MadGate.example_tampered_amount_denies : MadGate.verifyDecision
+    (let __src := MadGate.exampleCtx;
+    { trustedKeyId := __src.trustedKeyId, trustedEpoch := __src.trustedEpoch, revokedStampIds := __src.revokedStampIds,
+      revokedKeyIds := __src.revokedKeyIds, now := __src.now, expectedPayee := __src.expectedPayee,
+      expectedAmount := some 501, expectedChain := __src.expectedChain })
+    MadGate.exampleStamp =
+  MadGate.Decision.deny :=
+of_decide_eq_true (id (Eq.refl true))
+theorem MadGate.example_expired_denies : MadGate.verifyDecision
+    (let __src := MadGate.exampleCtx;
+    { trustedKeyId := __src.trustedKeyId, trustedEpoch := __src.trustedEpoch, revokedStampIds := __src.revokedStampIds,
+      revokedKeyIds := __src.revokedKeyIds, now := 2000000000, expectedPayee := __src.expectedPayee,
+      expectedAmount := __src.expectedAmount, expectedChain := __src.expectedChain })
+    MadGate.exampleStamp =
+  MadGate.Decision.deny :=
+of_decide_eq_true (id (Eq.refl true))
+theorem MadGate.example_one_leg_denies : MadGate.verifyDecision MadGate.exampleCtx
+    (let __src := MadGate.exampleStamp;
+    { stampId := __src.stampId, payee := __src.payee, amount := __src.amount, chain := __src.chain,
+      expiresAt := __src.expiresAt, keyId := __src.keyId, keyEpoch := __src.keyEpoch, wellFormed := __src.wellFormed,
+      expiresParseable := __src.expiresParseable, signerAvailable := __src.signerAvailable,
+      ecdsaValid := __src.ecdsaValid, mlDsaValid := false }) =
+  MadGate.Decision.deny :=
+of_decide_eq_true (id (Eq.refl true))
+theorem MadWatcher.r1_iff : ∀ (oldSupply newSupply mint : Nat),
+  MadWatcher.r1Flag oldSupply newSupply mint = true ↔ MadWatcher.r1Spec oldSupply newSupply mint :=
+fun oldSupply newSupply mint =>
+  of_eq_true
+    (Eq.trans (congrArg (fun x => x ↔ MadWatcher.r1Spec oldSupply newSupply mint) decide_eq_true_eq)
+      (iff_self (MadWatcher.r1Spec oldSupply newSupply mint)))
+theorem MadWatcher.r1_sound : ∀ (oldSupply newSupply mint : Nat),
+  MadWatcher.r1Flag oldSupply newSupply mint = true → 0 < oldSupply ∧ 2 * oldSupply ≤ newSupply ∨ 1000000 ≤ mint :=
+fun oldSupply newSupply mint h => (MadWatcher.r1_iff oldSupply newSupply mint).mp h
+theorem MadWatcher.r1_complete : ∀ (oldSupply newSupply mint : Nat),
+  0 < oldSupply ∧ 2 * oldSupply ≤ newSupply ∨ 1000000 ≤ mint → MadWatcher.r1Flag oldSupply newSupply mint = true :=
+fun oldSupply newSupply mint h => (MadWatcher.r1_iff oldSupply newSupply mint).mpr h
+theorem MadWatcher.r1_genesis_small_no_flag : ∀ (newSupply mint : Nat),
+  mint < 1000000 → MadWatcher.r1Flag 0 newSupply mint = false :=
+fun newSupply mint h =>
+  Eq.mpr (id (congrArg (fun _a => _a) (propext Bool.eq_false_iff))) fun hf =>
+    Or.casesOn (MadWatcher.r1_sound 0 newSupply mint hf) (fun h => And.casesOn h fun h0 right => Nat.lt_irrefl 0 h0)
+      fun h1 =>
+      Lean.Omega.Constraint.not_sat'_of_isImpossible (of_decide_eq_true (id (Eq.refl true)))
+        (Lean.Omega.Constraint.combine_sat'
+          (Lean.Omega.Constraint.addInequality_sat
+            (le_of_le_of_eq (Int.sub_nonneg_of_le (Lean.Omega.Int.ofNat_le_of_le h1))
+              (Eq.trans
+                (Lean.Omega.Int.sub_congr (Eq.symm Lean.Omega.LinearCombo.coordinate_eval_0) (id (Eq.refl ↑1000000)))
+                (Eq.symm
+                  (Lean.Omega.LinearCombo.sub_eval { const := 0, coeffs := [1] } { const := 1000000, coeffs := [] }
+                    (Lean.Omega.Coeffs.ofList [↑mint]))))))
+          (Lean.Omega.Constraint.combine_sat'
+            (Lean.Omega.Constraint.addInequality_sat
+              (le_of_le_of_eq (Int.ofNat_nonneg mint) (Eq.symm Lean.Omega.LinearCombo.coordinate_eval_0)))
+            (Lean.Omega.tidy_sat
+              (Lean.Omega.Constraint.addInequality_sat
+                (le_of_le_of_eq (Int.sub_nonneg_of_le (Int.add_one_le_of_lt (Lean.Omega.Int.ofNat_lt_of_lt h)))
+                  (Eq.trans
+                    (Lean.Omega.Int.sub_congr (id (Eq.refl ↑1000000))
+                      (Eq.trans
+                        (Lean.Omega.Int.add_congr (Eq.symm Lean.Omega.LinearCombo.coordinate_eval_0) (id (Eq.refl 1)))
+                        (Eq.symm
+                          (Lean.Omega.LinearCombo.add_eval { const := 0, coeffs := [1] } { const := 1, coeffs := [] }
+                            (Lean.Omega.Coeffs.ofList [↑mint])))))
+                    (Eq.symm
+                      (Lean.Omega.LinearCombo.sub_eval { const := 1000000, coeffs := [] } { const := 1, coeffs := [1] }
+                        (Lean.Omega.Coeffs.ofList [↑mint])))))))))
+theorem MadWatcher.r1_genesis_big_flags : ∀ (newSupply mint : Nat),
+  1000000 ≤ mint → MadWatcher.r1Flag 0 newSupply mint = true :=
+fun newSupply mint h => MadWatcher.r1_complete 0 newSupply mint (Or.inr h)
+theorem MadWatcher.r1_exact_double_flags : ∀ (oldSupply mint : Nat),
+  0 < oldSupply → MadWatcher.r1Flag oldSupply (2 * oldSupply) mint = true :=
+fun oldSupply mint h => MadWatcher.r1_complete oldSupply (2 * oldSupply) mint (Or.inl ⟨h, Nat.le_refl (2 * oldSupply)⟩)
+theorem MadWatcher.r1_just_below_double_no_flag : ∀ (oldSupply mint : Nat),
+  0 < oldSupply → mint < 1000000 → MadWatcher.r1Flag oldSupply (2 * oldSupply - 1) mint = false :=
+fun oldSupply mint h hm =>
+  Eq.mpr (id (congrArg (fun _a => _a) (propext Bool.eq_false_iff))) fun hf =>
+    Or.casesOn (MadWatcher.r1_sound oldSupply (2 * oldSupply - 1) mint hf)
+      (fun h_1 =>
+        And.casesOn h_1 fun left h2 =>
+          Or.elim Lean.Omega.Int.ofNat_sub_dichotomy
+            (fun h₁ =>
+              Lean.Omega.Constraint.not_sat'_of_isImpossible (of_decide_eq_true (id (Eq.refl true)))
+                (Lean.Omega.Constraint.combine_sat'
+                  (Lean.Omega.tidy_sat
+                    (Lean.Omega.Constraint.addEquality_sat
+                      (Eq.trans
+                        (Eq.symm
+                          (Eq.trans
+                            (Lean.Omega.Int.sub_congr (Eq.symm Lean.Omega.LinearCombo.coordinate_eval_2)
+                              (Eq.trans
+                                (Lean.Omega.Int.sub_congr
+                                  (Eq.trans (Int.ofNat_mul 2 oldSupply)
+                                    (Eq.trans
+                                      (Lean.Omega.Int.mul_congr (id (Eq.refl ↑2))
+                                        (Eq.symm Lean.Omega.LinearCombo.coordinate_eval_0))
+                                      (Eq.symm
+                                        (Lean.Omega.LinearCombo.mul_eval { const := 2, coeffs := [] }
+                                          { const := 0, coeffs := [1] }
+                                          (Lean.Omega.Coeffs.ofList [↑oldSupply, ↑mint, ↑(2 * oldSupply - 1)])
+                                          (of_decide_eq_true (id (Eq.refl true)))))))
+                                  (id (Eq.refl ↑1)))
+                                (Eq.symm
+                                  (Lean.Omega.LinearCombo.sub_eval { const := 0, coeffs := [2] }
+                                    { const := 1, coeffs := [] }
+                                    (Lean.Omega.Coeffs.ofList [↑oldSupply, ↑mint, ↑(2 * oldSupply - 1)])))))
+                            (Eq.symm
+                              (Lean.Omega.LinearCombo.sub_eval { const := 0, coeffs := [0, 0, 1] }
+                                { const := -1, coeffs := [2] }
+                                (Lean.Omega.Coeffs.ofList [↑oldSupply, ↑mint, ↑(2 * oldSupply - 1)])))))
+                        (Int.sub_eq_zero_of_eq h₁.right))))
+                  (Lean.Omega.tidy_sat
+                    (Lean.Omega.Constraint.addInequality_sat
+                      (le_of_le_of_eq (Int.sub_nonneg_of_le (Lean.Omega.Int.ofNat_le_of_le h2))
+                        (Eq.trans
+                          (Lean.Omega.Int.sub_congr (Eq.symm Lean.Omega.LinearCombo.coordinate_eval_2)
+                            (Eq.trans (Int.ofNat_mul 2 oldSupply)
+                              (Eq.trans
+                                (Lean.Omega.Int.mul_congr (id (Eq.refl ↑2))
+                                  (Eq.symm Lean.Omega.LinearCombo.coordinate_eval_0))
+                                (Eq.symm
+                                  (Lean.Omega.LinearCombo.mul_eval { const := 2, coeffs := [] }
+                                    { const := 0, coeffs := [1] }
+                                    (Lean.Omega.Coeffs.ofList [↑oldSupply, ↑mint, ↑(2 * oldSupply - 1)])
+                                    (of_decide_eq_true (id (Eq.refl true))))))))
+                          (Eq.symm
+                            (Lean.Omega.LinearCombo.sub_eval { const := 0, coeffs := [0, 0, 1] }
+                              { const := 0, coeffs := [2] }
+                              (Lean.Omega.Coeffs.ofList [↑oldSupply, ↑mint, ↑(2 * oldSupply - 1)])))))))))
+            fun h₂ =>
+            Lean.Omega.Constraint.not_sat'_of_isImpossible (of_decide_eq_true (id (Eq.refl true)))
+              (Lean.Omega.Constraint.combine_sat'
+                (Lean.Omega.tidy_sat
+                  (Lean.Omega.Constraint.addInequality_sat
+                    (le_of_le_of_eq
+                      (Int.sub_nonneg_of_le (Int.add_one_le_of_lt (Lean.Omega.Int.ofNat_lt_of_lt h₂.left)))
+                      (Eq.trans
+                        (Lean.Omega.Int.sub_congr (id (Eq.refl ↑1))
+                          (Eq.trans
+                            (Lean.Omega.Int.add_congr
+                              (Eq.trans (Int.ofNat_mul 2 oldSupply)
+                                (Eq.trans
+                                  (Lean.Omega.Int.mul_congr (id (Eq.refl ↑2))
+                                    (Eq.symm Lean.Omega.LinearCombo.coordinate_eval_0))
+                                  (Eq.symm
+                                    (Lean.Omega.LinearCombo.mul_eval { const := 2, coeffs := [] }
+                                      { const := 0, coeffs := [1] }
+                                      (Lean.Omega.Coeffs.ofList [↑oldSupply, ↑mint, ↑(2 * oldSupply - 1)])
+                                      (of_decide_eq_true (id (Eq.refl true)))))))
+                              (id (Eq.refl 1)))
+                            (Eq.symm
+                              (Lean.Omega.LinearCombo.add_eval { const := 0, coeffs := [2] }
+                                { const := 1, coeffs := [] }
+                                (Lean.Omega.Coeffs.ofList [↑oldSupply, ↑mint, ↑(2 * oldSupply - 1)])))))
+                        (Eq.symm
+                          (Lean.Omega.LinearCombo.sub_eval { const := 1, coeffs := [] } { const := 1, coeffs := [2] }
+                            (Lean.Omega.Coeffs.ofList [↑oldSupply, ↑mint, ↑(2 * oldSupply - 1)])))))))
+                (Lean.Omega.Constraint.addInequality_sat
+                  (le_of_le_of_eq (Int.sub_nonneg_of_le (Int.add_one_le_of_lt (Lean.Omega.Int.ofNat_lt_of_lt h)))
+                    (Eq.trans
+                      (Lean.Omega.Int.sub_congr (Eq.symm Lean.Omega.LinearCombo.coordinate_eval_0)
+                        (id (Eq.refl (↑0 + 1))))
+                      (Eq.symm
+                        (Lean.Omega.LinearCombo.sub_eval { const := 0, coeffs := [1] } { const := 1, coeffs := [] }
+                          (Lean.Omega.Coeffs.ofList [↑oldSupply, ↑mint, ↑(2 * oldSupply - 1)]))))))))
+      fun h1 =>
+      Lean.Omega.Constraint.not_sat'_of_isImpossible (of_decide_eq_true (id (Eq.refl true)))
+        (Lean.Omega.Constraint.combine_sat'
+          (Lean.Omega.Constraint.addInequality_sat
+            (le_of_le_of_eq (Int.sub_nonneg_of_le (Lean.Omega.Int.ofNat_le_of_le h1))
+              (Eq.trans
+                (Lean.Omega.Int.sub_congr (Eq.symm Lean.Omega.LinearCombo.coordinate_eval_1) (id (Eq.refl ↑1000000)))
+                (Eq.symm
+                  (Lean.Omega.LinearCombo.sub_eval { const := 0, coeffs := [0, 1] } { const := 1000000, coeffs := [] }
+                    (Lean.Omega.Coeffs.ofList [↑oldSupply, ↑mint]))))))
+          (Lean.Omega.Constraint.combine_sat'
+            (Lean.Omega.Constraint.addInequality_sat
+              (le_of_le_of_eq (Int.ofNat_nonneg mint) (Eq.symm Lean.Omega.LinearCombo.coordinate_eval_1)))
+            (Lean.Omega.tidy_sat
+              (Lean.Omega.Constraint.addInequality_sat
+                (le_of_le_of_eq (Int.sub_nonneg_of_le (Int.add_one_le_of_lt (Lean.Omega.Int.ofNat_lt_of_lt hm)))
+                  (Eq.trans
+                    (Lean.Omega.Int.sub_congr (id (Eq.refl ↑1000000))
+                      (Eq.trans
+                        (Lean.Omega.Int.add_congr (Eq.symm Lean.Omega.LinearCombo.coordinate_eval_1) (id (Eq.refl 1)))
+                        (Eq.symm
+                          (Lean.Omega.LinearCombo.add_eval { const := 0, coeffs := [0, 1] } { const := 1, coeffs := [] }
+                            (Lean.Omega.Coeffs.ofList [↑oldSupply, ↑mint])))))
+                    (Eq.symm
+                      (Lean.Omega.LinearCombo.sub_eval { const := 1000000, coeffs := [] }
+                        { const := 1, coeffs := [0, 1] } (Lean.Omega.Coeffs.ofList [↑oldSupply, ↑mint])))))))))
+theorem MadWatcher.r1_abs_boundary : ∀ (oldSupply newSupply : Nat),
+  ¬(0 < oldSupply ∧ 2 * oldSupply ≤ newSupply) →
+    MadWatcher.r1Flag oldSupply newSupply 999999 = false ∧ MadWatcher.r1Flag oldSupply newSupply 1000000 = true :=
+fun oldSupply newSupply h =>
+  ⟨Eq.mpr (id (congrArg (fun _a => _a) (propext Bool.eq_false_iff))) fun hf =>
+      Or.casesOn (MadWatcher.r1_sound oldSupply newSupply 999999 hf) (fun h2 => h h2) fun h1 =>
+        Lean.Omega.Constraint.not_sat'_of_isImpossible (of_decide_eq_true (id (Eq.refl true)))
+          (Lean.Omega.tidy_sat
+            (Lean.Omega.Constraint.addInequality_sat
+              (le_of_le_of_eq (Int.sub_nonneg_of_le (Lean.Omega.Int.ofNat_le_of_le h1))
+                (id (Eq.refl (↑999999 - ↑1000000)))))),
+    MadWatcher.r1_complete oldSupply newSupply 1000000 (Or.inr (Nat.le_refl 1000000))⟩
+theorem MadWatcher.r1_code_iff : ∀ (priorSupply mint : Nat),
+  MadWatcher.r1CodeFlag priorSupply mint = true ↔ MadWatcher.r1CodeSpec priorSupply mint :=
+fun priorSupply mint =>
+  of_eq_true
+    (Eq.trans (congrArg (fun x => x ↔ MadWatcher.r1CodeSpec priorSupply mint) decide_eq_true_eq)
+      (iff_self (MadWatcher.r1CodeSpec priorSupply mint)))
+theorem MadWatcher.r1_code_eq_spec_above_floor : ∀ (oldSupply mint : Nat),
+  10000 ≤ oldSupply → MadWatcher.r1CodeFlag oldSupply mint = MadWatcher.r1Flag oldSupply (oldSupply + mint) mint :=
+fun oldSupply mint hfloor =>
+  let_fun hiff :=
+    id
+      (id
+        (Decidable.byContradiction fun a =>
+          Or.elim (Lean.Omega.Decidable.and_not_or_not_and_of_not_iff a)
+            (fun h₁ =>
+              Or.elim (Lean.Omega.Decidable.or_not_not_of_not_and (Lean.Omega.and_not_not_of_not_or h₁.right).left)
+                (fun h₁ =>
+                  Lean.Omega.Constraint.not_sat'_of_isImpossible (of_decide_eq_true (id (Eq.refl true)))
+                    (Lean.Omega.Constraint.combine_sat'
+                      (Lean.Omega.tidy_sat
+                        (Lean.Omega.Constraint.addInequality_sat
+                          (le_of_le_of_eq (Int.sub_nonneg_of_le (Lean.Omega.Int.ofNat_le_of_le (Nat.le_of_not_lt h₁)))
+                            (Eq.trans
+                              (Lean.Omega.Int.sub_congr (id (Eq.refl ↑0))
+                                (Eq.symm Lean.Omega.LinearCombo.coordinate_eval_0))
+                              (Eq.symm
+                                (Lean.Omega.LinearCombo.sub_eval { const := 0, coeffs := [] }
+                                  { const := 0, coeffs := [1] } (Lean.Omega.Coeffs.ofList [↑oldSupply, ↑mint])))))))
+                      (Lean.Omega.Constraint.addInequality_sat
+                        (le_of_le_of_eq (Int.sub_nonneg_of_le (Lean.Omega.Int.ofNat_le_of_le hfloor))
+                          (Eq.trans
+                            (Lean.Omega.Int.sub_congr (Eq.symm Lean.Omega.LinearCombo.coordinate_eval_0)
+                              (id (Eq.refl ↑10000)))
+                            (Eq.symm
+                              (Lean.Omega.LinearCombo.sub_eval { const := 0, coeffs := [1] }
+                                { const := 10000, coeffs := [] } (Lean.Omega.Coeffs.ofList [↑oldSupply, ↑mint]))))))))
+                fun h₂ =>
+                Or.elim h₁.left
+                  (fun h₁ =>
+                    Lean.Omega.Constraint.not_sat'_of_isImpossible (of_decide_eq_true (id (Eq.refl true)))
+                      (Lean.Omega.Constraint.combine_sat'
+                        (Lean.Omega.tidy_sat
+                          (Lean.Omega.Constraint.addInequality_sat
+                            (le_of_le_of_eq (Int.sub_nonneg_of_le (Lean.Omega.Int.ofNat_le_of_le h₁.right))
+                              (Eq.trans
+                                (Lean.Omega.Int.sub_congr (Eq.symm Lean.Omega.LinearCombo.coordinate_eval_1)
+                                  (Eq.symm Lean.Omega.LinearCombo.coordinate_eval_0))
+                                (Eq.symm
+                                  (Lean.Omega.LinearCombo.sub_eval { const := 0, coeffs := [0, 1] }
+                                    { const := 0, coeffs := [1] } (Lean.Omega.Coeffs.ofList [↑oldSupply, ↑mint])))))))
+                        (Lean.Omega.Constraint.addInequality_sat
+                          (le_of_le_of_eq
+                            (Int.sub_nonneg_of_le
+                              (Int.add_one_le_of_lt (Lean.Omega.Int.ofNat_lt_of_lt (Nat.lt_of_not_le h₂))))
+                            (Eq.trans
+                              (Lean.Omega.Int.sub_congr
+                                (Eq.trans (Int.ofNat_mul 2 oldSupply)
+                                  (Eq.trans
+                                    (Lean.Omega.Int.mul_congr (id (Eq.refl ↑2))
+                                      (Eq.symm Lean.Omega.LinearCombo.coordinate_eval_0))
+                                    (Eq.symm
+                                      (Lean.Omega.LinearCombo.mul_eval { const := 2, coeffs := [] }
+                                        { const := 0, coeffs := [1] } (Lean.Omega.Coeffs.ofList [↑oldSupply, ↑mint])
+                                        (of_decide_eq_true (id (Eq.refl true)))))))
+                                (Eq.trans
+                                  (Lean.Omega.Int.add_congr
+                                    (Eq.trans (Int.ofNat_add oldSupply mint)
+                                      (Eq.trans
+                                        (Lean.Omega.Int.add_congr (Eq.symm Lean.Omega.LinearCombo.coordinate_eval_0)
+                                          (Eq.symm Lean.Omega.LinearCombo.coordinate_eval_1))
+                                        (Eq.symm
+                                          (Lean.Omega.LinearCombo.add_eval { const := 0, coeffs := [1] }
+                                            { const := 0, coeffs := [0, 1] }
+                                            (Lean.Omega.Coeffs.ofList [↑oldSupply, ↑mint])))))
+                                    (id (Eq.refl 1)))
+                                  (Eq.symm
+                                    (Lean.Omega.LinearCombo.add_eval { const := 0, coeffs := [1, 1] }
+                                      { const := 1, coeffs := [] } (Lean.Omega.Coeffs.ofList [↑oldSupply, ↑mint])))))
+                              (Eq.symm
+                                (Lean.Omega.LinearCombo.sub_eval { const := 0, coeffs := [2] }
+                                  { const := 1, coeffs := [1, 1] } (Lean.Omega.Coeffs.ofList [↑oldSupply, ↑mint]))))))))
+                  fun h₂ =>
+                  Lean.Omega.Constraint.not_sat'_of_isImpossible (of_decide_eq_true (id (Eq.refl true)))
+                    (Lean.Omega.Constraint.combine_sat'
+                      (Lean.Omega.Constraint.addInequality_sat
+                        (le_of_le_of_eq (Int.sub_nonneg_of_le (Lean.Omega.Int.ofNat_le_of_le h₂))
+                          (Eq.trans
+                            (Lean.Omega.Int.sub_congr (Eq.symm Lean.Omega.LinearCombo.coordinate_eval_1)
+                              (id (Eq.refl ↑1000000)))
+                            (Eq.symm
+                              (Lean.Omega.LinearCombo.sub_eval { const := 0, coeffs := [0, 1] }
+                                { const := 1000000, coeffs := [] } (Lean.Omega.Coeffs.ofList [↑oldSupply, ↑mint]))))))
+                      (Lean.Omega.Constraint.combine_sat'
+                        (Lean.Omega.Constraint.addInequality_sat
+                          (le_of_le_of_eq (Int.ofNat_nonneg mint) (Eq.symm Lean.Omega.LinearCombo.coordinate_eval_1)))
+                        (Lean.Omega.tidy_sat
+                          (Lean.Omega.Constraint.addInequality_sat
+                            (le_of_le_of_eq
+                              (Int.sub_nonneg_of_le
+                                (Int.add_one_le_of_lt
+                                  (Lean.Omega.Int.ofNat_lt_of_lt
+                                    (Nat.lt_of_not_le (Lean.Omega.and_not_not_of_not_or h₁.right).right))))
+                              (Eq.trans
+                                (Lean.Omega.Int.sub_congr (id (Eq.refl ↑1000000))
+                                  (Eq.trans
+                                    (Lean.Omega.Int.add_congr (Eq.symm Lean.Omega.LinearCombo.coordinate_eval_1)
+                                      (id (Eq.refl 1)))
+                                    (Eq.symm
+                                      (Lean.Omega.LinearCombo.add_eval { const := 0, coeffs := [0, 1] }
+                                        { const := 1, coeffs := [] } (Lean.Omega.Coeffs.ofList [↑oldSupply, ↑mint])))))
+                                (Eq.symm
+                                  (Lean.Omega.LinearCombo.sub_eval { const := 1000000, coeffs := [] }
+                                    { const := 1, coeffs := [0, 1] }
+                                    (Lean.Omega.Coeffs.ofList [↑oldSupply, ↑mint]))))))))))
+            fun h₂ =>
+            Or.elim h₂.right
+              (fun h₁ =>
+                Or.elim (Lean.Omega.Decidable.or_not_not_of_not_and (Lean.Omega.and_not_not_of_not_or h₂.left).left)
+                  (fun h₁ =>
+                    Lean.Omega.Constraint.not_sat'_of_isImpossible (of_decide_eq_true (id (Eq.refl true)))
+                      (Lean.Omega.Constraint.combine_sat'
+                        (Lean.Omega.tidy_sat
+                          (Lean.Omega.Constraint.addInequality_sat
+                            (le_of_le_of_eq
+                              (Int.sub_nonneg_of_le
+                                (Int.add_one_le_of_lt (Lean.Omega.Int.ofNat_lt_of_lt (Nat.lt_of_not_le h₁))))
+                              (Eq.trans
+                                (Lean.Omega.Int.sub_congr (id (Eq.refl ↑10000))
+                                  (Eq.trans
+                                    (Lean.Omega.Int.add_congr (Eq.symm Lean.Omega.LinearCombo.coordinate_eval_0)
+                                      (id (Eq.refl 1)))
+                                    (Eq.symm
+                                      (Lean.Omega.LinearCombo.add_eval { const := 0, coeffs := [1] }
+                                        { const := 1, coeffs := [] } (Lean.Omega.Coeffs.ofList [↑oldSupply, ↑mint])))))
+                                (Eq.symm
+                                  (Lean.Omega.LinearCombo.sub_eval { const := 10000, coeffs := [] }
+                                    { const := 1, coeffs := [1] } (Lean.Omega.Coeffs.ofList [↑oldSupply, ↑mint])))))))
+                        (Lean.Omega.Constraint.addInequality_sat
+                          (le_of_le_of_eq (Int.sub_nonneg_of_le (Lean.Omega.Int.ofNat_le_of_le hfloor))
+                            (Eq.trans
+                              (Lean.Omega.Int.sub_congr (Eq.symm Lean.Omega.LinearCombo.coordinate_eval_0)
+                                (id (Eq.refl ↑10000)))
+                              (Eq.symm
+                                (Lean.Omega.LinearCombo.sub_eval { const := 0, coeffs := [1] }
+                                  { const := 10000, coeffs := [] } (Lean.Omega.Coeffs.ofList [↑oldSupply, ↑mint]))))))))
+                  fun h₂ =>
+                  Lean.Omega.Constraint.not_sat'_of_isImpossible (of_decide_eq_true (id (Eq.refl true)))
+                    (Lean.Omega.Constraint.combine_sat'
+                      (Lean.Omega.Constraint.addInequality_sat
+                        (le_of_le_of_eq
+                          (Int.sub_nonneg_of_le
+                            (Int.add_one_le_of_lt (Lean.Omega.Int.ofNat_lt_of_lt (Nat.lt_of_not_le h₂))))
+                          (Eq.trans
+                            (Lean.Omega.Int.sub_congr (Eq.symm Lean.Omega.LinearCombo.coordinate_eval_0)
+                              (Eq.trans
+                                (Lean.Omega.Int.add_congr (Eq.symm Lean.Omega.LinearCombo.coordinate_eval_1)
+                                  (id (Eq.refl 1)))
+                                (Eq.symm
+                                  (Lean.Omega.LinearCombo.add_eval { const := 0, coeffs := [0, 1] }
+                                    { const := 1, coeffs := [] } (Lean.Omega.Coeffs.ofList [↑oldSupply, ↑mint])))))
+                            (Eq.symm
+                              (Lean.Omega.LinearCombo.sub_eval { const := 0, coeffs := [1] }
+                                { const := 1, coeffs := [0, 1] } (Lean.Omega.Coeffs.ofList [↑oldSupply, ↑mint]))))))
+                      (Lean.Omega.tidy_sat
+                        (Lean.Omega.Constraint.addInequality_sat
+                          (le_of_le_of_eq (Int.sub_nonneg_of_le (Lean.Omega.Int.ofNat_le_of_le h₁.right))
+                            (Eq.trans
+                              (Lean.Omega.Int.sub_congr
+                                (Eq.trans (Int.ofNat_add oldSupply mint)
+                                  (Eq.trans
+                                    (Lean.Omega.Int.add_congr (Eq.symm Lean.Omega.LinearCombo.coordinate_eval_0)
+                                      (Eq.symm Lean.Omega.LinearCombo.coordinate_eval_1))
+                                    (Eq.symm
+                                      (Lean.Omega.LinearCombo.add_eval { const := 0, coeffs := [1] }
+                                        { const := 0, coeffs := [0, 1] }
+                                        (Lean.Omega.Coeffs.ofList [↑oldSupply, ↑mint])))))
+                                (Eq.trans (Int.ofNat_mul 2 oldSupply)
+                                  (Eq.trans
+                                    (Lean.Omega.Int.mul_congr (id (Eq.refl ↑2))
+                                      (Eq.symm Lean.Omega.LinearCombo.coordinate_eval_0))
+                                    (Eq.symm
+                                      (Lean.Omega.LinearCombo.mul_eval { const := 2, coeffs := [] }
+                                        { const := 0, coeffs := [1] } (Lean.Omega.Coeffs.ofList [↑oldSupply, ↑mint])
+                                        (of_decide_eq_true (id (Eq.refl true))))))))
+                              (Eq.symm
+                                (Lean.Omega.LinearCombo.sub_eval { const := 0, coeffs := [1, 1] }
+                                  { const := 0, coeffs := [2] } (Lean.Omega.Coeffs.ofList [↑oldSupply, ↑mint])))))))))
+              fun h₂_1 =>
+              Lean.Omega.Constraint.not_sat'_of_isImpossible (of_decide_eq_true (id (Eq.refl true)))
+                (Lean.Omega.Constraint.combine_sat'
+                  (Lean.Omega.Constraint.addInequality_sat
+                    (le_of_le_of_eq (Int.sub_nonneg_of_le (Lean.Omega.Int.ofNat_le_of_le h₂_1))
+                      (Eq.trans
+                        (Lean.Omega.Int.sub_congr (Eq.symm Lean.Omega.LinearCombo.coordinate_eval_1)
+                          (id (Eq.refl ↑1000000)))
+                        (Eq.symm
+                          (Lean.Omega.LinearCombo.sub_eval { const := 0, coeffs := [0, 1] }
+                            { const := 1000000, coeffs := [] } (Lean.Omega.Coeffs.ofList [↑oldSupply, ↑mint]))))))
+                  (Lean.Omega.Constraint.combine_sat'
+                    (Lean.Omega.Constraint.addInequality_sat
+                      (le_of_le_of_eq (Int.ofNat_nonneg mint) (Eq.symm Lean.Omega.LinearCombo.coordinate_eval_1)))
+                    (Lean.Omega.tidy_sat
+                      (Lean.Omega.Constraint.addInequality_sat
+                        (le_of_le_of_eq
+                          (Int.sub_nonneg_of_le
+                            (Int.add_one_le_of_lt
+                              (Lean.Omega.Int.ofNat_lt_of_lt
+                                (Nat.lt_of_not_le (Lean.Omega.and_not_not_of_not_or h₂.left).right))))
+                          (Eq.trans
+                            (Lean.Omega.Int.sub_congr (id (Eq.refl ↑1000000))
+                              (Eq.trans
+                                (Lean.Omega.Int.add_congr (Eq.symm Lean.Omega.LinearCombo.coordinate_eval_1)
+                                  (id (Eq.refl 1)))
+                                (Eq.symm
+                                  (Lean.Omega.LinearCombo.add_eval { const := 0, coeffs := [0, 1] }
+                                    { const := 1, coeffs := [] } (Lean.Omega.Coeffs.ofList [↑oldSupply, ↑mint])))))
+                            (Eq.symm
+                              (Lean.Omega.LinearCombo.sub_eval { const := 1000000, coeffs := [] }
+                                { const := 1, coeffs := [0, 1] }
+                                (Lean.Omega.Coeffs.ofList [↑oldSupply, ↑mint])))))))))));
+  of_eq_true
+    (Eq.trans
+      (congrArg (fun x => x = decide (MadWatcher.r1Spec oldSupply (oldSupply + mint) mint))
+        ((fun p p_1 e_p =>
+            @Eq.rec Prop p (fun p_2 e_p => ∀ {h : Decidable p} [h_1 : Decidable p_2], decide p = decide p_2)
+              (fun {h} [h_1 : Decidable p] => Subsingleton.elim h h_1 ▸ Eq.refl (decide p)) p_1 e_p)
+          (MadWatcher.r1CodeSpec oldSupply mint) (MadWatcher.r1Spec oldSupply (oldSupply + mint) mint) (propext hiff)))
+      (eq_self (decide (MadWatcher.r1Spec oldSupply (oldSupply + mint) mint))))
+theorem MadWatcher.r1_below_floor_diverges : MadWatcher.r1Flag 5000 20000 15000 = true ∧
+  MadWatcher.r1CodeFlag 5000 15000 = false :=
+of_decide_eq_true (id (Eq.refl true))
+theorem MadWatcher.r1_code_genesis : ∀ (mint : Nat), MadWatcher.r1CodeFlag 0 mint = true ↔ 1000000 ≤ mint :=
+fun mint =>
+  of_eq_true
+    (Eq.trans
+      (congrArg (fun x => x ↔ 1000000 ≤ mint)
+        (Eq.trans
+          (congrArg (fun x => x = true)
+            ((fun p p_1 e_p =>
+                @Eq.rec Prop p (fun p_2 e_p => ∀ {h : Decidable p} [h_1 : Decidable p_2], decide p = decide p_2)
+                  (fun {h} [h_1 : Decidable p] => Subsingleton.elim h h_1 ▸ Eq.refl (decide p)) p_1 e_p)
+              (MadWatcher.r1CodeSpec 0 mint) (1000000 ≤ mint)
+              (Eq.trans
+                (congrArg (fun x => x ∨ 1000000 ≤ mint)
+                  (Eq.trans
+                    (congr (congrArg And (Eq.trans (Nat.le_zero_eq 10000) (Init.Data.Nat.Basic._auxLemma.3 9999)))
+                      (Init.Data.Nat.Basic._auxLemma.1 mint))
+                    (and_true False)))
+                (false_or (1000000 ≤ mint)))))
+          decide_eq_true_eq))
+      (iff_self (1000000 ≤ mint)))

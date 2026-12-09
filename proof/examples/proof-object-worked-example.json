@@ -1,0 +1,224 @@
+{
+  "type": "mad-proof-object-v1-worked-example",
+  "generated_at": "2026-12-09T13:26:39.920559Z",
+  "stamp": {
+    "stamp_id": "stamp_test_71be5dd27bac6fed",
+    "subject": "upoch-settle-fix",
+    "grade": {
+      "verdict": "PASS",
+      "verdict_raw": "PASS",
+      "score": null,
+      "author": "@upochtech",
+      "claim_key": "upoch-settle-fix",
+      "claim": "upoch-settle repo + fixture tx fix",
+      "status": "closed",
+      "verdict_counts": {
+        "PASS": 1
+      }
+    },
+    "payee": "0xpayee",
+    "amount": "5",
+    "chain": "arbitrum",
+    "issued_at": "2026-12-09T13:26:34.839682Z",
+    "expires_at": "2027-03-09T13:26:34.839682Z",
+    "ttl_days": 90,
+    "key_id": "TEST-NOT-PRODUCTION-ecdsa-secp256k1+ml-dsa-65-epoch-0",
+    "key_epoch": 0,
+    "algorithms": {
+      "classical": "ECDSA-secp256k1 over keccak256 (eth-keys 0.8.0, TEST KEY ONLY)",
+      "pq": "ML-DSA-65 (FIPS 204, dilithium-py 1.5.1 ml_dsa module, TEST KEY ONLY)"
+    },
+    "anchor": {
+      "chain": "arbitrum",
+      "block": null,
+      "status": "TODO-not-anchored (2050 Stamp v3 design; skeleton makes no anchor claim)"
+    },
+    "revocation": {
+      "status": "not-revoked",
+      "list": "in-memory only (pass revocation_path for persistence); production: published revocation list beside agent.json, see CUSTODY.md"
+    },
+    "payment": {
+      "rail": "MOCK-NO-REAL-PAYMENT",
+      "token": "mock_proof_example",
+      "amount_usd": "10",
+      "price": "stamp $10.00"
+    },
+    "warning": "TEST-NOT-PRODUCTION stamp: dual-signed ECDSA+ML-DSA with public TEST keys, forgeable by design, proves wiring only",
+    "proof": {
+      "type": "mad-stamp-proof-v1-dual-sign-test",
+      "canonical_sha256": "f74699a29868415e22d9da11443d50dd5192fe763aaec05569fdf5491c9cfd56",
+      "bound_fields": [
+        "subject",
+        "grade",
+        "payee",
+        "amount",
+        "chain",
+        "expires_at",
+        "key_id",
+        "key_epoch"
+      ],
+      "verify": "recompute canonical JSON of stamp minus signatures; BOTH ECDSA and ML-DSA legs must verify against the pinned TEST keys, then expiry, revocation and binding"
+    },
+    "signatures": {
+      "ecdsa": {
+        "alg": "ECDSA-secp256k1",
+        "hash": "keccak256",
+        "key_id": "TEST-NOT-PRODUCTION-ecdsa-secp256k1+ml-dsa-65-epoch-0",
+        "public_key": "0x950327bce68a110f83c2c379381652d1b08a29beda7fd94a9d5fd230c000e7ea20771e0e4ed893298571d44b5c77677556397b7680da361aa2fb6442b11e2197",
+        "public_key_sha256": "204993d0672ba79652316d0e6d41fc6a8c71baa58ab98cf4cf6bd908f49f6bdf",
+        "address": "0x38240dbc528d483006419466eb841fa96278d09e",
+        "signature": "0x19946894c6e50b296a009660a6028a4ae4b96982e227265b3e616f964a7a736c596f2254e8e7fb57309e57303dd36ec281993629476ce5f0127fc4e021400ae601"
+      },
+      "ml_dsa": {
+        "alg": "ML-DSA-65",
+        "standard": "FIPS 204",
+        "oid": "2.16.840.1.101.3.4.3.18",
+        "context": "MAD-GATE-STAMP-v1",
+        "key_id": "TEST-NOT-PRODUCTION-ecdsa-secp256k1+ml-dsa-65-epoch-0",
+        "public_key": "08ec5b0bcf5f6b90a6ae106c740ba65eaa62ca47908999d0ecbe18c4358f5841a210b4c02be8e705b72496707b3e90a76c83f51ceec23696eb65f4aa89712d525b9bb6001eed4c23e42a8cc230cbd01f3edef5fac8d051003f7afa2f286298c366215c0c3a92615c70bfc5718048183dc5e3eb47167f0693bbbeec34ef883c88794570da2c3b3f06276c629ee8e12876719600fb057f253e4c744ae9261b8af67bb2f3a7659e0797902a33d4591e256c6a161811af22d4d24d661aecd7755f7de02a7db4a377f04b1e574a7e37f16d94c65c4e54081e51bd3f6c16f4c60e444cd0bc0968a513f0c27538ef8f98d8c3de3794c85a2607602f2904590fa38235549ece723ef52fb89f0cbc448314d22fd2eadc11e92344b154a3e074cee982b07c3ec44ed160df7a4f26d6a326024d4b85099e35c7e569b047430d3ca418fbfefc852aa24854fd632641189b2f59a8e2817139205d57e6895feec949b8a124203b4d5481771e62f7baa7d5b26cd128796d40422ad9f96756fc0f014fbd3d4ffe7022b426de6a3de51bd0c14cb8b99cd0312e48d67629fa33ee70d36d23ea59958d1db0c0b4688e118bf6a2e48f7f9e39458ea24861d33d55153e7e44b7ddbc32d9b8279eeb2cf8c8a810e0b798c754f6e00e2b9b37be495f14ddf25e4a624478c10767bd21530b7243c8f452e8a0b83acb8a6f8331e8ba2272a7f066a119244d78728315bf9d7add7bae3d6bbf314624086a743df38a59128bd2d4f4f24509da1cafbac46c2b73a0de5913a53869dcdec698d4ea553a5b9093dcc2b3e4e8ac03bf655d3a20ccd396300248cc7d84ff59e7073c49aff09526d7fdd282fe99272636b056b878b1aa7956d081db376475c1182b18332f9b9090e18f5747a319b044ee9a7c2510ec7cc273630740db3a28748126cb4117461acad8dfa02f66d7a3546f6098a5abd9d175ef2e59393743d9db72457c3a838e84f2ecd52826c4102683370613510f403aa1012268577c2e8bb72a0310da1bdca8585917eda8079d07f2cbabf97940a74b3c386b6018536013dd51f2929578e58285bd575c38218f20386526e8f7c84d41663a5b042af5e55d0fcff02520a4a314b3753d5296f54d717de4a24b5d1a5146948085bd04480c6c3c1e8502b8a4e862c625ede5715ef508f09042bca68f2affd84974736d50051ae24c41a21fe3855b0ae6bac46a390c23404bc88768e5fcb5e97da032721fa0f06501e641eb51b9bb72668679ed44eb8e354bf9c070aeb3f76b1d598e9fca379679830ddc1efa07d809da017de73bbd9674afa10ec770b3297e6a9c6188b2b81d9820590f34cb8ad93232218edecd03fba945cf6c4273f7e6edcaf900d816bae609cf62e8ed7832400f8ff07156fbf53f8073b9bc1e38a24c429da150cee5819ddbc9953d373336f7077cd75ee3183d2963efaa4105c77b8a1a45471686ac851eb7210a7d95ce4076c799024dfc92929519a10323cb3ad961aaab76328f9969216bc69870cb0876304d6f11cd900ea1fa3d37cebfb425fb74cd07ea7643dd7df3820ce9b2b69ee7462b11f25fc0d0214c7440d5305665850af723b3447ba3f86d7328f0f9e0b812caccc2faa9304f4ec3034840829254ef4447a2be8df5ed8b7754d7677bdfba45c1025aeb22511deaa80745b3ab89197888420a881a4330a96418d074643becc5d8145a488d2a07298162370a4da2d04a2795e7035b890307128ccca8dfb4084876d92d6e14ce3dc8eed0c02d207c9e86ce384c9808d5d90df8ea02539b50637e62caecfda883017d30b27e237979e6a0329c89140c89cbbfc82abad52cafb57b74d8e20b0b456756009a936fb74326ac442400ec1931dd23f09420a519f6cebb7cf5479717184c29350e5fedd16aadba436be00c763ea3199bf4ea62714814c8da022b4e03b2122ad796ae5e5b4c05887e68d7853a593277fd939c4283a00ef0c28e2a48b5073b270c5ff54feaadbe0b8e657e1660c6575036ed8290a48273df3e0086663ea0bb77150de1f82f1afcfa153ef7c3fc713bf902038bc369de645050cad33a3ed0bfb215f992b828ad6b4f04a358ed8d36b666e98a10a003717b3061a6e8b3465c44ee12e0e7ae53105b24f85537110b1cb83de0711503cadb5fadc9cd6155eeb0b1704ca05df4e23e64cd0d645fa68b77f5b33690e91cdbce899b8156ed763d7638179a19d386914c374624c877c21104bee08924766c986dfeda3f873b679b3d8e5539608aab3bc5544bc4f31641a906da4f25527614e7b6f11408c4494af1a6f343f209bf2e1b19f1c28692e7e590e4a7109c67c10595247f77908a805fc9964f7242d024e3426aef35c8ed526671038fb4d1170290a6fec631289da4e988b0acd49720cd79c13ce91115126306a7702f4761f9dd00800a67cfe26e330d5121e9f5fef46cd37e91894a379a7ecb30a005738bc3d86bbb68feba167fa7d34ea8aa2f1d142d9ed6acfbaa8d9b3edbd568be413f64e6359ce49d315af4e64f1f3482838fa1d387ef28e6da352127c1840eb41ff3d81872fe3c60007c55722d4cad80cf744d73089f593ebd5cadfd323c3d6ddf85de39178fe8e44aa3678c2f4c6c69ed8ab25e669072107dd85498fd814ff1dd96fed0e85cef005897a21d5bc5756c7a6885c32d40185e19624c0f8dc8e144481429c9a26c581de69adefd297a9f23a900ff1ac7c2b1d217988d3d96a2a13b11f258f60dc91a690a3fbb0eb1bfc811f55a51c7",
+        "public_key_sha256": "27f411c57c63b562e84aa479ad1e44b7a883c2498cd4f5848a104b2c6541313e",
+        "signature": "819be24fa48c70d09d7b497b6db22993ebf3dab6e683797812e25ea339459b39581266df3fb02e08cc1929bead68d42f14373aecde9ae247c4e18db3733618b4c39a54a65d32abcc12ac711915cac1ccff2475ec6b3d13f1789f9a6192a17a6dd66fa15d701670d9cbb68fec6959fa1c769fb2f4ba6deeeaeda4b7c2419337e9bb6208ee71a746f18d94ea3ca02299eb60e8b500afab1e04d3b0e1ea05d082d9cb4efad7652c8e1e58f4b44cbcc3413df8e7e9874a5e8a9214c525349f99f3b6e8fed64989179522a5a707d0bdb29cf9f0eb594c0ef4258cd2aeac508214536fa434308aace07295f4bcdd2f3f3c6e52ef73f4c8389bf360ab44ce52af32b3bc911e8174a72c3f8073a2427b1def355c22db8689188ebb98d83531bf8f397519377ebc22b768f30b1b011b1e1ce1ecf9d6bd47b5b0704bd1e8942ccae1b472a47f5654498722e824de03c9111ceaac8d2002aaf4c3b73cbddfb468ad93754d059089a73989a5dc10f1e78b190c7b362a3a2b4c2d61cf41a1a9d00fb61e0645a7f3271805c9890b179cec8f5ea86e2200722e289c70cd2f6105d603266386cfde6f4a12f4a164d06f6b18968ab15a07aee347754efde6c305fe78fefbecacf66dc3bb50a90a5405819f62868c0489f064f845381319e906c3931ea0d3ee0bb7869d86dc17cb49ee354b6142d3311a88ddd92b5735146f34ed6a2402c0cd3545e1c130ae04d99a2b08b07a7bd3bc1508cd3e15b51ae9af0410e55e1de5235ad56c8d39308bf6629d48dfb9a963e6ce4c90874287fc9ff2ef1c312a792d1bfa350401cdae9fd5dc8ede489b120d82df7fbf921e62ccc94046568e2f9a17ac850e44a78fb4296c6be2d579d28f05d03a40fc4eb82400b3d998f6e2e8c720df46da3848156e59cd160a7143c4dcaa89cd002a5df67651016952cfdb799bd68014013025e3ebf9f54b4eb1daed525bf385307f43aa08584e5b8b8a501b7c9ce3970bc60bad7a4f4623740488fbf017fb550c30fbc9f954433e5d1cc219473bac97fd8e96a03c3aa7a8f1bb64eab2d02f6c7711f710a400cb509cca0f8c40372252fb76140006296de05f49b9a148aa51c4f6a50c0225f3abec21241146482a601ba39a826f2e9c71a6ac62fb758caf222b479fb335ee799167dd7bc16c30733382a716e8e4c13df54b35d3a29a04bdc6dc8f0ec917218bc8b4b06a5361951e8bd9e2cd3de662e5cbaaae95f96ab316ea159c3aa6a3be388f34ac249a490cc5deabbf0ac67ea035db96ac89c8eec52af77b9875072e292d60662a4bf2ef3a66861b9c3c8a97877145004205c5f00ca0580e4916c3802292261c59faf9527cf21511bb676e94488273db391b5bf52001440fd576cbc5e6a58fde5ad9be621d5a938e6a6ce90c82b7057fea2794425a5ceb2e3ea449e3dcece920c20dc577a99e461ac5ea0cf82ff255482f20480d5b63130b8fc176c7bd5313d0367e90b9c5fa414f5301acfd2169f06e7bc0fed8c505ba888bef86a6b8653835b32b7cf9e319afed947d80c4166ab34a82be176df787fd8b8fe4f2fb15bad7649a24137ce14dc94003870bb462b8d8c7c3944b1c565a078c2cfc8f8b8971f73925777f01cbca7898a55065e1c6f8d21e3748198ba799f17fea422e3ded1769e1da8d6de08a1ef67b5b9a45b894321fc3153db6e8a3e67c1c83cc77d9ebb52e0e2bc9b9fc82974405f24cddf1580e284a836eabf23654764fcb8bb2928e911d235ca5628ca5c381f0d5aeaad2726d897462326a842e2562d11039929bbb94067852b409c157670b116687d521dda78a0bfdb98440159233a7b0db270f71eb80424eeef775cdb64284fda0a57cb3db08060fff15cd3fe061d489a987179464ab9a447d027d236c4cfcf33f093a66eb51b450b47b3b6c6f12848f5000fc2372eb2d8bbba842835dfdab9691f07746adab28ecd745dcb35a4c54b204e7954daa4a9e89324e635d65ab314e6b51dafab1f3877751e350ff68b15338ba6c3f5a62632d8a2fc6b89e9f3b13e3b3f8bfca18452809085a66807016fe80485790c94db1a037702c92ae1da18757aa8ba0dcb53f7ffcfacac894ad9c50484475c4cfcd7fdc4e0f46d72dde783ebb87ffab18dd725a7bdbee3f898c9464e8049611ca717bd1a1081db6916397d8ad35dd21b09193fe9329c660385a6e60cdd20df19a13ece1f9ae56575f4f58747d5443742c56188f20f79b8e3b64e4f987af406d757a0dc970b7ab155ad73d2a12e892dbea6a1ccab4418b6be97ad0eb0794a859dd0c3052eca0cc3a1269d13927ca7214060dbd70ed4520ea497a5485ee5f7ff03ea85a27bfd067a8388ecacd21771eee1e470201ab3a551b9f9b62a59c9da3c7439823daa8a26274886d6dd67dfe87ee71de87049f458fff15676d7cc0ce797f557d5e4696587a14ed3034b0980e16adc385ac523949ec0a5f3b908cb0f72c20fc8873000dca086240f693cd9ad7f5cc694670a8f20a8de8c16110ae84c96094e202d913c365379a47c95878dedcae208b78ebe1b9d8d5998427c0bd3b1445a1dc4d37d75b65aad3401a2479d45ee730b49fd01e575247e76771ca5088029669831b32ff8c66dd17522c59050e42b15c6e6144d26ad7e99c1e7340ed57229c1455eb2eb832785152e3ebba0fb3abdb15b2191c1b705ed7d77b0744fc6e182a6686449f820fe0151060e7967e7f06c934d1f15c3169a051a4ee05086a59fa09d328c14b62e29600aebdb81cf23abebd51780674b8646a0fc38b0d49a3aadc6afe5205a7a106ba6cb83140d37f574d742d4b017cdf565a13a9099afda799b91e6b01535793cccdb46c5c384cc2754c2832a363416c3e2e15e961285374803d3fa8ff0835d64ea05db83513d04e9319d20894388d12dd030ecad3870f7832c483d2b898648d0e3a10c13e658fd55d5a09fa87035b402ec90c6b61c52e82f4e799d8328410c9a6d70f96672a5231cab72c62c51cf6dc3d245420a67a295abdf6d5b49bbe4e2fed092578e5342271a59e23feda8591d8fdfe67d884a466548d0c1e284fd636ada5f6ed8525982c83c7e7275a32c403c3639fa82d5b51dbf69e8e07f719185f3b86a158c2f8756e936a234775a0903dec84a679cddaafd80ac22aa776a7cab31a45d76c2fb845036464e22c3664e7db39a2c8fb1504c919defe86f06bc9405a60d84f3e93042ac14f776e54bff3a8caafeb2f80620b34dcdf61dec2f9775223daf3513b88b7f4ee77e34369518325dd4a756d63b0d36ad3e3a79a25e8e48be21c3388f81a7d11bcbf63c8161bfb59d3e4bd32a21365e3c1089f98d9f555742595a4f4f8e6899096aa6560285d660f8eb082080a8eabbfd69f841e409a51b89c453d9679968e89947e335ccf0248d5b2c41aefc3df6b112fa7ac3f7002b7d32d8e6fa8ddb96e3c899ec08c5b96fdcf0567eb03d47ee409fdf0906c866d3d3859a45170bdc497fd55e57815f5985f74fff3cdaec83b659b2e364e5110cf7b7588062432d05d4c2ee36493f317c24381e9ecc661b469bb261a00c603ec05da4671ed6d75d599dd769d8ed5f4ffe37c99d75d5b1a41fc33a9963c55530c415b344599b08b078b5d6a84804bbab257d0bf40390676c8a263f4aec7da65e96ae4122ba2ff140ad68278b512b463c7e45c746dfa40db2c4a78486b2f4cdc7b7b2dd309d4b1415292b04fbe273499bb5ac3ce72e022f6da13aca5f08bba819fafc1459d71912385f8c56e4818a0797b72c93084592be0d01dfabc69276424ade20acee98053c5f6e1fe63847cf9f7ca9832d42f3754f900e1168a53799ef8fc2f771306138fb001e639b425a797800085aa0ad6f49eb4dc515697de2238f33fe6f8b925096fbca5d6fe7d7d24d8902386e75ae471197e23dcc71bb2e758e79f25dc7d1ff1e8b30f2e40e2aa09d917ee84f6929759209859d440290018292f07552c25c8bc9f9f33d6cc75c2ce0ed73067d6da4d8090f3fc0d46cd330c00f9618a07086b4b0933107f6bcdf027e0428e984184f06a821d29993747fcd4bc1bf5bb4cf34aec324540c0e2a4fe92430a3c71b791611565206c7d03c026b6689fc7794f65df7735a4bacc2d750a96ede45a421a62a3314b8c2113b1d692301b392f710a65e4c3006d3a40d7e6c8ca748e4976acb49890eade4503d32607f4a35f842c5150d5c5fedeed37c9aa3edea44bb7594b9009f70dd20457aa25d3298b62fe7283caf62a7f654bf04663c89aae1a8bdaaddc63870798b8f320c9b3e42eaf35c28f87007e16310d7f2928c252039fdf1f8fd83e71f4e5b198f9f9b308badce5b9db6bdabf852cb9e92e0156eb13a576669c74b7ef2d0994d97a5ea0bce0f5d6293dbb861c94c03a3891c785a9f9d9dedbf6e311279af2f7cba7e2922b085fec08022258bf0e20d8c8242141706b309c49e6d5fd33b6ae94c136544aec6c5b2dbe99e1f98052913f39f4e18f1127d1a138de6a64b835d855ea4809f5f185e53495a2ebf5fdd812aad0cd2f46df93adca185c2722f282f960b60c4afc78c6c6a83a670f13c0bf876273069d35deb6172b39ee657dfaa43ad13b1173d5deb0722c6576a3aaabb90b587a7e93f25a0c34474e99b4e91d657075aeb3b6d8e5e6e9edef061d3b5a64888fb2d9daebec000000000000000000070d0e15222e"
+      },
+      "warning": "TEST-NOT-PRODUCTION: both keys derive from a published TEST seed; anyone can forge. Algorithm wiring is real, authenticity is not claimed."
+    },
+    "proof_object": {
+      "type": "mad-proof-object-v1",
+      "beside": "2050 Stamp v3 proof field (sibling field: proof_object)",
+      "theorem": {
+        "name": "MadGate.allow_implies_all",
+        "also_proven": [
+          "MadGate.verify_eq_valid_iff",
+          "MadGate.allow_iff",
+          "MadGate.all_conditions_allow",
+          "MadGate.deny_iff_not_allow",
+          "MadGate.amount_mismatch_denies",
+          "MadGate.payee_mismatch_denies",
+          "MadGate.chain_mismatch_denies",
+          "MadGate.expired_denies",
+          "MadGate.revoked_stamp_denies",
+          "MadGate.revoked_key_denies",
+          "MadGate.ecdsa_leg_false_denies",
+          "MadGate.ml_dsa_leg_false_denies",
+          "MadWatcher.r1_iff",
+          "MadWatcher.r1_code_eq_spec_above_floor"
+        ],
+        "statement_plain": "Gate ALLOW implies well-formed stamp, trusted key epoch and key id, unrevoked stamp and key, signer available, BOTH signature legs valid, parseable expiry, now < expiresAt, and binding matches every pinned payee/amount/chain expectation; and conversely all conditions together ALLOW (sound and complete).",
+        "covers": [
+          "payee",
+          "amount",
+          "chain",
+          "expires_at",
+          "key_id",
+          "key_epoch",
+          "revocation (stamp id + key id)",
+          "both signature legs as inputs"
+        ],
+        "does_not_cover": [
+          "SigLegsAssumption: ecdsaValid/mlDsaValid are boolean inputs standing for pq.dual_verify results; ECDSA/ML-DSA cryptography, canonical-JSON hashing and key pinning are NOT modeled or proven",
+          "Python gate.py is not proven: extraction covers the Lean model only; model<->Python agreement is conformance-tested (see conformance), not proven",
+          "amount Decimal normalization / sub-cent amounts, ISO-8601 parsing quirks, naive-datetime and type-coercion crashes, author-history aggregation, payment, anchor (edge probes C01-C28 name the divergences)"
+        ]
+      },
+      "proof": {
+        "source_file": "MadProof.lean",
+        "source_sha256": "ac2f1311f164d94ff0490b9683a64442587d3030121a30e117393fdef75019f4",
+        "source_bytes": 25195,
+        "source_lines": 657,
+        "theorem_count": 40,
+        "proof_term": "in-source tactic proofs, kernel-checked at build; .olean is a cache and is never trusted (rebuild from source)",
+        "axioms": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ],
+        "axioms_note": "#print axioms MadGate.allow_implies_all; whitelist is these three or a subset/none; sorryAx absent (./check.sh)",
+        "incomplete_proofs": false
+      },
+      "extraction": {
+        "decider_source": "Main.lean (I/O only; every verdict is MadGate.verify)",
+        "decider_source_sha256": "422fb4c4f838c44200b26d38c606ef7b4864080962be944cf4419e9a48854932",
+        "build_command": "lake build gate-decider  # Lean -> C -> native exe",
+        "binary": "gate-decider",
+        "binary_sha256": "e648df96cda0b9c77605901377200175f0a977d055c434dcababd0291df876eb",
+        "binary_note": "hash of the binary built in this lane; rebuilds need not be bit-identical -- the source hashes above are the binding"
+      },
+      "conformance": {
+        "harness": "conformance.py",
+        "summary_file": "receipts/conformance-summary.json",
+        "summary_sha256": "09aefd74d1465514720d9ed12cda47b591bcfebff57fcf6848db396a5b40c1c6",
+        "seed": 20261209,
+        "A_real_crypto_cases": 11000,
+        "A_divergences": 0,
+        "A_leg_divergences": 0,
+        "B_abstract_boundary_cases": 2000,
+        "B_divergences": 0,
+        "C_edge_probes": 28,
+        "C_divergences_named": 11,
+        "note": "A: real dual-sign/verify, leg inputs predicted from construction. B: legs stubbed at the SigLegsAssumption boundary. C: out-of-domain probes; divergences are the named model boundary."
+      },
+      "kernel": {
+        "name": "Lean 4",
+        "version": "4.15.0",
+        "commit": "11651562caae",
+        "toolchain": "leanprover/lean4:v4.15.0",
+        "elan_version": "4.5.0 (36ddaff58 2026-11-30)",
+        "lake_version": "5.0.0-1165156",
+        "license": "Apache-2.0",
+        "mathlib": null
+      },
+      "checker": {
+        "command": "~/workspace/mad-watch/venv/bin/python check_proof_example.py",
+        "kernel_recheck": "./check.sh",
+        "negative_control": "negative/FalseTheorem.lean (1 + 1 = 3 by decide) MUST be rejected",
+        "expected": "exit 0; source + summary hashes recompute; Gate.verify valid; tampered proof_object -> tampered; Lean decider valid/ALLOW"
+      },
+      "binding": {
+        "stamp_canonical_sha256": "f74699a29868415e22d9da11443d50dd5192fe763aaec05569fdf5491c9cfd56",
+        "stamp_canonical_sha256_note": "stamp.proof.canonical_sha256 as issued (sha256 of canonical payload before the proof field); signatures below cover the canonical stamp INCLUDING this proof_object, so swapping it breaks both legs",
+        "stamp_id": "stamp_test_71be5dd27bac6fed",
+        "key_id": "TEST-NOT-PRODUCTION-ecdsa-secp256k1+ml-dsa-65-epoch-0",
+        "key_epoch": 0,
+        "payee": "0xpayee",
+        "amount": "5",
+        "chain": "arbitrum"
+      },
+      "issued_at": "2026-12-09T13:26:34.839682Z",
+      "expires_at": "2027-03-09T13:26:34.839682Z",
+      "warning": "TEST-NOT-PRODUCTION: dual-signed with public TEST keys, forgeable by design; proves proof-object binding + wiring only"
+    }
+  },
+  "verification_at_issue": {
+    "gate_verify": {
+      "valid": true,
+      "decision": "ALLOW",
+      "status": "valid",
+      "reasons": [
+        "both legs verify (ECDSA-secp256k1 + ML-DSA-65 FIPS 204, TEST keys), within 90-day validity, binding matches"
+      ],
+      "legs": {
+        "ecdsa": true,
+        "ml_dsa": true
+      },
+      "key_id": "TEST-NOT-PRODUCTION-ecdsa-secp256k1+ml-dsa-65-epoch-0"
+    },
+    "gate_verify_tampered_proof_object": {
+      "valid": false,
+      "decision": "DENY",
+      "status": "tampered",
+      "reasons": [
+        "tampered: stamp contents were altered after issue, or a signature leg does not verify (BOTH legs required); DENY",
+        "ecdsa leg: ECDSA-secp256k1 signature does not verify",
+        "ml_dsa leg: ML-DSA-65 (FIPS 204) signature does not verify"
+      ],
+      "legs": {
+        "ecdsa": false,
+        "ml_dsa": false
+      },
+      "key_id": "TEST-NOT-PRODUCTION-ecdsa-secp256k1+ml-dsa-65-epoch-0"
+    },
+    "lean_decider_input_tsv": "1\t0\t0\tTEST-NOT-PRODUCTION-ecdsa-secp256k1+ml-dsa-65-epoch-0\tTEST-NOT-PRODUCTION-ecdsa-secp256k1+ml-dsa-65-epoch-0\tstamp_test_71be5dd27bac6fed\t-\t-\t1\t1\t1\t1\t1796822799\t1804598794\t0xpayee\t500\tarbitrum\t0xpayee\t500\tarbitrum",
+    "lean_decider_output": "valid\tALLOW",
+    "canonical_sha256_stamp_minus_signatures": "eb546309a513f4133642ca135c8c86d940c83b847aba36fce03be3dd80f304fa",
+    "checker_command": "cd ~/workspace/mad-proof && ~/workspace/mad-watch/venv/bin/python check_proof_example.py"
+  }
+}

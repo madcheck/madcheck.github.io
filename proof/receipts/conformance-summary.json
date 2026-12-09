@@ -1,0 +1,312 @@
+{
+  "seed": 20261209,
+  "decider": "/home/hatch/workspace/mad-proof/gate-decider",
+  "decider_sha256": "e648df96cda0b9c77605901377200175f0a977d055c434dcababd0291df876eb",
+  "madproof_sha256": "ac2f1311f164d94ff0490b9683a64442587d3030121a30e117393fdef75019f4",
+  "main_lean_sha256": "422fb4c4f838c44200b26d38c606ef7b4864080962be944cf4419e9a48854932",
+  "pool": [
+    {
+      "stamp_id": "stamp_test_4f46f74e184f9548",
+      "key_id": "TEST-NOT-PRODUCTION-ecdsa-secp256k1+ml-dsa-65-epoch-0",
+      "payee": "0xpayee",
+      "amount": "5",
+      "chain": "arbitrum",
+      "expires_at": "2026-04-01T00:00:00Z",
+      "canonical_sha256": "8008ef23bb690ca4bde066d8c7369c086d16fbe944cea2e687c8254336c2f3a4"
+    },
+    {
+      "stamp_id": "stamp_test_e4acfb2857ac5d0d",
+      "key_id": "TEST-NOT-PRODUCTION-ecdsa-secp256k1+ml-dsa-65-epoch-0",
+      "payee": "0xabc123",
+      "amount": "0.01",
+      "chain": "base",
+      "expires_at": "2026-04-04T01:00:00Z",
+      "canonical_sha256": "0cbc8e0f7e90da3a3f3f6d33b89aa333059dfa6f83de2b60664ab6fc39593810"
+    },
+    {
+      "stamp_id": "stamp_test_5e0cb3095c3f0989",
+      "key_id": "TEST-NOT-PRODUCTION-ecdsa-secp256k1+ml-dsa-65-epoch-0",
+      "payee": "0xdef456",
+      "amount": "0.25",
+      "chain": "arbitrum",
+      "expires_at": "2026-04-07T02:00:00Z",
+      "canonical_sha256": "8976cea9f0f5decf77a4d784b8d0bdf6f77fb48a7f4951fc22481e3e7224490e"
+    },
+    {
+      "stamp_id": "stamp_test_60a915a403bab712",
+      "key_id": "TEST-NOT-PRODUCTION-ecdsa-secp256k1+ml-dsa-65-epoch-0",
+      "payee": "payee-one",
+      "amount": "10.5",
+      "chain": "base",
+      "expires_at": "2026-04-10T03:00:00Z",
+      "canonical_sha256": "9875eb7220ba268d224e069eb5c49cf8c121a0f6fc2cad68966b03b83c935017"
+    },
+    {
+      "stamp_id": "stamp_test_4d01da34fed4b4f1",
+      "key_id": "TEST-NOT-PRODUCTION-ecdsa-secp256k1+ml-dsa-65-epoch-0",
+      "payee": "0xpayee",
+      "amount": "500",
+      "chain": "arbitrum",
+      "expires_at": "2026-04-13T04:00:00Z",
+      "canonical_sha256": "0972eb742421ec9914925b87d14514a67fbfb93d367479a82ff32b66510f54b5"
+    },
+    {
+      "stamp_id": "stamp_test_c3fb1dc602029502",
+      "key_id": "TEST-NOT-PRODUCTION-ecdsa-secp256k1+ml-dsa-65-epoch-0",
+      "payee": "0x999",
+      "amount": "123456.78",
+      "chain": "solana",
+      "expires_at": "2026-04-16T05:00:00Z",
+      "canonical_sha256": "f34f21bf8c8f39fc714be4cf0dbd29bad20b247ed9333d3d0a53520e50b1f5c3"
+    },
+    {
+      "stamp_id": "stamp_test_218e5004353d5058",
+      "key_id": "TEST-NOT-PRODUCTION-ecdsa-secp256k1+ml-dsa-65-epoch-0",
+      "payee": "alice",
+      "amount": "1",
+      "chain": "arbitrum",
+      "expires_at": "2026-04-19T06:00:00Z",
+      "canonical_sha256": "263a290f847e07afcc650a2149e3e74bb1c58b7a4b98c8ee3840a0cfc641cd9f"
+    },
+    {
+      "stamp_id": "stamp_test_b0902c9339be9a10",
+      "key_id": "TEST-NOT-PRODUCTION-ecdsa-secp256k1+ml-dsa-65-epoch-0",
+      "payee": "bob",
+      "amount": "99.99",
+      "chain": "base",
+      "expires_at": "2026-04-22T07:00:00Z",
+      "canonical_sha256": "87f66652aa5b9468990611dd6e0bd1f1e8257326ff74b21d121f89b09faeb234"
+    },
+    {
+      "stamp_id": "stamp_test_25f4fbde903086e9",
+      "key_id": "TEST-NOT-PRODUCTION-ecdsa-secp256k1+ml-dsa-65-epoch-0",
+      "payee": "0xpayee",
+      "amount": "5",
+      "chain": "base",
+      "expires_at": "2026-04-25T08:00:00Z",
+      "canonical_sha256": "b32da205ea2cdc39df640378808cada22406ac491fc8a2c15f413047d2a5130f"
+    },
+    {
+      "stamp_id": "stamp_test_452c067f0a01f8c1",
+      "key_id": "TEST-NOT-PRODUCTION-ecdsa-secp256k1+ml-dsa-65-epoch-0",
+      "payee": "carol",
+      "amount": "0.1",
+      "chain": "arbitrum",
+      "expires_at": "2026-04-28T09:00:00Z",
+      "canonical_sha256": "8d1cc7c2c725834e4920a44ed8b1ac16b12e8a3a8e84051a89b9d0c807fec77f"
+    },
+    {
+      "stamp_id": "stamp_test_005912dd41ad6011",
+      "key_id": "TEST-NOT-PRODUCTION-ecdsa-secp256k1+ml-dsa-65-epoch-0",
+      "payee": "dave",
+      "amount": "1000",
+      "chain": "arbitrum",
+      "expires_at": "2026-05-01T10:00:00Z",
+      "canonical_sha256": "b7f2e61c1d44e4523cfdd6c011c15f3887bd4037ebf2e0aa39d2ca545cbce597"
+    },
+    {
+      "stamp_id": "stamp_test_1bd54cd63d9afeab",
+      "key_id": "TEST-NOT-PRODUCTION-ecdsa-secp256k1+ml-dsa-65-epoch-0",
+      "payee": "0x1234",
+      "amount": "7.07",
+      "chain": "base",
+      "expires_at": "2026-05-04T11:00:00Z",
+      "canonical_sha256": "4cc1566a90351b7665c12dd16c65f5ba6a6c9940b80cbe0cd0816eaffdc1f587"
+    },
+    {
+      "stamp_id": "stamp_test_9817163553ed43c0",
+      "key_id": "TEST-NOT-PRODUCTION-ecdsa-secp256k1+ml-dsa-65-epoch-0",
+      "payee": "erin",
+      "amount": "42",
+      "chain": "solana",
+      "expires_at": "2026-05-07T12:00:00Z",
+      "canonical_sha256": "4be1117a7750933c96ff5761878b4be76d665da0b899d63de8571a9251382f2d"
+    },
+    {
+      "stamp_id": "stamp_test_1140bb138e04e149",
+      "key_id": "TEST-NOT-PRODUCTION-ecdsa-secp256k1+ml-dsa-65-epoch-0",
+      "payee": "frank",
+      "amount": "3.33",
+      "chain": "arbitrum",
+      "expires_at": "2026-05-10T13:00:00Z",
+      "canonical_sha256": "530d9b9184088fe219bbe0d26b0a5b5436b43fc803df3bf8571b8ced1e27b6d2"
+    },
+    {
+      "stamp_id": "stamp_test_cd31e383bfb6d2ea",
+      "key_id": "TEST-NOT-PRODUCTION-ecdsa-secp256k1+ml-dsa-65-epoch-0",
+      "payee": "0xpayee",
+      "amount": "250.25",
+      "chain": "arbitrum",
+      "expires_at": "2026-05-13T14:00:00Z",
+      "canonical_sha256": "00de1593be1fdc7584b345da35ecac902526bc08170e701e9a438afc634d4537"
+    },
+    {
+      "stamp_id": "stamp_test_c05815950be61a1a",
+      "key_id": "TEST-NOT-PRODUCTION-ecdsa-secp256k1+ml-dsa-65-epoch-0",
+      "payee": "grace",
+      "amount": "8",
+      "chain": "base",
+      "expires_at": "2026-05-16T15:00:00Z",
+      "canonical_sha256": "5390c776b05921446fcffca1f85867c32b62bade0bcf23bbf0574ce4741fd9d9"
+    },
+    {
+      "stamp_id": "stamp_test_b3af860de3bf8095",
+      "key_id": "TEST-NOT-PRODUCTION-ecdsa-secp256k1+ml-dsa-65-epoch-1",
+      "payee": "0xpayee",
+      "amount": "5",
+      "chain": "arbitrum",
+      "expires_at": "2026-05-21T00:00:00Z",
+      "canonical_sha256": "e7bb6ed4e7cd6f5670da64e641077c59138888841712c47dab751ec21da8be44"
+    },
+    {
+      "stamp_id": "stamp_test_0d90cee1cc481ed5",
+      "key_id": "TEST-NOT-PRODUCTION-ecdsa-secp256k1+ml-dsa-65-epoch-1",
+      "payee": "heidi",
+      "amount": "12.34",
+      "chain": "base",
+      "expires_at": "2026-05-22T00:00:00Z",
+      "canonical_sha256": "128132b2686fcb3fb2cf552bb90be4e2ba58613271d7cd4a2c68ff43ebba1f6f"
+    }
+  ],
+  "A_real_crypto": {
+    "n": 11000,
+    "divergences": 0,
+    "leg_divergences": 0,
+    "categories": {
+      "binding-amount": 568,
+      "binding-chain": 433,
+      "binding-multi": 357,
+      "binding-payee": 535,
+      "epoch-mismatch": 570,
+      "fresh-boundary": 428,
+      "key-mismatch": 542,
+      "malformed": 791,
+      "revoked-key": 469,
+      "revoked-stamp": 539,
+      "sig-alg-or-delete": 320,
+      "sig-fingerprint": 346,
+      "sig-noeffect": 354,
+      "stale-boundary": 770,
+      "tamper-both-sig": 324,
+      "tamper-ecdsa-sig": 580,
+      "tamper-mldsa-sig": 542,
+      "tamper-payload": 1375,
+      "valid": 1157
+    },
+    "python_statuses": {
+      "binding-mismatch": 1397,
+      "epoch-mismatch": 954,
+      "key-mismatch": 828,
+      "malformed": 791,
+      "revoked": 1466,
+      "stale": 717,
+      "tampered": 3325,
+      "valid": 1522
+    },
+    "lean_statuses": {
+      "binding-mismatch": 1397,
+      "epoch-mismatch": 954,
+      "key-mismatch": 828,
+      "malformed": 791,
+      "revoked": 1466,
+      "stale": 717,
+      "tampered": 3325,
+      "valid": 1522
+    },
+    "lean_seconds": 0.279,
+    "python_seconds_wall": 313.2,
+    "python_workers": 4
+  },
+  "B_abstract_boundary_stubbed_legs": {
+    "n": 2000,
+    "divergences": 0,
+    "leg_divergences": 0,
+    "categories": {
+      "stub-both": 699,
+      "stub-ecdsa-only": 320,
+      "stub-ml-only": 297,
+      "stub-neither": 409,
+      "stub-unavailable": 275
+    },
+    "python_statuses": {
+      "binding-mismatch": 68,
+      "epoch-mismatch": 372,
+      "key-mismatch": 232,
+      "malformed": 200,
+      "revoked": 313,
+      "stale": 152,
+      "tampered": 459,
+      "unavailable": 132,
+      "valid": 72
+    },
+    "lean_statuses": {
+      "binding-mismatch": 68,
+      "epoch-mismatch": 372,
+      "key-mismatch": 232,
+      "malformed": 200,
+      "revoked": 313,
+      "stale": 152,
+      "tampered": 459,
+      "unavailable": 132,
+      "valid": 72
+    },
+    "lean_seconds": 0.303,
+    "python_seconds": 0.08
+  },
+  "C_edge_probes": {
+    "n": 28,
+    "divergences": 11,
+    "leg_divergences": 0,
+    "categories": {
+      "C01-expected-amount-unparseable": 1,
+      "C02-expected-amount-zero": 1,
+      "C03-expected-amount-negative": 1,
+      "C04-expected-amount-5.00-normalizes": 1,
+      "C05-expected-amount-sci-notation": 1,
+      "C06-expected-amount-whitespace": 1,
+      "C07-forged-stamp-amount-5.00-vs-expected-5": 1,
+      "C08-forged-stamp-amount-3dp": 1,
+      "C09-forged-naive-expires_at": 1,
+      "C10-forged-garbage-expires_at": 1,
+      "C11-forged-offset-expires_at": 1,
+      "C12-forged-key_epoch-float-0.0": 1,
+      "C13-forged-key_epoch-string": 1,
+      "C14-forged-stamp_id-list": 1,
+      "C15-expected-payee-int-coerced": 1,
+      "C16-now-naive-datetime": 1,
+      "C17-now-string": 1,
+      "C18-ecdsa-leg-not-dict": 1,
+      "C19-signatures-empty-dict": 1,
+      "C20-expected-chain-case": 1,
+      "C21-forged-amount-missing-unpinned": 1,
+      "C22-forged-amount-none-unparseable-expected": 1,
+      "C23-boundary-now-eq-expires": 1,
+      "C24-boundary-now-expires-minus-1s": 1,
+      "C25-epoch-before-revoked-precedence": 1,
+      "C26-key_id-bytes": 1,
+      "C27-forged-amount-subcent-vs-expected": 1,
+      "C28-expected-amount-nan": 1
+    },
+    "python_statuses": {
+      "EXCEPTION:InvalidOperation": 1,
+      "EXCEPTION:TypeError": 4,
+      "binding-mismatch": 6,
+      "epoch-mismatch": 2,
+      "key-mismatch": 1,
+      "malformed": 1,
+      "stale": 1,
+      "tampered": 2,
+      "valid": 10
+    },
+    "lean_statuses": {
+      "binding-mismatch": 1,
+      "epoch-mismatch": 3,
+      "key-mismatch": 1,
+      "malformed": 1,
+      "stale": 1,
+      "tampered": 2,
+      "valid": 19
+    }
+  },
+  "total_cases": 13028
+}

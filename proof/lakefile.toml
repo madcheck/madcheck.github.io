@@ -1,0 +1,10 @@
+name = "mad-proof"
+version = "0.1.0"
+defaultTargets = ["MadProof"]
+
+[[lean_lib]]
+name = "MadProof"
+
+[[lean_exe]]
+name = "gate-decider"
+root = "Main"
