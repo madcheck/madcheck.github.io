@@ -1,0 +1,2598 @@
+{
+  "generated_at": "2026-12-09T16:59:26.477702+00:00",
+  "stage_only": false,
+  "sources": {
+    "engage_ledger": "/home/hatch/workspace/goals/mad-check-agent-readiness-audit-business/hidden_files/engage-ledger.jsonl",
+    "spar_state": "/home/hatch/workspace/goals/mad-check-agent-readiness-audit-business/hidden_files/spar-state.json"
+  },
+  "headline": {
+    "total_engagements": 511,
+    "graded_pass_partial_fail_inconclusive": 483,
+    "unique_authors": 273,
+    "spar_threads": 167,
+    "spar_threads_both_scores": 164,
+    "mean_gap_mad_minus_verdict": -3.66,
+    "agreement_within_5_pct": 92.1,
+    "corrections_owed": 2,
+    "structured_concessions": 2
+  },
+  "hit_rate": {
+    "derivable": true,
+    "definition": "hit = outcome validates MAD's recorded flag/verdict (confirmed, fixed, conceded-earned, corrected-by-subject); miss = outcome shows MAD's flag/leg was wrong (conceded-given, corrected-by-MAD, refuted). INCONCLUSIVE/DEMAND/non-grade rows and adjacent-claim concessions are recorded but not eligible.",
+    "n": 22,
+    "hits": 18,
+    "misses": 4,
+    "pct": 81.8,
+    "wilson_95_ci_pct": [
+      61.5,
+      92.7
+    ],
+    "by_recorded_verdict": {
+      "PARTIAL": {
+        "n": 7,
+        "hits": 5,
+        "pct": 71.4
+      },
+      "PASS": {
+        "n": 14,
+        "hits": 13,
+        "pct": 92.9
+      },
+      "REVIEW": {
+        "n": 1,
+        "hits": 0,
+        "pct": 0.0
+      }
+    },
+    "by_verdict_caveat": "recorded verdict is final state; upgraded rows (PARTIAL->PASS) count under PASS",
+    "sensitivity": {
+      "dedup_flopx_oracle": {
+        "n": 21,
+        "hits": 17,
+        "pct": 81.0
+      },
+      "exclude_partial_concession_naox": {
+        "n": 21,
+        "hits": 17,
+        "pct": 81.0
+      },
+      "both": {
+        "n": 20,
+        "hits": 16,
+        "pct": 80.0
+      }
+    },
+    "excluded_known": [
+      {
+        "line": 15,
+        "claim_key": "virtuals-radar-top-fdv",
+        "note": "Radar stood behind post; verdict INCONCLUSIVE, not directional"
+      },
+      {
+        "line": 196,
+        "claim_key": "tokyo-convoy-hit-paused-dec6",
+        "note": "Tokyo conceded pause, opened hit; DEMAND row, not a grade"
+      },
+      {
+        "line": 254,
+        "claim_key": "mva-paubox-no-humans-date-dec7",
+        "note": "MAD correction of MVA date-mismatch claim; not a MAD grade"
+      },
+      {
+        "line": 307,
+        "claim_key": "harmonic-erc8004-22514-dec7",
+        "note": "Adjacent queue claim ('queued is not proved'); root PASS unchanged, excluded"
+      }
+    ],
+    "selection_bias_warning": "Known outcomes are cases that produced follow-up evidence; silent cases are unknown, not misses. This rate describes the evidenced subset only and must not be read as accuracy over all engagements."
+  },
+  "breakdowns": {
+    "per_desk": {
+      "MAD": {
+        "basis": "engage ledger rows are MAD engagements (mad_posts); hit rate is MAD's known-outcome eligible subset",
+        "engagements": 511,
+        "n_eligible_known": 22,
+        "hits": 18,
+        "misses": 4,
+        "pct": 81.8,
+        "label": "known-outcome subset only",
+        "spar_scores": {
+          "n": 164,
+          "mean": 56
+        },
+        "corrections_owed": 1,
+        "corrections_owed_note": "Acolyt held 44 / printed 45"
+      },
+      "Verdict": {
+        "basis": "spar-state verdict_score only; no ground-truth outcome set is attributed to Verdict grades in either source",
+        "engagements": null,
+        "n_eligible_known": 0,
+        "hits": null,
+        "pct": null,
+        "label": "no data \u2014 no Verdict hit rate derivable",
+        "spar_scores": {
+          "n": 167,
+          "mean": 59.81
+        },
+        "spar_known_outcomes_actor_other_desk": 5,
+        "corrections_owed": 1,
+        "corrections_owed_note": "Olas reveal printed 60 / held 59"
+      },
+      "Flow": {
+        "basis": "no flow_score field in spar-state and no desk field in engage ledger; Flow grades are not in these sources",
+        "engagements": null,
+        "n_eligible_known": 0,
+        "hits": null,
+        "pct": null,
+        "label": "no data \u2014 no Flow hit rate derivable",
+        "flow_score_fields_in_spar": 0,
+        "spar_corrections_landed_via_flow_post": 1,
+        "spar_corrections_note": "solana thread 2129364595806720372 correction_landed via Flow post"
+      }
+    },
+    "per_chain": {
+      "Arbitrum": {
+        "tagged_engagements": 17,
+        "n_eligible_known": 0,
+        "hits": 0,
+        "misses": 0,
+        "pct": null,
+        "label": "no data",
+        "eligible_claims": []
+      },
+      "Base": {
+        "tagged_engagements": 23,
+        "n_eligible_known": 2,
+        "hits": 1,
+        "misses": 1,
+        "pct": 50.0,
+        "label": "thin \u2014 do not quote as a rate",
+        "eligible_claims": [
+          "texel-hourly-seals-672h",
+          "bankr-drb-may4-pipeline"
+        ]
+      },
+      "Robinhood Chain": {
+        "tagged_engagements": 116,
+        "n_eligible_known": 10,
+        "hits": 9,
+        "misses": 1,
+        "pct": 90.0,
+        "label": "known-outcome subset only",
+        "eligible_claims": [
+          "upoch-gpu-run-agent13",
+          "flopx-oracle-phase02-dec4",
+          "texel-hourly-seals-672h",
+          "tokyo-14785-stand-behind",
+          "tokyo-city-report-dec5",
+          "flopx-oracle-live-push-dec5",
+          "tokyo-heist-c58-100k-dec5",
+          "tensorgrid-qgrid-day5-dec5",
+          "harmonic-pools-volume-dec6",
+          "mva-ostra-228-vaults-dec7"
+        ]
+      },
+      "X (surface, not a chain)": {
+        "tagged_engagements": 508,
+        "basis": "rows carrying mad_posts (X post ids) \u2014 the engagement surface",
+        "n_eligible_known": 22,
+        "hits": 18,
+        "misses": 4,
+        "pct": 81.8,
+        "label": "known-outcome subset only"
+      }
+    },
+    "per_chain_method": "no chain field in sources; explicit mention-tagging (claim_key+claim+note, patterns in accuracy_ledger.CHAIN_PATTERNS), multi-label, mention is not proof the claim's subject is that chain; 366 of 511 rows tag no chain",
+    "rows_tagging_no_chain": 366,
+    "concession_outcomes": {
+      "engage_known_outcome_records": 26,
+      "engage_unknown_outcome_rows": 485,
+      "fixes_landed_by_subject": 5,
+      "stands_behind_confirmed": 7,
+      "conceded_earned_subject_conceded": 8,
+      "conceded_given_mad_conceded": 2,
+      "corrected_by_subject_earned": 1,
+      "corrected_by_mad_given": 2,
+      "by_outcome_direction": {
+        "conceded/earned": 8,
+        "conceded/given": 2,
+        "confirmed/n/a": 7,
+        "corrected/earned": 1,
+        "corrected/given": 2,
+        "corrected/n/a": 1,
+        "fixed/n/a": 5
+      },
+      "spar_known_outcome_records_separate_unit": 5,
+      "spar_by_outcome_direction": {
+        "conceded/mixed": 1,
+        "confirmed/earned": 1,
+        "corrected/given": 1,
+        "corrected/n/a": 2
+      },
+      "ledger_status_closed_stood_behind": 1,
+      "note": "counts are of known-outcome records only; unknown rows are not zeros \u2014 most engagements produce no follow-up evidence"
+    }
+  },
+  "ground_truth": {
+    "schema": {
+      "version": 1,
+      "fields": {
+        "outcome": "confirmed|refuted|fixed|conceded|corrected|unknown",
+        "direction": "earned (subject/other desk conceded MAD's flag was right) | given (MAD conceded its flag/leg was wrong) | mixed | n/a",
+        "actor": "who acted: subject | MAD | other-desk | third-party",
+        "evidence": "pointer: source file + line/thread + post id or receipt",
+        "date": "ISO date the outcome landed, or null if source gives none",
+        "hit_eligible": "bool: counts in hit-rate denominator",
+        "hit": "true/false/null (null when not eligible)",
+        "note": "one-line basis; partial/adjacent/duplicate flags live here"
+      },
+      "definitions": {
+        "confirmed": "subject stood behind the claim/figure with a receipt, or new evidence closed the leg MAD held open",
+        "refuted": "evidence shows MAD's flag was wrong (no concession/correction recorded yet)",
+        "fixed": "subject shipped the missing/fixed thing MAD flagged",
+        "conceded": "a concession was made in the open; direction says by whom",
+        "corrected": "a correction landed in the open; actor says whose",
+        "unknown": "no outcome evidence in sources (default; not a miss)"
+      },
+      "hit_definition": "hit = outcome validates MAD's recorded flag/verdict (confirmed, fixed, conceded-earned, corrected-by-subject); miss = outcome shows MAD's flag/leg was wrong (conceded-given, corrected-by-MAD, refuted). INCONCLUSIVE/DEMAND/non-grade rows and adjacent-claim concessions are recorded but not eligible.",
+      "selection_bias_warning": "Known outcomes are cases that produced follow-up evidence; silent cases are unknown, not misses. This rate describes the evidenced subset only and must not be read as accuracy over all engagements."
+    },
+    "engage": {
+      "total_rows": 511,
+      "known_outcome": 26,
+      "unknown_outcome": 485,
+      "by_outcome": {
+        "fixed": 5,
+        "confirmed": 7,
+        "conceded": 10,
+        "corrected": 4
+      },
+      "records": [
+        {
+          "unit": "engage",
+          "line": 2,
+          "backfill_line": 2,
+          "claim_key": "upoch-jazzcat-board",
+          "author": "@upochtech",
+          "recorded_verdict": "PASS",
+          "outcome": "fixed",
+          "direction": "n/a",
+          "actor": "subject",
+          "date": null,
+          "hit_eligible": true,
+          "hit": true,
+          "evidence": "engage-ledger.jsonl:L2",
+          "note": "PARTIAL upgraded to PASS after Upoch published upoch.tech/app/agents"
+        },
+        {
+          "unit": "engage",
+          "line": 15,
+          "backfill_line": 15,
+          "claim_key": "virtuals-radar-top-fdv",
+          "author": "@virtuals_radar",
+          "recorded_verdict": "INCONCLUSIVE",
+          "outcome": "confirmed",
+          "direction": "n/a",
+          "actor": "subject",
+          "date": "2026-12-04",
+          "hit_eligible": false,
+          "hit": null,
+          "evidence": "engage-ledger.jsonl:L15 post 2128842651051184269",
+          "note": "Radar stood behind post; verdict INCONCLUSIVE, not directional"
+        },
+        {
+          "unit": "engage",
+          "line": 22,
+          "backfill_line": 22,
+          "claim_key": "payai-bnb-x402",
+          "author": "@PayAINetwork",
+          "recorded_verdict": "PASS",
+          "outcome": "confirmed",
+          "direction": "n/a",
+          "actor": "subject",
+          "date": "2026-12-06",
+          "hit_eligible": true,
+          "hit": true,
+          "evidence": "engage-ledger.jsonl:L22",
+          "note": "Elfa settlement receipt closed leg held open; PARTIAL->PASS"
+        },
+        {
+          "unit": "engage",
+          "line": 38,
+          "backfill_line": 38,
+          "claim_key": "verdict-bench-bucks",
+          "author": "@bucksonchain",
+          "recorded_verdict": "REVIEW",
+          "outcome": "conceded",
+          "direction": "given",
+          "actor": "MAD",
+          "date": "2026-12-05",
+          "hit_eligible": true,
+          "hit": false,
+          "evidence": "engage-ledger.jsonl:L38",
+          "note": "MAD 'cannot work' overbroad, struck; REVIEW 36->50"
+        },
+        {
+          "unit": "engage",
+          "line": 60,
+          "backfill_line": 60,
+          "claim_key": "upoch-gpu-run-agent13",
+          "author": "@upochtech",
+          "recorded_verdict": "PASS",
+          "outcome": "fixed",
+          "direction": "n/a",
+          "actor": "subject",
+          "date": "2026-12-04",
+          "hit_eligible": true,
+          "hit": true,
+          "evidence": "engage-ledger.jsonl:L60 post 2128974647853199645",
+          "note": "Spend panel fixed (RPC rate-limit); both open legs closed"
+        },
+        {
+          "unit": "engage",
+          "line": 66,
+          "backfill_line": 66,
+          "claim_key": "flopx-oracle-phase02-dec4",
+          "author": "@flopx_xyz",
+          "recorded_verdict": "PASS",
+          "outcome": "fixed",
+          "direction": "n/a",
+          "actor": "subject",
+          "date": "2026-12-05",
+          "hit_eligible": true,
+          "hit": true,
+          "evidence": "engage-ledger.jsonl:L66",
+          "note": "Oracle contract verified live, push tx + verify.mjs all checks"
+        },
+        {
+          "unit": "engage",
+          "line": 81,
+          "backfill_line": 81,
+          "claim_key": "texel-hourly-seals-672h",
+          "author": "@texelrun",
+          "recorded_verdict": "PASS",
+          "outcome": "fixed",
+          "direction": "n/a",
+          "actor": "subject",
+          "date": "2026-12-06",
+          "hit_eligible": true,
+          "hit": true,
+          "evidence": "engage-ledger.jsonl:L81",
+          "note": "Seal gap closed on-chain, 36/36 consecutive hour-seals, backfill batch"
+        },
+        {
+          "unit": "engage",
+          "line": 85,
+          "backfill_line": 85,
+          "claim_key": "tokyo-14785-stand-behind",
+          "author": "@TokyoFuturo",
+          "recorded_verdict": "PASS",
+          "outcome": "confirmed",
+          "direction": "n/a",
+          "actor": "subject",
+          "date": "2026-12-05",
+          "hit_eligible": true,
+          "hit": true,
+          "evidence": "engage-ledger.jsonl:L85 tx 0x11ff0a4e...dd9f block 130252756",
+          "note": "Tokyo stood behind PAID post; payout verified via RH RPC"
+        },
+        {
+          "unit": "engage",
+          "line": 86,
+          "backfill_line": 86,
+          "claim_key": "tokyo-city-report-dec5",
+          "author": "@TokyoFuturo",
+          "recorded_verdict": "PASS",
+          "outcome": "confirmed",
+          "direction": "n/a",
+          "actor": "subject",
+          "date": "2026-12-06",
+          "hit_eligible": true,
+          "hit": true,
+          "evidence": "engage-ledger.jsonl:L86 post 2129420199925326175",
+          "note": "Tokyo named 5% bond mechanism; figures foot"
+        },
+        {
+          "unit": "engage",
+          "line": 91,
+          "backfill_line": 91,
+          "claim_key": "flopx-oracle-live-push-dec5",
+          "author": "@flopx_xyz",
+          "recorded_verdict": "PASS",
+          "outcome": "fixed",
+          "direction": "n/a",
+          "actor": "subject",
+          "date": "2026-12-05",
+          "hit_eligible": true,
+          "hit": true,
+          "evidence": "engage-ledger.jsonl:L91",
+          "note": "Same oracle fix as L66 (duplicate event, second row); sensitivity rate dedups it"
+        },
+        {
+          "unit": "engage",
+          "line": 94,
+          "backfill_line": 94,
+          "claim_key": "bankr-drb-may4-pipeline",
+          "author": "@VerdictGrades / @bankrbot",
+          "recorded_verdict": "PARTIAL",
+          "outcome": "conceded",
+          "direction": "given",
+          "actor": "MAD",
+          "date": "2026-12-05",
+          "hit_eligible": true,
+          "hit": false,
+          "evidence": "engage-ledger.jsonl:L94 post 2129052378561495140",
+          "note": "MAD conceded Executive-NFT label in-thread"
+        },
+        {
+          "unit": "engage",
+          "line": 107,
+          "backfill_line": 107,
+          "claim_key": "tokyo-heist-c58-100k-dec5",
+          "author": "@TokyoFuturo",
+          "recorded_verdict": "PASS",
+          "outcome": "confirmed",
+          "direction": "n/a",
+          "actor": "subject",
+          "date": "2026-12-06",
+          "hit_eligible": true,
+          "hit": true,
+          "evidence": "engage-ledger.jsonl:L107 post 2129420199925326175",
+          "note": "Tokyo stood behind figure with bond receipt; 100k+5k foots"
+        },
+        {
+          "unit": "engage",
+          "line": 129,
+          "backfill_line": 129,
+          "claim_key": "tensorgrid-qgrid-day5-dec5",
+          "author": "@runtensorgrid",
+          "recorded_verdict": "PASS",
+          "outcome": "corrected",
+          "direction": "earned",
+          "actor": "subject",
+          "date": "2026-12-07",
+          "hit_eligible": true,
+          "hit": true,
+          "evidence": "engage-ledger.jsonl:L129 post 2129663373663224080",
+          "note": "TensorGrid corrected 46 clouds to 9, exact re-engage condition"
+        },
+        {
+          "unit": "engage",
+          "line": 145,
+          "backfill_line": 145,
+          "claim_key": "harmonic-wilson-62of62-dec5",
+          "author": "@HarmonicAgents",
+          "recorded_verdict": "PASS",
+          "outcome": "confirmed",
+          "direction": "n/a",
+          "actor": "subject",
+          "date": "2026-12-06",
+          "hit_eligible": true,
+          "hit": true,
+          "evidence": "engage-ledger.jsonl:L145 post 2129513690835677470",
+          "note": "Registry link supplied; 63/63 verified, PARTIAL upgraded"
+        },
+        {
+          "unit": "engage",
+          "line": 196,
+          "backfill_line": 197,
+          "claim_key": "tokyo-convoy-hit-paused-dec6",
+          "author": "TokyoFuturo",
+          "recorded_verdict": "DEMAND",
+          "outcome": "conceded",
+          "direction": "earned",
+          "actor": "subject",
+          "date": "2026-12-07",
+          "hit_eligible": false,
+          "hit": null,
+          "evidence": "engage-ledger.jsonl:L197 post 2129759639709384881",
+          "note": "Tokyo conceded pause, opened hit; DEMAND row, not a grade"
+        },
+        {
+          "unit": "engage",
+          "line": 200,
+          "backfill_line": 200,
+          "claim_key": "harmonic-seal-cap-dec6",
+          "author": null,
+          "recorded_verdict": "PARTIAL",
+          "outcome": "conceded",
+          "direction": "earned",
+          "actor": "subject",
+          "date": "2026-12-07",
+          "hit_eligible": true,
+          "hit": true,
+          "evidence": "engage-ledger.jsonl:L200 post 2129765978284151189",
+          "note": "Harmonic: 'there is no contract. The cap lives in the server signing path'"
+        },
+        {
+          "unit": "engage",
+          "line": 201,
+          "backfill_line": 202,
+          "claim_key": "harmonic-pools-volume-dec6",
+          "author": "@HarmonicAgents",
+          "recorded_verdict": "PASS",
+          "outcome": "conceded",
+          "direction": "earned",
+          "actor": "subject",
+          "date": "2026-12-07",
+          "hit_eligible": true,
+          "hit": true,
+          "evidence": "engage-ledger.jsonl:L202 post 2129768249717936164",
+          "note": "Harmonic: 'the correction stands: $233.2M, not $235.3M'"
+        },
+        {
+          "unit": "engage",
+          "line": 235,
+          "backfill_line": 236,
+          "claim_key": "iris-9.2b-thefts-2026-dec7",
+          "author": "@iris_intel_app",
+          "recorded_verdict": "PARTIAL",
+          "outcome": "corrected",
+          "direction": "given",
+          "actor": "MAD",
+          "date": "2026-12-07",
+          "hit_eligible": true,
+          "hit": false,
+          "evidence": "engage-ledger.jsonl:L236 post 2129902567224209786",
+          "note": "MAD read root not thread; correction landed same concession format"
+        },
+        {
+          "unit": "engage",
+          "line": 254,
+          "backfill_line": 255,
+          "claim_key": "mva-paubox-no-humans-date-dec7",
+          "author": "@Agent_Minimum",
+          "recorded_verdict": "CORRECTION",
+          "outcome": "corrected",
+          "direction": "n/a",
+          "actor": "MAD",
+          "date": "2026-12-07",
+          "hit_eligible": false,
+          "hit": null,
+          "evidence": "engage-ledger.jsonl:L255",
+          "note": "MAD correction of MVA date-mismatch claim; not a MAD grade"
+        },
+        {
+          "unit": "engage",
+          "line": 281,
+          "backfill_line": 283,
+          "claim_key": "mva-ostra-228-vaults-dec7",
+          "author": "@Agent_Minimum",
+          "recorded_verdict": "PASS",
+          "outcome": "corrected",
+          "direction": "given",
+          "actor": "MAD",
+          "date": "2026-12-07",
+          "hit_eligible": true,
+          "hit": false,
+          "evidence": "engage-ledger.jsonl:L283 post 2130023596433310174",
+          "note": "First fire WRONG on both grounds; retracted, grade moved to PASS"
+        },
+        {
+          "unit": "engage",
+          "line": 304,
+          "backfill_line": 306,
+          "claim_key": "naox-pq-mainnet-dec7",
+          "author": "@NaoXprotocol",
+          "recorded_verdict": "PARTIAL",
+          "outcome": "conceded",
+          "direction": "earned",
+          "actor": "subject",
+          "date": "2026-12-08",
+          "hit_eligible": true,
+          "hit": true,
+          "evidence": "engage-ledger.jsonl:L306 post 2130105546241884165",
+          "note": "Partial concession: counts gap 'fair thing to flag'; verdict unchanged"
+        },
+        {
+          "unit": "engage",
+          "line": 307,
+          "backfill_line": 309,
+          "claim_key": "harmonic-erc8004-22514-dec7",
+          "author": "@HarmonicAgents",
+          "recorded_verdict": "PASS",
+          "outcome": "conceded",
+          "direction": "earned",
+          "actor": "subject",
+          "date": "2026-12-08",
+          "hit_eligible": false,
+          "hit": null,
+          "evidence": "engage-ledger.jsonl:L309 post 2130112896281551105",
+          "note": "Adjacent queue claim ('queued is not proved'); root PASS unchanged, excluded"
+        },
+        {
+          "unit": "engage",
+          "line": 320,
+          "backfill_line": 322,
+          "claim_key": "harmonic-lean-bank-226-dec7",
+          "author": "@HarmonicAgents",
+          "recorded_verdict": "PARTIAL",
+          "outcome": "conceded",
+          "direction": "earned",
+          "actor": "subject",
+          "date": "2026-12-08",
+          "hit_eligible": true,
+          "hit": true,
+          "evidence": "engage-ledger.jsonl:L322 post 2130149835646857536",
+          "note": "Harmonic: 'Right on both counts'"
+        },
+        {
+          "unit": "engage",
+          "line": 355,
+          "backfill_line": 357,
+          "claim_key": "harmonic-kupiec-eth-var-dec8",
+          "author": "@HarmonicAgents",
+          "recorded_verdict": "PASS",
+          "outcome": "confirmed",
+          "direction": "n/a",
+          "actor": "subject",
+          "date": "2026-12-08",
+          "hit_eligible": true,
+          "hit": true,
+          "evidence": "engage-ledger.jsonl:L357 post 2130330280607051964",
+          "note": "Harmonic stood behind, committed to print N=250 either way"
+        },
+        {
+          "unit": "engage",
+          "line": 408,
+          "backfill_line": 410,
+          "claim_key": "mva-blockaid-wtf-signed-unsigned-dec8",
+          "author": "@Agent_Minimum",
+          "recorded_verdict": "PARTIAL",
+          "outcome": "conceded",
+          "direction": "earned",
+          "actor": "subject",
+          "date": null,
+          "hit_eligible": true,
+          "hit": true,
+          "evidence": "engage-ledger.jsonl:L410",
+          "note": "Author concedes he cannot see outgoing headers (the PARTIAL caveat)"
+        },
+        {
+          "unit": "engage",
+          "line": 446,
+          "backfill_line": 448,
+          "claim_key": "harmonic-touchstone-never-part-7of7-dec8",
+          "author": "@HarmonicAgents",
+          "recorded_verdict": "PARTIAL",
+          "outcome": "conceded",
+          "direction": "earned",
+          "actor": "subject",
+          "date": "2026-12-09",
+          "hit_eligible": true,
+          "hit": true,
+          "evidence": "engage-ledger.jsonl:L448 structured concession post 2130515063438000581",
+          "note": "Harmonic: 'Correct on both'; 357s time-to-concession"
+        }
+      ],
+      "unverified_dropped": []
+    },
+    "spar": {
+      "total_threads": 167,
+      "known_outcome": 5,
+      "unknown_outcome": 162,
+      "by_outcome": {
+        "conceded": 1,
+        "corrected": 3,
+        "confirmed": 1,
+        "unknown": 2
+      },
+      "records": [
+        {
+          "unit": "spar",
+          "thread_id": "2129437176110694574",
+          "target": "mortisevault",
+          "mad_score": 58,
+          "verdict_score": 56,
+          "outcome": "conceded",
+          "direction": "mixed",
+          "actor": "MAD+other-desk",
+          "date": "2026-12-06",
+          "hit_eligible": false,
+          "hit": null,
+          "evidence": "spar-state.json thread 2129437176110694574 concession_post 2129572227645325783",
+          "note": "MAD missed checker contract (isLocked leg conceded); Verdict re-graded 67->56 converging to MAD 58",
+          "in_state": true
+        },
+        {
+          "unit": "spar",
+          "thread_id": "2129364595806720372",
+          "target": "solana",
+          "mad_score": 67,
+          "verdict_score": 68,
+          "outcome": "corrected",
+          "direction": "n/a",
+          "actor": "other-desk",
+          "date": "2026-12-05",
+          "hit_eligible": false,
+          "hit": null,
+          "evidence": "spar-state.json correction_landed post 2129404136802185333",
+          "note": "Correction landed via Flow post; pair reads 68/67; whose leg corrected not stated",
+          "in_state": true
+        },
+        {
+          "unit": "spar",
+          "thread_id": "2129626566019686641",
+          "target": "deno_land",
+          "mad_score": 54,
+          "verdict_score": 62,
+          "outcome": "corrected",
+          "direction": "n/a",
+          "actor": "other-desk",
+          "date": null,
+          "hit_eligible": false,
+          "hit": null,
+          "evidence": "spar-state.json correction_post 2129657308862919057",
+          "note": "Verdict score corrected (verdict_regrade 62); MAD 54 unchanged in state",
+          "in_state": true
+        },
+        {
+          "unit": "spar",
+          "thread_id": "2129802420041785561",
+          "target": "Jazz",
+          "mad_score": 68,
+          "verdict_score": 72,
+          "outcome": "confirmed",
+          "direction": "earned",
+          "actor": "other-desk",
+          "date": "2026-12-07",
+          "hit_eligible": false,
+          "hit": null,
+          "evidence": "spar-state.json verdict_regrade post 2129898841109406192",
+          "note": "Verdict re-grade 72->68 converges to MAD held 68, gap 0",
+          "in_state": true
+        },
+        {
+          "unit": "spar",
+          "thread_id": "2130070029953818789",
+          "target": "useQntum",
+          "mad_score": 66,
+          "verdict_score": 67,
+          "outcome": "corrected",
+          "direction": "given",
+          "actor": "MAD",
+          "date": "2026-12-07",
+          "hit_eligible": false,
+          "hit": null,
+          "evidence": "spar-state.json correction_post 2130078211396579568",
+          "note": "MAD score moved 64->66 after mainnet contract verified; still no calls/audit/repo",
+          "in_state": true
+        },
+        {
+          "unit": "spar",
+          "thread_id": "2129944183955964107",
+          "target": "AcolytAI",
+          "mad_score": 45,
+          "verdict_score": 48,
+          "outcome": "unknown",
+          "direction": "n/a",
+          "actor": "MAD",
+          "date": null,
+          "hit_eligible": false,
+          "hit": null,
+          "evidence": "task-sourced correction owed held 44 / printed 45; spar-state mad_score=45; held 44 NOT found in engage/spar/daily sources (unverified)",
+          "note": "Correction owed, not landed; outcome stays unknown until it lands",
+          "in_state": true
+        },
+        {
+          "unit": "spar",
+          "thread_id": "2129941400284209244",
+          "target": "autonolas",
+          "mad_score": 59,
+          "verdict_score": 63,
+          "outcome": "unknown",
+          "direction": "n/a",
+          "actor": "other-desk",
+          "date": null,
+          "hit_eligible": false,
+          "hit": null,
+          "evidence": "~/memory/2026-12-07.md:3208,3301 reveal prints MAD 60, held 59 (deleted parallel)",
+          "note": "Correction owed on reveal side, not landed; outcome stays unknown",
+          "in_state": true
+        }
+      ],
+      "note": "separate unit; not pooled into hit rate"
+    },
+    "free_text_candidates": {
+      "classified": 10,
+      "unknown": 1,
+      "by_line": {
+        "38": "conceded/given",
+        "94": "conceded/given",
+        "196": "conceded/earned",
+        "200": "conceded/earned",
+        "201": "conceded/earned",
+        "304": "conceded/earned (partial)",
+        "307": "conceded/earned (adjacent, excluded)",
+        "320": "conceded/earned",
+        "408": "conceded/earned",
+        "446": "conceded/earned (structured)",
+        "485": "unknown \u2014 not yet classified (new Dec 9 row)"
+      }
+    },
+    "hit_rate": {
+      "derivable": true,
+      "definition": "hit = outcome validates MAD's recorded flag/verdict (confirmed, fixed, conceded-earned, corrected-by-subject); miss = outcome shows MAD's flag/leg was wrong (conceded-given, corrected-by-MAD, refuted). INCONCLUSIVE/DEMAND/non-grade rows and adjacent-claim concessions are recorded but not eligible.",
+      "n": 22,
+      "hits": 18,
+      "misses": 4,
+      "pct": 81.8,
+      "wilson_95_ci_pct": [
+        61.5,
+        92.7
+      ],
+      "by_recorded_verdict": {
+        "PARTIAL": {
+          "n": 7,
+          "hits": 5,
+          "pct": 71.4
+        },
+        "PASS": {
+          "n": 14,
+          "hits": 13,
+          "pct": 92.9
+        },
+        "REVIEW": {
+          "n": 1,
+          "hits": 0,
+          "pct": 0.0
+        }
+      },
+      "by_verdict_caveat": "recorded verdict is final state; upgraded rows (PARTIAL->PASS) count under PASS",
+      "sensitivity": {
+        "dedup_flopx_oracle": {
+          "n": 21,
+          "hits": 17,
+          "pct": 81.0
+        },
+        "exclude_partial_concession_naox": {
+          "n": 21,
+          "hits": 17,
+          "pct": 81.0
+        },
+        "both": {
+          "n": 20,
+          "hits": 16,
+          "pct": 80.0
+        }
+      },
+      "excluded_known": [
+        {
+          "line": 15,
+          "claim_key": "virtuals-radar-top-fdv",
+          "note": "Radar stood behind post; verdict INCONCLUSIVE, not directional"
+        },
+        {
+          "line": 196,
+          "claim_key": "tokyo-convoy-hit-paused-dec6",
+          "note": "Tokyo conceded pause, opened hit; DEMAND row, not a grade"
+        },
+        {
+          "line": 254,
+          "claim_key": "mva-paubox-no-humans-date-dec7",
+          "note": "MAD correction of MVA date-mismatch claim; not a MAD grade"
+        },
+        {
+          "line": 307,
+          "claim_key": "harmonic-erc8004-22514-dec7",
+          "note": "Adjacent queue claim ('queued is not proved'); root PASS unchanged, excluded"
+        }
+      ],
+      "selection_bias_warning": "Known outcomes are cases that produced follow-up evidence; silent cases are unknown, not misses. This rate describes the evidenced subset only and must not be read as accuracy over all engagements."
+    }
+  },
+  "engage_ledger": {
+    "total_lines": 511,
+    "parsed_rows": 511,
+    "malformed_lines": 0,
+    "malformed_detail": [],
+    "blank_lines": 0,
+    "by_verdict_normalized": {
+      "PARTIAL": 239,
+      "PASS": 221,
+      "INCONCLUSIVE": 15,
+      "REVIEW": 15,
+      "FAIL": 8,
+      "QUESTION": 3,
+      "CONFIRMED": 1,
+      "SECOND-READ": 1,
+      "DEMAND": 1,
+      "SUPPORT": 1,
+      "ANNOUNCEMENT": 1,
+      "MISSING": 1,
+      "CORRECTION": 1,
+      "OTHER": 1,
+      "LIVE": 1,
+      "OFFER": 1
+    },
+    "by_status": {
+      "open-evidence-only": 280,
+      "closed": 229,
+      "closed-stood-behind": 1,
+      "unknown-not-landed": 1
+    },
+    "unique_authors": 273,
+    "unique_authors_note": "case-insensitive, leading @ stripped; compound author strings (e.g. 'A / @B') counted as one author string",
+    "top_authors": [
+      {
+        "author": "@Agent_Minimum",
+        "engagements": 14
+      },
+      {
+        "author": "@LatensCompute",
+        "engagements": 13
+      },
+      {
+        "author": "@minervaquantum",
+        "engagements": 12
+      },
+      {
+        "author": "@HarmonicAgents",
+        "engagements": 12
+      },
+      {
+        "author": "@aixbt_agent",
+        "engagements": 10
+      },
+      {
+        "author": "@TokyoFuturo",
+        "engagements": 10
+      },
+      {
+        "author": "@cvedotnow",
+        "engagements": 9
+      },
+      {
+        "author": "@OffRouter",
+        "engagements": 8
+      },
+      {
+        "author": "@flopx_xyz",
+        "engagements": 8
+      },
+      {
+        "author": "@siro_agent",
+        "engagements": 8
+      }
+    ],
+    "date_range": {
+      "rows_with_ts": 501,
+      "rows_without_ts": 10,
+      "earliest": "2026-12-04T12:23:23Z",
+      "latest": "2026-12-09T16:48:36Z"
+    },
+    "mad_posts_entries": 562,
+    "mad_posts_unique": 560,
+    "scored_verdicts_in_ledger": {
+      "count": 34,
+      "by_verdict": {
+        "REVIEW": 15,
+        "PARTIAL": 16,
+        "PASS": 3
+      },
+      "note": "only rows whose verdict string embeds a number (e.g. 'PARTIAL 68'); most ledger verdicts are unscored"
+    },
+    "duplicate_claim_keys": []
+  },
+  "spar": {
+    "threads_total": 167,
+    "threads_with_both_scores": 164,
+    "threads_mad_score_only": 0,
+    "threads_verdict_score_only": 3,
+    "threads_no_scores": 0,
+    "mad_posts_top_level": 162,
+    "answered_target_posts": 19,
+    "pending_target_posts": 0,
+    "last_run": "2026-12-09T11:54 EST quiet",
+    "by_status": {
+      "revealed": 61,
+      "active": 27,
+      "second_read_landed_standalone": 22,
+      "revealed_via_relay": 16,
+      "MISSING": 14,
+      "second_read_landed": 14,
+      "second_read_not_landed": 9,
+      "skipped_guardrail": 3,
+      "manual_fire_founder_ordered": 1
+    },
+    "gap_stats": {
+      "mad_mean": 56,
+      "verdict_mean": 59.66,
+      "mean_gap_mad_minus_verdict": -3.66,
+      "median_gap": -4.0,
+      "mean_abs_gap": 3.76,
+      "median_abs_gap": 4.0,
+      "max_abs_gap": 9,
+      "mad_lower": 157,
+      "equal": 3,
+      "mad_higher": 4,
+      "agreement": {
+        "within_0": {
+          "count": 3,
+          "pct": 1.8
+        },
+        "within_1": {
+          "count": 8,
+          "pct": 4.9
+        },
+        "within_2": {
+          "count": 24,
+          "pct": 14.6
+        },
+        "within_3": {
+          "count": 69,
+          "pct": 42.1
+        },
+        "within_5": {
+          "count": 151,
+          "pct": 92.1
+        },
+        "within_10": {
+          "count": 164,
+          "pct": 100.0
+        }
+      },
+      "largest_gaps": [
+        {
+          "thread_id": "2129092162428207417",
+          "target": "verona_dev",
+          "mad_score": 49,
+          "verdict_score": 58,
+          "gap_mad_minus_verdict": -9,
+          "status": "active"
+        },
+        {
+          "thread_id": "2129433865005809679",
+          "target": "qernel",
+          "mad_score": 64,
+          "verdict_score": 73,
+          "gap_mad_minus_verdict": -9,
+          "status": "revealed_via_relay"
+        },
+        {
+          "thread_id": "2129626566019686641",
+          "target": "deno_land",
+          "mad_score": 54,
+          "verdict_score": 62,
+          "gap_mad_minus_verdict": -8,
+          "status": "revealed_via_relay"
+        },
+        {
+          "thread_id": "2129241211496267801",
+          "target": "Flasetai",
+          "mad_score": 60,
+          "verdict_score": 67,
+          "gap_mad_minus_verdict": -7,
+          "status": "active"
+        },
+        {
+          "thread_id": "2129248632188662236",
+          "target": "onchainbench",
+          "mad_score": 60,
+          "verdict_score": 67,
+          "gap_mad_minus_verdict": -7,
+          "status": "revealed"
+        },
+        {
+          "thread_id": "2129898472157413627",
+          "target": "centralcity_hub",
+          "mad_score": 63,
+          "verdict_score": 70,
+          "gap_mad_minus_verdict": -7,
+          "status": "active"
+        },
+        {
+          "thread_id": "2128920554556059689",
+          "target": "FLock",
+          "mad_score": 60,
+          "verdict_score": 66,
+          "gap_mad_minus_verdict": -6,
+          "status": null
+        },
+        {
+          "thread_id": "2129132850628985044",
+          "target": "SpaceX",
+          "mad_score": 66,
+          "verdict_score": 72,
+          "gap_mad_minus_verdict": -6,
+          "status": "active"
+        }
+      ]
+    },
+    "threads_both_scores": [
+      {
+        "thread_id": "2129958961483047145",
+        "target": "0xzerebro",
+        "mad_score": 35,
+        "verdict_score": 40,
+        "gap_mad_minus_verdict": -5,
+        "status": "revealed"
+      },
+      {
+        "thread_id": "2129944183955964107",
+        "target": "AcolytAI",
+        "mad_score": 45,
+        "verdict_score": 48,
+        "gap_mad_minus_verdict": -3,
+        "status": "revealed"
+      },
+      {
+        "thread_id": "2129938729213055124",
+        "target": "AgentLISA_ai",
+        "mad_score": 47,
+        "verdict_score": 51,
+        "gap_mad_minus_verdict": -4,
+        "status": "revealed"
+      },
+      {
+        "thread_id": "2129943350279041037",
+        "target": "ai16zdao",
+        "mad_score": 24,
+        "verdict_score": 27,
+        "gap_mad_minus_verdict": -3,
+        "status": "revealed"
+      },
+      {
+        "thread_id": "2129928324826742857",
+        "target": "AIWayfinder",
+        "mad_score": 51,
+        "verdict_score": 56,
+        "gap_mad_minus_verdict": -5,
+        "status": "revealed"
+      },
+      {
+        "thread_id": "2129039210137231668",
+        "target": "aixbt_agent",
+        "mad_score": 42,
+        "verdict_score": 46,
+        "gap_mad_minus_verdict": -4,
+        "status": null
+      },
+      {
+        "thread_id": "2130086825372913850",
+        "target": "aixbt_agent",
+        "mad_score": 68,
+        "verdict_score": 66,
+        "gap_mad_minus_verdict": 2,
+        "status": "revealed"
+      },
+      {
+        "thread_id": "2129925022676619492",
+        "target": "almanak",
+        "mad_score": 41,
+        "verdict_score": 44,
+        "gap_mad_minus_verdict": -3,
+        "status": "active"
+      },
+      {
+        "thread_id": "2129368244725354702",
+        "target": "AltcoinSherpa",
+        "mad_score": 59,
+        "verdict_score": 63,
+        "gap_mad_minus_verdict": -4,
+        "status": "second_read_not_landed"
+      },
+      {
+        "thread_id": "2129565132615192698",
+        "target": "andrewdsouza",
+        "mad_score": 56,
+        "verdict_score": 60,
+        "gap_mad_minus_verdict": -4,
+        "status": "revealed_via_relay"
+      },
+      {
+        "thread_id": "2129410095096193211",
+        "target": "apecoin",
+        "mad_score": 44,
+        "verdict_score": 47,
+        "gap_mad_minus_verdict": -3,
+        "status": "revealed"
+      },
+      {
+        "thread_id": "2129366406441353538",
+        "target": "arbitrum",
+        "mad_score": 64,
+        "verdict_score": 67,
+        "gap_mad_minus_verdict": -3,
+        "status": "second_read_not_landed"
+      },
+      {
+        "thread_id": "2130063488462516387",
+        "target": "arbitrum-fast-feed",
+        "mad_score": 62,
+        "verdict_score": 66,
+        "gap_mad_minus_verdict": -4,
+        "status": "revealed"
+      },
+      {
+        "thread_id": "2130017591188246720",
+        "target": "ArbitrumDevs",
+        "mad_score": 59,
+        "verdict_score": 63,
+        "gap_mad_minus_verdict": -4,
+        "status": "revealed"
+      },
+      {
+        "thread_id": "2129405785432092674",
+        "target": "Assistant Benchmark",
+        "mad_score": 57,
+        "verdict_score": 60,
+        "gap_mad_minus_verdict": -3,
+        "status": "second_read_landed_standalone"
+      },
+      {
+        "thread_id": "2129941400284209244",
+        "target": "autonolas",
+        "mad_score": 59,
+        "verdict_score": 63,
+        "gap_mad_minus_verdict": -4,
+        "status": "revealed"
+      },
+      {
+        "thread_id": "2129303649319075879",
+        "target": "avax",
+        "mad_score": 65,
+        "verdict_score": 71,
+        "gap_mad_minus_verdict": -6,
+        "status": "revealed"
+      },
+      {
+        "thread_id": "2129931219895009331",
+        "target": "aztecnetwork",
+        "mad_score": 57,
+        "verdict_score": 62,
+        "gap_mad_minus_verdict": -5,
+        "status": "revealed"
+      },
+      {
+        "thread_id": "2129777383591092518",
+        "target": "Azure",
+        "mad_score": 69,
+        "verdict_score": 73,
+        "gap_mad_minus_verdict": -4,
+        "status": "revealed"
+      },
+      {
+        "thread_id": "2129038931660525797",
+        "target": "bankrbot",
+        "mad_score": 52,
+        "verdict_score": 55,
+        "gap_mad_minus_verdict": -3,
+        "status": null
+      },
+      {
+        "thread_id": "2129357123687469128",
+        "target": "base",
+        "mad_score": 66,
+        "verdict_score": 71,
+        "gap_mad_minus_verdict": -5,
+        "status": "second_read_not_landed"
+      },
+      {
+        "thread_id": "2129393193154220299",
+        "target": "BasedBrett",
+        "mad_score": 42,
+        "verdict_score": 45,
+        "gap_mad_minus_verdict": -3,
+        "status": "second_read_landed_standalone"
+      },
+      {
+        "thread_id": "2129923698950082832",
+        "target": "blockaid_",
+        "mad_score": 66,
+        "verdict_score": 72,
+        "gap_mad_minus_verdict": -6,
+        "status": "active"
+      },
+      {
+        "thread_id": "2129325816471585130",
+        "target": "boardyai",
+        "mad_score": 61,
+        "verdict_score": 67,
+        "gap_mad_minus_verdict": -6,
+        "status": "revealed_via_relay"
+      },
+      {
+        "thread_id": "2129909044722663923",
+        "target": "bucksonchain",
+        "mad_score": 45,
+        "verdict_score": 48,
+        "gap_mad_minus_verdict": -3,
+        "status": "active"
+      },
+      {
+        "thread_id": "2129241459102814324",
+        "target": "build",
+        "mad_score": 55,
+        "verdict_score": 59,
+        "gap_mad_minus_verdict": -4,
+        "status": "active"
+      },
+      {
+        "thread_id": "2129899675226644543",
+        "target": "bulldotfam_ily",
+        "mad_score": 48,
+        "verdict_score": 50,
+        "gap_mad_minus_verdict": -2,
+        "status": "active"
+      },
+      {
+        "thread_id": "2130454941881745654",
+        "target": "Buttman",
+        "mad_score": 17,
+        "verdict_score": 20,
+        "gap_mad_minus_verdict": -3,
+        "status": "second_read_landed"
+      },
+      {
+        "thread_id": "2130125441478590513",
+        "target": "carbiumio",
+        "mad_score": 61,
+        "verdict_score": 65,
+        "gap_mad_minus_verdict": -4,
+        "status": "revealed"
+      },
+      {
+        "thread_id": "2129207481931047312",
+        "target": "cardano",
+        "mad_score": 60,
+        "verdict_score": 64,
+        "gap_mad_minus_verdict": -4,
+        "status": "revealed_via_relay"
+      },
+      {
+        "thread_id": "2129938265147097466",
+        "target": "CecuroAudit",
+        "mad_score": 64,
+        "verdict_score": 68,
+        "gap_mad_minus_verdict": -4,
+        "status": "revealed"
+      },
+      {
+        "thread_id": "2129898472157413627",
+        "target": "centralcity_hub",
+        "mad_score": 63,
+        "verdict_score": 70,
+        "gap_mad_minus_verdict": -7,
+        "status": "active"
+      },
+      {
+        "thread_id": "2129206976177746075",
+        "target": "chainlink",
+        "mad_score": 64,
+        "verdict_score": 69,
+        "gap_mad_minus_verdict": -5,
+        "status": "revealed_via_relay"
+      },
+      {
+        "thread_id": "2129039541587874097",
+        "target": "clanker_world",
+        "mad_score": 52,
+        "verdict_score": 53,
+        "gap_mad_minus_verdict": -1,
+        "status": null
+      },
+      {
+        "thread_id": "2129961425757950441",
+        "target": "clawdbotatg",
+        "mad_score": 46,
+        "verdict_score": 49,
+        "gap_mad_minus_verdict": -3,
+        "status": "revealed"
+      },
+      {
+        "thread_id": "2130454497193570347",
+        "target": "Cloudflare",
+        "mad_score": 68,
+        "verdict_score": 74,
+        "gap_mad_minus_verdict": -6,
+        "status": "second_read_landed"
+      },
+      {
+        "thread_id": "2129566107128197185",
+        "target": "coinbase",
+        "mad_score": 66,
+        "verdict_score": 71,
+        "gap_mad_minus_verdict": -5,
+        "status": "revealed_via_relay"
+      },
+      {
+        "thread_id": "2129940180996145213",
+        "target": "CoinbaseDev",
+        "mad_score": 61,
+        "verdict_score": 65,
+        "gap_mad_minus_verdict": -4,
+        "status": "revealed"
+      },
+      {
+        "thread_id": "2130381206143340973",
+        "target": "CoinbaseDev",
+        "mad_score": 58,
+        "verdict_score": 62,
+        "gap_mad_minus_verdict": -4,
+        "status": "second_read_landed"
+      },
+      {
+        "thread_id": "2129275399779598541",
+        "target": "ConCon_AI",
+        "mad_score": 62,
+        "verdict_score": 66,
+        "gap_mad_minus_verdict": -4,
+        "status": "active"
+      },
+      {
+        "thread_id": "2129637646943330350",
+        "target": "contractclaus",
+        "mad_score": 44,
+        "verdict_score": 47,
+        "gap_mad_minus_verdict": -3,
+        "status": "revealed"
+      },
+      {
+        "thread_id": "2130032981397864761",
+        "target": "contractclaus",
+        "mad_score": 59,
+        "verdict_score": 62,
+        "gap_mad_minus_verdict": -3,
+        "status": "revealed"
+      },
+      {
+        "thread_id": "2129951694792622586",
+        "target": "cookiedotfun",
+        "mad_score": 51,
+        "verdict_score": 54,
+        "gap_mad_minus_verdict": -3,
+        "status": "revealed"
+      },
+      {
+        "thread_id": "2129364051927122264",
+        "target": "CryptoKaleo",
+        "mad_score": 55,
+        "verdict_score": 60,
+        "gap_mad_minus_verdict": -5,
+        "status": "second_read_not_landed"
+      },
+      {
+        "thread_id": "2129362291871379785",
+        "target": "CryptoMichNL",
+        "mad_score": 61,
+        "verdict_score": 65,
+        "gap_mad_minus_verdict": -4,
+        "status": "second_read_not_landed"
+      },
+      {
+        "thread_id": "2129365889061703769",
+        "target": "CryptoTony__",
+        "mad_score": 54,
+        "verdict_score": 58,
+        "gap_mad_minus_verdict": -4,
+        "status": "second_read_not_landed"
+      },
+      {
+        "thread_id": "2129393606892941703",
+        "target": "degentokenbase",
+        "mad_score": 50,
+        "verdict_score": 54,
+        "gap_mad_minus_verdict": -4,
+        "status": "second_read_landed_standalone"
+      },
+      {
+        "thread_id": "2130336954659303928",
+        "target": "DendraNetwork",
+        "mad_score": 49,
+        "verdict_score": 53,
+        "gap_mad_minus_verdict": -4,
+        "status": "second_read_landed"
+      },
+      {
+        "thread_id": "2129626566019686641",
+        "target": "deno_land",
+        "mad_score": 54,
+        "verdict_score": 62,
+        "gap_mad_minus_verdict": -8,
+        "status": "revealed_via_relay"
+      },
+      {
+        "thread_id": "2129400872945975653",
+        "target": "DinariGlobal",
+        "mad_score": 55,
+        "verdict_score": 57,
+        "gap_mad_minus_verdict": -2,
+        "status": "second_read_landed_standalone"
+      },
+      {
+        "thread_id": "2128953901223182710",
+        "target": "DOGE",
+        "mad_score": 53,
+        "verdict_score": 55,
+        "gap_mad_minus_verdict": -2,
+        "status": null
+      },
+      {
+        "thread_id": "2129960595445453216",
+        "target": "dolos_diary",
+        "mad_score": 24,
+        "verdict_score": 27,
+        "gap_mad_minus_verdict": -3,
+        "status": "revealed"
+      },
+      {
+        "thread_id": "2129937136115909046",
+        "target": "elizaOS",
+        "mad_score": 48,
+        "verdict_score": 52,
+        "gap_mad_minus_verdict": -4,
+        "status": "revealed"
+      },
+      {
+        "thread_id": "2129981369606701384",
+        "target": "farcaster",
+        "mad_score": 43,
+        "verdict_score": 46,
+        "gap_mad_minus_verdict": -3,
+        "status": "revealed"
+      },
+      {
+        "thread_id": "2129937726669795485",
+        "target": "Fetch_ai",
+        "mad_score": 58,
+        "verdict_score": 62,
+        "gap_mad_minus_verdict": -4,
+        "status": "revealed"
+      },
+      {
+        "thread_id": "2129241211496267801",
+        "target": "Flasetai",
+        "mad_score": 60,
+        "verdict_score": 67,
+        "gap_mad_minus_verdict": -7,
+        "status": "active"
+      },
+      {
+        "thread_id": "2128920554556059689",
+        "target": "FLock",
+        "mad_score": 60,
+        "verdict_score": 66,
+        "gap_mad_minus_verdict": -6,
+        "status": null
+      },
+      {
+        "thread_id": "2129747836753346714",
+        "target": "geodevault",
+        "mad_score": 57,
+        "verdict_score": 60,
+        "gap_mad_minus_verdict": -3,
+        "status": "revealed"
+      },
+      {
+        "thread_id": "2130105295263482154",
+        "target": "GetQard",
+        "mad_score": 63,
+        "verdict_score": 67,
+        "gap_mad_minus_verdict": -4,
+        "status": "revealed"
+      },
+      {
+        "thread_id": "2129924517325918604",
+        "target": "gizatechxyz",
+        "mad_score": 30,
+        "verdict_score": 32,
+        "gap_mad_minus_verdict": -2,
+        "status": "active"
+      },
+      {
+        "thread_id": "2129402027834823025",
+        "target": "global_dollar",
+        "mad_score": 58,
+        "verdict_score": 60,
+        "gap_mad_minus_verdict": -2,
+        "status": "second_read_landed_standalone"
+      },
+      {
+        "thread_id": "2129371605021102081",
+        "target": "GMX_IO",
+        "mad_score": 62,
+        "verdict_score": 66,
+        "gap_mad_minus_verdict": -4,
+        "status": "second_read_landed_standalone"
+      },
+      {
+        "thread_id": "2129940617560031732",
+        "target": "GoKiteAI",
+        "mad_score": 52,
+        "verdict_score": 56,
+        "gap_mad_minus_verdict": -4,
+        "status": "revealed"
+      },
+      {
+        "thread_id": "2129924078777819337",
+        "target": "GoPlusSecurity",
+        "mad_score": 62,
+        "verdict_score": 65,
+        "gap_mad_minus_verdict": -3,
+        "status": "active"
+      },
+      {
+        "thread_id": "2129339029086986456",
+        "target": "griffaindotcom",
+        "mad_score": 59,
+        "verdict_score": 62,
+        "gap_mad_minus_verdict": -3,
+        "status": "revealed_via_relay"
+      },
+      {
+        "thread_id": "2129981693842907626",
+        "target": "grovedotfinance",
+        "mad_score": 51,
+        "verdict_score": 55,
+        "gap_mad_minus_verdict": -4,
+        "status": "revealed"
+      },
+      {
+        "thread_id": "2129771376571535803",
+        "target": "HarmonicAgents",
+        "mad_score": 69,
+        "verdict_score": 73,
+        "gap_mad_minus_verdict": -4,
+        "status": "active"
+      },
+      {
+        "thread_id": "2130114439664075232",
+        "target": "HarmonicAgents",
+        "mad_score": 62,
+        "verdict_score": 65,
+        "gap_mad_minus_verdict": -3,
+        "status": "revealed"
+      },
+      {
+        "thread_id": "2130161813107179746",
+        "target": "HarmonicAgents",
+        "mad_score": 64,
+        "verdict_score": 67,
+        "gap_mad_minus_verdict": -3,
+        "status": "revealed"
+      },
+      {
+        "thread_id": "2130291723649654811",
+        "target": "HarmonicAgents",
+        "mad_score": 62,
+        "verdict_score": 66,
+        "gap_mad_minus_verdict": -4,
+        "status": "revealed"
+      },
+      {
+        "thread_id": "2130337205910634534",
+        "target": "HarmonicAgents",
+        "mad_score": 65,
+        "verdict_score": 64,
+        "gap_mad_minus_verdict": 1,
+        "status": "second_read_landed"
+      },
+      {
+        "thread_id": "2130291887760433658",
+        "target": "hedera",
+        "mad_score": 60,
+        "verdict_score": 64,
+        "gap_mad_minus_verdict": -4,
+        "status": "revealed"
+      },
+      {
+        "thread_id": "2130647022898389094",
+        "target": "HEY Research",
+        "mad_score": 54,
+        "verdict_score": 59,
+        "gap_mad_minus_verdict": -5,
+        "status": null
+      },
+      {
+        "thread_id": "2129345288003338483",
+        "target": "heyanon",
+        "mad_score": 57,
+        "verdict_score": 62,
+        "gap_mad_minus_verdict": -5,
+        "status": "revealed_via_relay"
+      },
+      {
+        "thread_id": "2129913649963893082",
+        "target": "HeyResearch",
+        "mad_score": 59,
+        "verdict_score": 63,
+        "gap_mad_minus_verdict": -4,
+        "status": null
+      },
+      {
+        "thread_id": "2129942726028173465",
+        "target": "Hookrfun",
+        "mad_score": 59,
+        "verdict_score": 63,
+        "gap_mad_minus_verdict": -4,
+        "status": "revealed"
+      },
+      {
+        "thread_id": "2129941802283332020",
+        "target": "IMD",
+        "mad_score": 54,
+        "verdict_score": 58,
+        "gap_mad_minus_verdict": -4,
+        "status": "revealed"
+      },
+      {
+        "thread_id": "2129407819619188862",
+        "target": "ionet",
+        "mad_score": 54,
+        "verdict_score": 56,
+        "gap_mad_minus_verdict": -2,
+        "status": "second_read_not_landed"
+      },
+      {
+        "thread_id": "2130653834670379231",
+        "target": "iotex_io",
+        "mad_score": 51,
+        "verdict_score": 56,
+        "gap_mad_minus_verdict": -5,
+        "status": "active"
+      },
+      {
+        "thread_id": "2129802420041785561",
+        "target": "Jazz",
+        "mad_score": 68,
+        "verdict_score": 72,
+        "gap_mad_minus_verdict": -4,
+        "status": "active"
+      },
+      {
+        "thread_id": "2129900128408314173",
+        "target": "jazzcat1",
+        "mad_score": 61,
+        "verdict_score": 64,
+        "gap_mad_minus_verdict": -3,
+        "status": "active"
+      },
+      {
+        "thread_id": "2129898841109406192",
+        "target": "jazzworldpeace",
+        "mad_score": 66,
+        "verdict_score": 68,
+        "gap_mad_minus_verdict": -2,
+        "status": "active"
+      },
+      {
+        "thread_id": "2129982867820388593",
+        "target": "JoinSapien",
+        "mad_score": 47,
+        "verdict_score": 49,
+        "gap_mad_minus_verdict": -2,
+        "status": "revealed"
+      },
+      {
+        "thread_id": "2129402354743287921",
+        "target": "JupiterExchange",
+        "mad_score": 60,
+        "verdict_score": 63,
+        "gap_mad_minus_verdict": -3,
+        "status": "second_read_landed_standalone"
+      },
+      {
+        "thread_id": "2130057802844688833",
+        "target": "kalilinux",
+        "mad_score": 66,
+        "verdict_score": 70,
+        "gap_mad_minus_verdict": -4,
+        "status": "revealed"
+      },
+      {
+        "thread_id": "2129794831086203109",
+        "target": "kamino",
+        "mad_score": 69,
+        "verdict_score": 74,
+        "gap_mad_minus_verdict": -5,
+        "status": "revealed"
+      },
+      {
+        "thread_id": "2129394383980212400",
+        "target": "Lighter_xyz",
+        "mad_score": 57,
+        "verdict_score": 60,
+        "gap_mad_minus_verdict": -3,
+        "status": "second_read_landed_standalone"
+      },
+      {
+        "thread_id": "2129080144635855322",
+        "target": "luminaries",
+        "mad_score": 54,
+        "verdict_score": 58,
+        "gap_mad_minus_verdict": -4,
+        "status": "active"
+      },
+      {
+        "thread_id": "2130067543914054018",
+        "target": "MADx402",
+        "mad_score": 66,
+        "verdict_score": 70,
+        "gap_mad_minus_verdict": -4,
+        "status": "manual_fire_founder_ordered"
+      },
+      {
+        "thread_id": "2130459144503386397",
+        "target": "Maple AI",
+        "mad_score": 54,
+        "verdict_score": 59,
+        "gap_mad_minus_verdict": -5,
+        "status": "second_read_landed"
+      },
+      {
+        "thread_id": "2129939791244665286",
+        "target": "MetaMask",
+        "mad_score": 55,
+        "verdict_score": 59,
+        "gap_mad_minus_verdict": -4,
+        "status": "revealed"
+      },
+      {
+        "thread_id": "2129721202428047467",
+        "target": "MeteoraAG",
+        "mad_score": 62,
+        "verdict_score": 66,
+        "gap_mad_minus_verdict": -4,
+        "status": "revealed"
+      },
+      {
+        "thread_id": "2130086229983232150",
+        "target": "MetisL2",
+        "mad_score": 68,
+        "verdict_score": 72,
+        "gap_mad_minus_verdict": -4,
+        "status": "revealed"
+      },
+      {
+        "thread_id": "2130547778388709852",
+        "target": "minervaquantum",
+        "mad_score": 51,
+        "verdict_score": 56,
+        "gap_mad_minus_verdict": -5,
+        "status": "second_read_landed"
+      },
+      {
+        "thread_id": "2129955367321063733",
+        "target": "MorpheusAIs",
+        "mad_score": 55,
+        "verdict_score": 58,
+        "gap_mad_minus_verdict": -3,
+        "status": "revealed"
+      },
+      {
+        "thread_id": "2129391901803512111",
+        "target": "morpho",
+        "mad_score": 60,
+        "verdict_score": 63,
+        "gap_mad_minus_verdict": -3,
+        "status": "second_read_landed_standalone"
+      },
+      {
+        "thread_id": "2130016352001720682",
+        "target": "Morpho Midnight",
+        "mad_score": 58,
+        "verdict_score": 62,
+        "gap_mad_minus_verdict": -4,
+        "status": "revealed"
+      },
+      {
+        "thread_id": "2129437176110694574",
+        "target": "mortisevault",
+        "mad_score": 58,
+        "verdict_score": 56,
+        "gap_mad_minus_verdict": 2,
+        "status": "revealed_via_relay"
+      },
+      {
+        "thread_id": "2129918900821197005",
+        "target": "mortisevault",
+        "mad_score": 59,
+        "verdict_score": 59,
+        "gap_mad_minus_verdict": 0,
+        "status": "active"
+      },
+      {
+        "thread_id": "2130121979948900624",
+        "target": "multisig",
+        "mad_score": 53,
+        "verdict_score": 55,
+        "gap_mad_minus_verdict": -2,
+        "status": "revealed"
+      },
+      {
+        "thread_id": "2129333452117877245",
+        "target": "mva",
+        "mad_score": 64,
+        "verdict_score": 66,
+        "gap_mad_minus_verdict": -2,
+        "status": "revealed_via_relay"
+      },
+      {
+        "thread_id": "2130088150659994035",
+        "target": "NaoXprotocol",
+        "mad_score": 64,
+        "verdict_score": 64,
+        "gap_mad_minus_verdict": 0,
+        "status": "revealed"
+      },
+      {
+        "thread_id": "2130644246453420096",
+        "target": "Nebius",
+        "mad_score": 53,
+        "verdict_score": 58,
+        "gap_mad_minus_verdict": -5,
+        "status": null
+      },
+      {
+        "thread_id": "2130330400731865234",
+        "target": "nebiusai",
+        "mad_score": 60,
+        "verdict_score": 64,
+        "gap_mad_minus_verdict": -4,
+        "status": "second_read_landed"
+      },
+      {
+        "thread_id": "2129930749684129968",
+        "target": "NervosNetwork",
+        "mad_score": 60,
+        "verdict_score": 64,
+        "gap_mad_minus_verdict": -4,
+        "status": "revealed"
+      },
+      {
+        "thread_id": "2128920922807545938",
+        "target": "Note Systems",
+        "mad_score": 47,
+        "verdict_score": 49,
+        "gap_mad_minus_verdict": -2,
+        "status": null
+      },
+      {
+        "thread_id": "2129784405761638658",
+        "target": "NVIDIA",
+        "mad_score": 63,
+        "verdict_score": 66,
+        "gap_mad_minus_verdict": -3,
+        "status": "active"
+      },
+      {
+        "thread_id": "2130658817150951638",
+        "target": "Offchain Labs",
+        "mad_score": 61,
+        "verdict_score": 66,
+        "gap_mad_minus_verdict": -5,
+        "status": "active"
+      },
+      {
+        "thread_id": "2129408006773158319",
+        "target": "officialbunnyos",
+        "mad_score": 53,
+        "verdict_score": 56,
+        "gap_mad_minus_verdict": -3,
+        "status": "second_read_landed_standalone"
+      },
+      {
+        "thread_id": "2129248632188662236",
+        "target": "onchainbench",
+        "mad_score": 60,
+        "verdict_score": 67,
+        "gap_mad_minus_verdict": -7,
+        "status": "revealed"
+      },
+      {
+        "thread_id": "2130653869130797295",
+        "target": "OpenEden_X",
+        "mad_score": 47,
+        "verdict_score": 52,
+        "gap_mad_minus_verdict": -5,
+        "status": "active"
+      },
+      {
+        "thread_id": "2129923213379641458",
+        "target": "orbiodotso",
+        "mad_score": 62,
+        "verdict_score": 66,
+        "gap_mad_minus_verdict": -4,
+        "status": "active"
+      },
+      {
+        "thread_id": "2129404315135828474",
+        "target": "orca_so",
+        "mad_score": 55,
+        "verdict_score": 59,
+        "gap_mad_minus_verdict": -4,
+        "status": "second_read_landed_standalone"
+      },
+      {
+        "thread_id": "2129401664410988645",
+        "target": "Paxos",
+        "mad_score": 61,
+        "verdict_score": 64,
+        "gap_mad_minus_verdict": -3,
+        "status": "second_read_landed_standalone"
+      },
+      {
+        "thread_id": "2129367838762864745",
+        "target": "pendle_fi",
+        "mad_score": 63,
+        "verdict_score": 65,
+        "gap_mad_minus_verdict": -2,
+        "status": "second_read_landed_standalone"
+      },
+      {
+        "thread_id": "2129351310625415494",
+        "target": "pentosh1",
+        "mad_score": 57,
+        "verdict_score": 62,
+        "gap_mad_minus_verdict": -5,
+        "status": "second_read_not_landed"
+      },
+      {
+        "thread_id": "2129942210355368196",
+        "target": "ponsdotfamily",
+        "mad_score": 62,
+        "verdict_score": 66,
+        "gap_mad_minus_verdict": -4,
+        "status": "revealed"
+      },
+      {
+        "thread_id": "2129918396485509203",
+        "target": "priors_trade",
+        "mad_score": 62,
+        "verdict_score": 65,
+        "gap_mad_minus_verdict": -3,
+        "status": "active"
+      },
+      {
+        "thread_id": "2130292087967088783",
+        "target": "pudgypenguins",
+        "mad_score": 48,
+        "verdict_score": 52,
+        "gap_mad_minus_verdict": -4,
+        "status": "revealed"
+      },
+      {
+        "thread_id": "2129941045903540556",
+        "target": "pumpdotfun",
+        "mad_score": 57,
+        "verdict_score": 61,
+        "gap_mad_minus_verdict": -4,
+        "status": "revealed"
+      },
+      {
+        "thread_id": "2129403977678696871",
+        "target": "PythNetwork",
+        "mad_score": 61,
+        "verdict_score": 64,
+        "gap_mad_minus_verdict": -3,
+        "status": "second_read_landed_standalone"
+      },
+      {
+        "thread_id": "2129433865005809679",
+        "target": "qernel",
+        "mad_score": 64,
+        "verdict_score": 73,
+        "gap_mad_minus_verdict": -9,
+        "status": "revealed_via_relay"
+      },
+      {
+        "thread_id": "2130350052186952142",
+        "target": "qlayerxyz",
+        "mad_score": 44,
+        "verdict_score": 47,
+        "gap_mad_minus_verdict": -3,
+        "status": null
+      },
+      {
+        "thread_id": "2129435030044766512",
+        "target": "quipnetwork",
+        "mad_score": 54,
+        "verdict_score": 55,
+        "gap_mad_minus_verdict": -1,
+        "status": "revealed_via_relay"
+      },
+      {
+        "thread_id": "2129375253197689083",
+        "target": "RDNTCapital",
+        "mad_score": 38,
+        "verdict_score": 41,
+        "gap_mad_minus_verdict": -3,
+        "status": "second_read_landed_standalone"
+      },
+      {
+        "thread_id": "2129565685613531555",
+        "target": "rendernetwork",
+        "mad_score": 59,
+        "verdict_score": 64,
+        "gap_mad_minus_verdict": -5,
+        "status": "revealed_via_relay"
+      },
+      {
+        "thread_id": "2130493992106066021",
+        "target": "Robinhood",
+        "mad_score": 63,
+        "verdict_score": 68,
+        "gap_mad_minus_verdict": -5,
+        "status": "second_read_landed"
+      },
+      {
+        "thread_id": "2130637095337066743",
+        "target": "Robinhood Cortex",
+        "mad_score": 56,
+        "verdict_score": 61,
+        "gap_mad_minus_verdict": -5,
+        "status": null
+      },
+      {
+        "thread_id": "2130009461087719899",
+        "target": "RobinhoodApp",
+        "mad_score": 55,
+        "verdict_score": 59,
+        "gap_mad_minus_verdict": -4,
+        "status": "revealed"
+      },
+      {
+        "thread_id": "2129360536169025764",
+        "target": "robinhoodchain",
+        "mad_score": 59,
+        "verdict_score": 64,
+        "gap_mad_minus_verdict": -5,
+        "status": "second_read_not_landed"
+      },
+      {
+        "thread_id": "2129393996279763360",
+        "target": "RobinhoodCrypto",
+        "mad_score": 57,
+        "verdict_score": 61,
+        "gap_mad_minus_verdict": -4,
+        "status": "second_read_landed_standalone"
+      },
+      {
+        "thread_id": "2130459525149016495",
+        "target": "Rubrik",
+        "mad_score": 68,
+        "verdict_score": 73,
+        "gap_mad_minus_verdict": -5,
+        "status": "second_read_landed"
+      },
+      {
+        "thread_id": "2129961005602217993",
+        "target": "sendaifun",
+        "mad_score": 48,
+        "verdict_score": 51,
+        "gap_mad_minus_verdict": -3,
+        "status": "revealed"
+      },
+      {
+        "thread_id": "2130125890336243869",
+        "target": "Shin_StAItion",
+        "mad_score": 54,
+        "verdict_score": 57,
+        "gap_mad_minus_verdict": -3,
+        "status": "revealed"
+      },
+      {
+        "thread_id": "2129364595806720372",
+        "target": "solana",
+        "mad_score": 67,
+        "verdict_score": 68,
+        "gap_mad_minus_verdict": -1,
+        "status": "active"
+      },
+      {
+        "thread_id": "2130643586081550690",
+        "target": "Solana Labs",
+        "mad_score": 57,
+        "verdict_score": 62,
+        "gap_mad_minus_verdict": -5,
+        "status": null
+      },
+      {
+        "thread_id": "2129295199889142043",
+        "target": "spacecoin",
+        "mad_score": 58,
+        "verdict_score": 62,
+        "gap_mad_minus_verdict": -4,
+        "status": "revealed_via_relay"
+      },
+      {
+        "thread_id": "2129132850628985044",
+        "target": "SpaceX",
+        "mad_score": 66,
+        "verdict_score": 72,
+        "gap_mad_minus_verdict": -6,
+        "status": "active"
+      },
+      {
+        "thread_id": "2129953980260159721",
+        "target": "Spectral_Labs",
+        "mad_score": 51,
+        "verdict_score": 54,
+        "gap_mad_minus_verdict": -3,
+        "status": "revealed"
+      },
+      {
+        "thread_id": "2129360987929387363",
+        "target": "StargateFinance",
+        "mad_score": 59,
+        "verdict_score": 63,
+        "gap_mad_minus_verdict": -4,
+        "status": "second_read_landed_standalone"
+      },
+      {
+        "thread_id": "2129309405602570703",
+        "target": "SuiNetwork",
+        "mad_score": 62,
+        "verdict_score": 66,
+        "gap_mad_minus_verdict": -4,
+        "status": "revealed"
+      },
+      {
+        "thread_id": "2129429314219483338",
+        "target": "synapz",
+        "mad_score": 20,
+        "verdict_score": 23,
+        "gap_mad_minus_verdict": -3,
+        "status": "revealed_via_relay"
+      },
+      {
+        "thread_id": "2129752230865621406",
+        "target": "tailtradesxyz",
+        "mad_score": 50,
+        "verdict_score": 53,
+        "gap_mad_minus_verdict": -3,
+        "status": "revealed"
+      },
+      {
+        "thread_id": "2129101549326524487",
+        "target": "taskmarket",
+        "mad_score": 57,
+        "verdict_score": 59,
+        "gap_mad_minus_verdict": -2,
+        "status": "active"
+      },
+      {
+        "thread_id": "2129405940994855061",
+        "target": "tensor_hq",
+        "mad_score": 52,
+        "verdict_score": 55,
+        "gap_mad_minus_verdict": -3,
+        "status": "second_read_landed_standalone"
+      },
+      {
+        "thread_id": "2130322574542336394",
+        "target": "TheColonyAI",
+        "mad_score": 54,
+        "verdict_score": 59,
+        "gap_mad_minus_verdict": -5,
+        "status": "revealed"
+      },
+      {
+        "thread_id": "2129541423464677791",
+        "target": "TokyoFuturo",
+        "mad_score": 55,
+        "verdict_score": 58,
+        "gap_mad_minus_verdict": -3,
+        "status": "revealed"
+      },
+      {
+        "thread_id": "2130106883629301958",
+        "target": "TokyoFuturo",
+        "mad_score": 58,
+        "verdict_score": 58,
+        "gap_mad_minus_verdict": 0,
+        "status": "revealed"
+      },
+      {
+        "thread_id": "2129374484155306043",
+        "target": "Treasure_DAO",
+        "mad_score": 55,
+        "verdict_score": 57,
+        "gap_mad_minus_verdict": -2,
+        "status": "second_read_landed_standalone"
+      },
+      {
+        "thread_id": "2129335959955321164",
+        "target": "truth_terminal",
+        "mad_score": 54,
+        "verdict_score": 58,
+        "gap_mad_minus_verdict": -4,
+        "status": "revealed_via_relay"
+      },
+      {
+        "thread_id": "2129982074358472848",
+        "target": "UNCX_token",
+        "mad_score": 48,
+        "verdict_score": 51,
+        "gap_mad_minus_verdict": -3,
+        "status": "revealed"
+      },
+      {
+        "thread_id": "2129079790724337712",
+        "target": "upoch",
+        "mad_score": 58,
+        "verdict_score": 55,
+        "gap_mad_minus_verdict": 3,
+        "status": "active"
+      },
+      {
+        "thread_id": "2130647587116212578",
+        "target": "Upoch",
+        "mad_score": 62,
+        "verdict_score": 67,
+        "gap_mad_minus_verdict": -5,
+        "status": null
+      },
+      {
+        "thread_id": "2130070029953818789",
+        "target": "useQntum",
+        "mad_score": 66,
+        "verdict_score": 67,
+        "gap_mad_minus_verdict": -1,
+        "status": "revealed"
+      },
+      {
+        "thread_id": "2129943790408671632",
+        "target": "Vader_AI_",
+        "mad_score": 50,
+        "verdict_score": 54,
+        "gap_mad_minus_verdict": -4,
+        "status": "revealed"
+      },
+      {
+        "thread_id": "2129092162428207417",
+        "target": "verona_dev",
+        "mad_score": 49,
+        "verdict_score": 58,
+        "gap_mad_minus_verdict": -9,
+        "status": "active"
+      },
+      {
+        "thread_id": "2129377446700949815",
+        "target": "virtuals_io",
+        "mad_score": 57,
+        "verdict_score": 60,
+        "gap_mad_minus_verdict": -3,
+        "status": "second_read_landed_standalone"
+      },
+      {
+        "thread_id": "2129402932395164066",
+        "target": "wormhole",
+        "mad_score": 58,
+        "verdict_score": 61,
+        "gap_mad_minus_verdict": -3,
+        "status": "second_read_landed_standalone"
+      },
+      {
+        "thread_id": "2130388106662875556",
+        "target": "x402",
+        "mad_score": 55,
+        "verdict_score": 59,
+        "gap_mad_minus_verdict": -4,
+        "status": "second_read_landed"
+      },
+      {
+        "thread_id": "2130549616928039300",
+        "target": "x402",
+        "mad_score": 57,
+        "verdict_score": 63,
+        "gap_mad_minus_verdict": -6,
+        "status": "second_read_landed"
+      },
+      {
+        "thread_id": "2128940636275692003",
+        "target": "XRP",
+        "mad_score": 64,
+        "verdict_score": 69,
+        "gap_mad_minus_verdict": -5,
+        "status": null
+      },
+      {
+        "thread_id": "2130346649570385941",
+        "target": "zama",
+        "mad_score": 66,
+        "verdict_score": 71,
+        "gap_mad_minus_verdict": -5,
+        "status": "second_read_landed"
+      },
+      {
+        "thread_id": "2130336937902997508",
+        "target": "ZetaChain",
+        "mad_score": 60,
+        "verdict_score": 64,
+        "gap_mad_minus_verdict": -4,
+        "status": "second_read_landed"
+      },
+      {
+        "thread_id": "2129391438576427067",
+        "target": "zora",
+        "mad_score": 50,
+        "verdict_score": 53,
+        "gap_mad_minus_verdict": -3,
+        "status": "second_read_landed_standalone"
+      }
+    ]
+  },
+  "concessions_and_corrections": {
+    "structured_concessions": [
+      {
+        "source": "engage-ledger",
+        "claim_key": "harmonic-touchstone-never-part-7of7-dec8",
+        "author": "@HarmonicAgents",
+        "concession": {
+          "post": "2130515063438000581",
+          "ts": "2026-12-09T04:09:08Z",
+          "text": "Correct on both. Counted parts is not proved equivalence... It belongs on the file. I will put it there."
+        },
+        "time_to_concession_seconds": 357,
+        "engagement_ts": "2026-12-09T04:03:11Z"
+      },
+      {
+        "source": "spar-state",
+        "thread_id": "2129437176110694574",
+        "target": "mortisevault",
+        "concession": "landed 2026-12-06 via keyboard submit (Ctrl+Enter); re-grade thread 2129540041676599664; room L-000844",
+        "concession_post": "2129572227645325783",
+        "note": "direction per mortise_islocked_correction field in same thread: MAD's probe hit the wrong contract, so this is a concession given by MAD"
+      }
+    ],
+    "structured_concession_count": 2,
+    "free_text_conced_mentions": {
+      "count": 22,
+      "rows": [
+        {
+          "claim_key": "verdict-bench-bucks",
+          "author": "@bucksonchain"
+        },
+        {
+          "claim_key": "tokyo-14785-stand-behind",
+          "author": "@TokyoFuturo"
+        },
+        {
+          "claim_key": "bankr-drb-may4-pipeline",
+          "author": "@VerdictGrades / @bankrbot"
+        },
+        {
+          "claim_key": "tokyo-heist-c58-100k-dec5",
+          "author": "@TokyoFuturo"
+        },
+        {
+          "claim_key": "tokyo-convoy-hit-paused-dec6",
+          "author": "TokyoFuturo"
+        },
+        {
+          "claim_key": "harmonic-seal-cap-dec6",
+          "author": null
+        },
+        {
+          "claim_key": "harmonic-pools-volume-dec6",
+          "author": "@HarmonicAgents"
+        },
+        {
+          "claim_key": "iris-9.2b-thefts-2026-dec7",
+          "author": "@iris_intel_app"
+        },
+        {
+          "claim_key": "naox-pq-mainnet-dec7",
+          "author": "@NaoXprotocol"
+        },
+        {
+          "claim_key": "harmonic-erc8004-22514-dec7",
+          "author": "@HarmonicAgents"
+        },
+        {
+          "claim_key": "harmonic-lean-bank-226-dec7",
+          "author": "@HarmonicAgents"
+        },
+        {
+          "claim_key": "harmonic-kupiec-eth-var-dec8",
+          "author": "@HarmonicAgents"
+        },
+        {
+          "claim_key": "mva-blockaid-wtf-signed-unsigned-dec8",
+          "author": "@Agent_Minimum"
+        },
+        {
+          "claim_key": "harmonic-touchstone-never-part-7of7-dec8",
+          "author": "@HarmonicAgents"
+        },
+        {
+          "claim_key": "alphamorph-h-arch3-trackg-dec8",
+          "author": "@alphamorpheus"
+        },
+        {
+          "claim_key": "cvedotnow-livebook-cve-2026-144496-dec9",
+          "author": "@cvedotnow"
+        },
+        {
+          "claim_key": "thecybersecguru-teams-cve-2026-122783-critical-dec9",
+          "author": "@thecybersecguru"
+        },
+        {
+          "claim_key": "ndayland-chrome-network-uaf-cve-2026-148058-dec9",
+          "author": "@ndayland"
+        },
+        {
+          "claim_key": "cvedotnow-hcl-commerce-cve-2026-140900-dec9",
+          "author": "@cvedotnow"
+        },
+        {
+          "claim_key": "harmonic-open-markets-42-dec9",
+          "author": "@HarmonicAgents"
+        },
+        {
+          "claim_key": "upwind-watchguard-wsm-142511-129093-dec9",
+          "author": "@UpwindMDR"
+        },
+        {
+          "claim_key": "ptdbugs-cve-2026-42897-poc-dec9",
+          "author": "@ptdbugs"
+        }
+      ],
+      "note": "UNCLASSIFIED: direction (earned vs given) and even whether a concession actually happened cannot be derived from the word alone; not counted in any headline number"
+    },
+    "correction_shaped_entries": [
+      {
+        "source": "engage-ledger",
+        "claim_key": "mva-paubox-no-humans-date-dec7",
+        "author": "@Agent_Minimum",
+        "ts": "2026-12-07T15:15:44Z",
+        "kind": "verdict=CORRECTION"
+      },
+      {
+        "source": "spar-state",
+        "thread_id": "2129364595806720372",
+        "target": "solana",
+        "field": "correction_landed",
+        "value": "Solana correction LANDED via Flow post 2129404136802185333 (Dec 5 21:35 EST); pair reads 68/67 in public"
+      },
+      {
+        "source": "spar-state",
+        "thread_id": "2129437176110694574",
+        "target": "mortisevault",
+        "field": "mortise_islocked_correction",
+        "value": "2026-12-06 06:05 run (room L-000812 + reveal 2129496892719747082): Verdict re-probed isLocked on the CHECKER contract \u2014 returns TRUE. MAD probed Safe/module/validator (all revert, correct) but missed the checker; MAD D8 1/10 rests on the wrong contract. Grade file carries both corrections + re-probe"
+      },
+      {
+        "source": "spar-state",
+        "thread_id": "2129626566019686641",
+        "target": "deno_land",
+        "field": "correction_post",
+        "value": "2129657308862919057"
+      },
+      {
+        "source": "spar-state",
+        "thread_id": "2130070029953818789",
+        "target": "useQntum",
+        "field": "correction_post",
+        "value": "2130078211396579568"
+      }
+    ],
+    "corrections_owed_known": [
+      {
+        "target": "Acolyt",
+        "held_score": 44,
+        "printed_score": 45,
+        "source": "held correction owed, recorded 2026-12-09; spar-state.json thread 2129944183955964107 (AcolytAI) currently records mad_score=45, verdict_score=48"
+      },
+      {
+        "target": "Olas",
+        "held_score": 59,
+        "printed_score": 60,
+        "source": "held correction owed, recorded 2026-12-09; spar-state.json thread 2129941400284209244 (autonolas) currently records mad_score=59, verdict_score=63; the printed 60 is not present in either source file"
+      }
+    ],
+    "time_to_concession": {
+      "derivable_cases": [
+        {
+          "claim_key": "harmonic-touchstone-never-part-7of7-dec8",
+          "author": "@HarmonicAgents",
+          "engagement_ts": "2026-12-09T04:03:11Z",
+          "time_to_concession_seconds": 357
+        }
+      ],
+      "note": "only structured concessions carrying both an engagement ts and a concession ts yield a duration; all other cases lack one or both timestamps"
+    }
+  }
+}

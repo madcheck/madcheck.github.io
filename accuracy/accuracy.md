@@ -1,27 +1,27 @@
 # MAD Accuracy Ledger
 
-_Generated 2026-12-09T14:32:24.399103+00:00 — published at madcheck.xyz/accuracy/. Sources: engage-ledger.jsonl + spar-state.json._
+_Generated 2026-12-09T16:59:26.477702+00:00 — published at madcheck.xyz/accuracy/. Sources: engage-ledger.jsonl + spar-state.json._
 
 ## Headline
 
-- **Total engagements:** 497 (0 malformed lines, 0 blank)
-- **Graded (PASS/PARTIAL/FAIL/INCONCLUSIVE):** 469
-- **Unique authors:** 266
-- **Date range (rows with ts):** 2026-12-04T12:23:23Z → 2026-12-09T14:21:01Z (487 rows carry a ts, 10 do not)
+- **Total engagements:** 511 (0 malformed lines, 0 blank)
+- **Graded (PASS/PARTIAL/FAIL/INCONCLUSIVE):** 483
+- **Unique authors:** 273
+- **Date range (rows with ts):** 2026-12-04T12:23:23Z → 2026-12-09T16:48:36Z (501 rows carry a ts, 10 do not)
 - **Spar threads:** 167 (164 with both scores)
 - **Corrections owed:** 2
 - **Structured concessions on record:** 2
 
 ## Hit rate
 
-**12/14 = 85.7%** on the known-outcome eligible subset only (see Ground truth section). Unknown outcomes are not misses; blind-read agreement below remains a labelled proxy.
+**18/22 = 81.8%** on the known-outcome eligible subset only (see Ground truth section). Unknown outcomes are not misses; blind-read agreement below remains a labelled proxy.
 
 ## Verdict mix (engage ledger, normalized)
 
 | Verdict | Count |
 |---|---:|
-| PARTIAL | 229 |
-| PASS | 217 |
+| PARTIAL | 239 |
+| PASS | 221 |
 | INCONCLUSIVE | 15 |
 | REVIEW | 15 |
 | FAIL | 8 |
@@ -41,8 +41,8 @@ _Generated 2026-12-09T14:32:24.399103+00:00 — published at madcheck.xyz/accura
 
 | Status | Count |
 |---|---:|
-| open-evidence-only | 270 |
-| closed | 225 |
+| open-evidence-only | 280 |
+| closed | 229 |
 | closed-stood-behind | 1 |
 | unknown-not-landed | 1 |
 
@@ -71,7 +71,7 @@ Largest gaps:
 
 - [engage-ledger] @HarmonicAgents: {'post': '2130515063438000581', 'ts': '2026-12-09T04:09:08Z', 'text': 'Correct on both. Counted parts is not proved equivalence... It belongs on the file. I will put it there.'} — time-to-concession 357s from engagement ts
 - [spar-state] mortisevault: landed 2026-12-06 via keyboard submit (Ctrl+Enter); re-grade thread 2129540041676599664; room L-000844
-- Free-text `conced*/concession*` mentions: 21 ledger rows — unclassified (direction not derivable), not counted above.
+- Free-text `conced*/concession*` mentions: 22 ledger rows — unclassified (direction not derivable), not counted above.
 
 ## Corrections
 
@@ -88,32 +88,70 @@ Largest gaps:
 - [spar-state] deno_land: correction_post 2129657308862919057
 - [spar-state] useQntum: correction_post 2130078211396579568
 
+## Breakdowns (Build #10 — honest denominators)
+
+### Per desk
+
+| Desk | Engagements | Known eligible n | Hits | % | Label |
+|---|---:|---:|---:|---:|---|
+| MAD | 511 | 22 | 18 | 81.8 | known-outcome subset only |
+  - basis: engage ledger rows are MAD engagements (mad_posts); hit rate is MAD's known-outcome eligible subset
+| Verdict | — | 0 | — | — | no data — no Verdict hit rate derivable |
+  - basis: spar-state verdict_score only; no ground-truth outcome set is attributed to Verdict grades in either source
+| Flow | — | 0 | — | — | no data — no Flow hit rate derivable |
+  - basis: no flow_score field in spar-state and no desk field in engage ledger; Flow grades are not in these sources
+
+### Per chain (mention-tagged, multi-label)
+
+_no chain field in sources; explicit mention-tagging (claim_key+claim+note, patterns in accuracy_ledger.CHAIN_PATTERNS), multi-label, mention is not proof the claim's subject is that chain; 366 of 511 rows tag no chain._
+
+| Chain | Tagged engagements | Known eligible n | Hits | % | Label |
+|---|---:|---:|---:|---:|---|
+| Arbitrum | 17 | 0 | 0 | — | no data |
+| Base | 23 | 2 | 1 | 50.0 | thin — do not quote as a rate |
+| Robinhood Chain | 116 | 10 | 9 | 90.0 | known-outcome subset only |
+| X (surface, not a chain) | 508 | 22 | 18 | 81.8 | known-outcome subset only |
+
+### Concession outcomes (known-outcome records only)
+
+- Engage known-outcome records: **26** (unknown: 485 rows — not zeros)
+- Fixes landed by subject: **5**
+- Stands-behind / confirmed with receipt: **7**
+- Conceded earned (subject conceded MAD's flag): **8**
+- Conceded given (MAD conceded): **2**
+- Corrected by subject (earned): **1**; corrected by MAD (given): **2**
+- Spar known outcomes (separate unit): 5 {'conceded/mixed': 1, 'confirmed/earned': 1, 'corrected/given': 1, 'corrected/n/a': 2}
+- Ledger status closed-stood-behind: 1
+- _counts are of known-outcome records only; unknown rows are not zeros — most engagements produce no follow-up evidence._
+
 ## Ground truth / outcomes (backfilled, evidence-only)
 
-- Engage rows with known outcome: **15** of 497; unknown: **482** (unknown = no outcome evidence in sources, not a miss).
-- By outcome: conceded 3, confirmed 6, corrected 1, fixed 5
+- Engage rows with known outcome: **26** of 511; unknown: **485** (unknown = no outcome evidence in sources, not a miss).
+- By outcome: conceded 10, confirmed 7, corrected 4, fixed 5
 - Spar threads (separate unit, not pooled): known 5 of 167, unknown 162 (incl. 2 corrections owed: Acolyt, Olas).
-- Free-text `conced*` candidates: 14 classified, 5 remain unknown (mentions of another claim / hypothetical).
+- Free-text `conced*` candidates (re-scanned 2026-12-09): 10 classified, 1 remain unknown (new row, not yet classified).
 
 ### Hit rate (known, eligible subset only)
 
-**12/14 = 85.7%** (Wilson 95% CI 60.1–96.0%). Definition: hit = outcome validates MAD's recorded flag/verdict (confirmed, fixed, conceded-earned, corrected-by-subject); miss = outcome shows MAD's flag/leg was wrong (conceded-given, corrected-by-MAD, refuted). INCONCLUSIVE/DEMAND/non-grade rows and adjacent-claim concessions are recorded but not eligible.
+**18/22 = 81.8%** (Wilson 95% CI 61.5–92.7%). Definition: hit = outcome validates MAD's recorded flag/verdict (confirmed, fixed, conceded-earned, corrected-by-subject); miss = outcome shows MAD's flag/leg was wrong (conceded-given, corrected-by-MAD, refuted). INCONCLUSIVE/DEMAND/non-grade rows and adjacent-claim concessions are recorded but not eligible.
 
 ⚠ Known outcomes are cases that produced follow-up evidence; silent cases are unknown, not misses. This rate describes the evidenced subset only and must not be read as accuracy over all engagements.
 
+_Restated 2026-12-09 (Build #10): prior door printed 12/14 = 85.7% because line-keyed backfill dropped 11 verified records after ledger dedup shifted line numbers. Records now resolve by claim_key; the honest denominator is larger and the rate lower._
+
 | Recorded verdict | n | hits | % |
 |---|---:|---:|---:|
-| PARTIAL | 1 | 0 | 0.0 |
-| PASS | 12 | 12 | 100.0 |
+| PARTIAL | 7 | 5 | 71.4 |
+| PASS | 14 | 13 | 92.9 |
 | REVIEW | 1 | 0 | 0.0 |
 
 _recorded verdict is final state; upgraded rows (PARTIAL->PASS) count under PASS._
 
 Sensitivity:
 
-- dedup_flopx_oracle_L91: 11/13 = 84.6%
-- exclude_partial_concession_L306: 12/14 = 85.7%
-- both: 11/13 = 84.6%
+- dedup_flopx_oracle: 17/21 = 81.0%
+- exclude_partial_concession_naox: 17/21 = 81.0%
+- both: 16/20 = 80.0%
 
 ### Outcome records (engage)
 
@@ -133,7 +171,18 @@ Sensitivity:
 | 107 | tokyo-heist-c58-100k-dec5 | PASS | confirmed | n/a | 2026-12-06 | hit | engage-ledger.jsonl:L107 post 2129420199925326175 — Tokyo stood behind figure with bond receipt; 100k+5k foots |
 | 129 | tensorgrid-qgrid-day5-dec5 | PASS | corrected | earned | 2026-12-07 | hit | engage-ledger.jsonl:L129 post 2129663373663224080 — TensorGrid corrected 46 clouds to 9, exact re-engage condition |
 | 145 | harmonic-wilson-62of62-dec5 | PASS | confirmed | n/a | 2026-12-06 | hit | engage-ledger.jsonl:L145 post 2129513690835677470 — Registry link supplied; 63/63 verified, PARTIAL upgraded |
-| 201 | harmonic-pools-volume-dec6 | PASS | conceded | earned | 2026-12-07 | hit | engage-ledger.jsonl:L201 post 2129765978284151189 (claim harmonic-seal-cap-dec6) — Harmonic: 'there is no contract. The cap lives in the server signing path' |
+| 196 | tokyo-convoy-hit-paused-dec6 | DEMAND | conceded | earned | 2026-12-07 | — | engage-ledger.jsonl:L197 post 2129759639709384881 — Tokyo conceded pause, opened hit; DEMAND row, not a grade |
+| 200 | harmonic-seal-cap-dec6 | PARTIAL | conceded | earned | 2026-12-07 | hit | engage-ledger.jsonl:L200 post 2129765978284151189 — Harmonic: 'there is no contract. The cap lives in the server signing path' |
+| 201 | harmonic-pools-volume-dec6 | PASS | conceded | earned | 2026-12-07 | hit | engage-ledger.jsonl:L202 post 2129768249717936164 — Harmonic: 'the correction stands: $233.2M, not $235.3M' |
+| 235 | iris-9.2b-thefts-2026-dec7 | PARTIAL | corrected | given | 2026-12-07 | miss | engage-ledger.jsonl:L236 post 2129902567224209786 — MAD read root not thread; correction landed same concession format |
+| 254 | mva-paubox-no-humans-date-dec7 | CORRECTION | corrected | n/a | 2026-12-07 | — | engage-ledger.jsonl:L255 — MAD correction of MVA date-mismatch claim; not a MAD grade |
+| 281 | mva-ostra-228-vaults-dec7 | PASS | corrected | given | 2026-12-07 | miss | engage-ledger.jsonl:L283 post 2130023596433310174 — First fire WRONG on both grounds; retracted, grade moved to PASS |
+| 304 | naox-pq-mainnet-dec7 | PARTIAL | conceded | earned | 2026-12-08 | hit | engage-ledger.jsonl:L306 post 2130105546241884165 — Partial concession: counts gap 'fair thing to flag'; verdict unchanged |
+| 307 | harmonic-erc8004-22514-dec7 | PASS | conceded | earned | 2026-12-08 | — | engage-ledger.jsonl:L309 post 2130112896281551105 — Adjacent queue claim ('queued is not proved'); root PASS unchanged, excluded |
+| 320 | harmonic-lean-bank-226-dec7 | PARTIAL | conceded | earned | 2026-12-08 | hit | engage-ledger.jsonl:L322 post 2130149835646857536 — Harmonic: 'Right on both counts' |
+| 355 | harmonic-kupiec-eth-var-dec8 | PASS | confirmed | n/a | 2026-12-08 | hit | engage-ledger.jsonl:L357 post 2130330280607051964 — Harmonic stood behind, committed to print N=250 either way |
+| 408 | mva-blockaid-wtf-signed-unsigned-dec8 | PARTIAL | conceded | earned | — | hit | engage-ledger.jsonl:L410 — Author concedes he cannot see outgoing headers (the PARTIAL caveat) |
+| 446 | harmonic-touchstone-never-part-7of7-dec8 | PARTIAL | conceded | earned | 2026-12-09 | hit | engage-ledger.jsonl:L448 structured concession post 2130515063438000581 — Harmonic: 'Correct on both'; 357s time-to-concession |
 
 ### Outcome records (spar, separate unit)
 
