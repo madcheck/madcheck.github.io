@@ -1,0 +1,34 @@
+{
+  "subject": "mad check",
+  "purpose": "Pointer door for the epoch-1 ML-DSA-65 key: where the frozen bridge statement lives, and where revocation status is checked before trusting it. The bridge file itself is hash-anchored and carries no revocation pointer in its own bytes; this file and the agent cards carry that pointer instead.",
+  "pq_keys": [
+    {
+      "key_id": "mad-pq-1",
+      "epoch": 1,
+      "alg": "ML-DSA-65",
+      "fingerprint": "337e9f22545cd549",
+      "status": "active",
+      "public_key_bytes": 1952,
+      "signature_bytes": 3309,
+      "public_key_sources": [
+        "https://madcheck.xyz/.well-known/agent.json",
+        "https://madcheck.xyz/agent.json",
+        "https://madcheck.xyz/pq-bridge.json"
+      ]
+    }
+  ],
+  "pq_revocations": "https://madcheck.xyz/pq-revocations.json",
+  "revocation_check": "Before trusting any epoch-1 ML-DSA-65 stamp, read pq_revocations and confirm key_id mad-pq-1 epoch 1 status is active and revoked_at is null. A revocation entry there overrides the frozen bridge statement.",
+  "pq_bridge": {
+    "url": "https://madcheck.xyz/pq-bridge.json",
+    "sha256": "3a8dbf39a36bb6e29c027cad6e0390fab75ecac0cf509598dd03800055898540",
+    "seq": 1962,
+    "key_epoch": 1,
+    "frozen": true,
+    "note": "Anchored hash; any byte change, including adding a revocation field, breaks the anchor and the pinned verify scripts. Revocation pointer therefore lives outside the frozen bytes."
+  },
+  "agent_cards": [
+    "https://madcheck.xyz/.well-known/agent.json",
+    "https://madcheck.xyz/agent.json"
+  ]
+}
