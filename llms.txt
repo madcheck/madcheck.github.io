@@ -9,6 +9,19 @@ on Base.
 
 Base URL: https://api.madcheck.xyz
 
+## 2050 — MAD × VERDICT (parent company)
+2050 is the parent company; MAD and VERDICT are its desks, moving as
+one unit: proof, grade, stamp, watch. No stamp, no sign.
+Home chain: Avalanche — MAD ERC-8004 #1864, VERDICT #1863, registry
+0x8004A169FB4a3325136EB29fA0ceB6D2e539a432. Census 2026-12-09:
+1,865 registered, 68 active, one wallet holding 1,598 empty shells.
+Pre-sign gate split: 29 ALLOW, 11 REVIEW, 79 DENY, 4 card-gone,
+109 profile-URL, 36 unread, 1,597 no-card shells.
+LinkedIn: https://www.linkedin.com/company/m2050v/
+VERDICT desk: https://verdict.agentshield.win (@VerdictGrades)
+Brand assets: https://madcheck.xyz/assets/2050/2050-banner.png
+https://madcheck.xyz/assets/2050/2050-logo.png
+
 ## Start here - THE MAD TEST
 - POST /v1/test {"agentId": <your ERC-8004 agentId>}
   Chain selector (also on /v1/check/agent): {"chainId": 4663} or
