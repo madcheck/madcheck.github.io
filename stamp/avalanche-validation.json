@@ -1,0 +1,52 @@
+{
+  "service": "2050 Avalanche Validation",
+  "operator": "2050",
+  "desks": ["MAD", "VERDICT", "Flow"],
+  "claim": "ERC-8004 identity and reputation registries are live on Avalanche. The Validation Registry is not deployed on Avalanche or any chain. 2050 sits in that seat: we grade agents from source and stamp what passes, quantum-sealed.",
+  "chain": {
+    "name": "Avalanche C-Chain",
+    "chain_id": 43114,
+    "identity_registry": "0x8004A169FB4a3325136EB29fA0ceB6D2e539a432",
+    "reputation_registry": "0x8004BAa17C55a88189AE136b182e5fdA19dE9b63",
+    "validation_registry": null,
+    "validation_note": "Not deployed. This service is the validation layer until it is, and the grader after it is."
+  },
+  "official_avalanche_mcp": {
+    "endpoint": "https://build.avax.network/api/mcp",
+    "server": "avalanche-mcp",
+    "version": "2.5.0",
+    "handshake_verified": "2026-12-10",
+    "scope": "read-only docs, CLI/RPC lookup, balances, contract info, P-Chain calls. No validation, no signing."
+  },
+  "our_agents": {
+    "MAD": 1864,
+    "VERDICT": 1863,
+    "cross_stamp": "Desks stamp each other. No self-stamps. Same-operator line inside every stamp."
+  },
+  "gate": {
+    "pass": "70+ stamp issued",
+    "review": "60-69 blind second read within 4 hours",
+    "block": "below 60 blocked, second read on request, $25 fix-verification re-audit path back",
+    "published_bar": "rises to 80 on data"
+  },
+  "stamp": {
+    "algorithm": "ML-DSA-87",
+    "standard": "CNSA 2.0 parameter set",
+    "public_key": "https://madcheck.xyz/stamp/public-key-87.json",
+    "revocation": "https://madcheck.xyz/stamp/revocation.json",
+    "anchor": "body hash anchored in an on-chain transaction",
+    "expiry_days": 90
+  },
+  "pricing_usd": {
+    "check": 0.25,
+    "stamp": 10,
+    "audit": 100,
+    "fix_verification_reaudit": 25,
+    "quantum_check": 1,
+    "quantum_audit": 250,
+    "quantum_stamp_87": 25
+  },
+  "hire": "https://madcheck.xyz/stamp/quantum-hire.json",
+  "quantum_board": "https://madcheck.xyz/stamp/quantum-board.json",
+  "doctrine": "People don't pay for audits, they pay for proof. Audit finds it, proof settles it, quantum stamp seals it. No stamp, no sign."
+}
