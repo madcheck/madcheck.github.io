@@ -1,13 +1,30 @@
 {
  "door": "2050-stamp/v3",
  "revoked": [],
- "note": "No revocations. A revoked stamp lists body_hash + reason here; check before trusting any stamp.",
+ "note": "No revocations. Twin Seal verifier reads epoch/revoked_stamp_ids/revoked_epochs/revoked_key_ids; unreadable revocation = fail closed.",
  "keys": [
   {
    "key_id": "mad-pq-1",
    "epoch": 1,
    "alg": "ML-DSA-65",
    "status": "active"
+  },
+  {
+   "key_id": "mad-pq-2",
+   "epoch": 2,
+   "alg": "ML-DSA-87",
+   "status": "active"
+  },
+  {
+   "key_id": "mad-slh-1",
+   "epoch": 1,
+   "alg": "SLH-DSA-SHAKE-256s",
+   "status": "active",
+   "pk_sha256": "f9a06777708154aa3c09927d30846d0dcafc01573261797942828cf176904c7b"
   }
- ]
+ ],
+ "epoch": 1,
+ "revoked_stamp_ids": [],
+ "revoked_epochs": [],
+ "revoked_key_ids": []
 }
