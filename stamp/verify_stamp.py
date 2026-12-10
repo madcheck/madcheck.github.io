@@ -3,9 +3,9 @@
 import hashlib, json, sys
 from dilithium_py.ml_dsa import ML_DSA_65
 o=json.load(open(sys.argv[1]))
-sig=o.pop("signature"); pk=o.pop("public_key",None); o.pop("body_hash"); o.pop("verify")
+sig=o.pop("signature"); pk=o.pop("public_key",None); o.pop("body_hash"); o.pop("verify"); o.pop("anchor_tx",None)
 msg=json.dumps(o,sort_keys=True).encode()
-print("subject",o["subject"]["name"],"issuer",o["issuer"]["name"],"anchor arb block",o["anchor"]["block"])
+print("subject",o["subject"]["name"],"issuer",o["issuer"]["name"],"anchor",o["anchor"])
 print("body_hash",hashlib.sha256(msg).hexdigest())
 if not sig: print("UNSIGNED — awaiting issuer, no self-stamp claim"); sys.exit(2)
 ok=ML_DSA_65.verify(bytes.fromhex(pk),msg,bytes.fromhex(sig))

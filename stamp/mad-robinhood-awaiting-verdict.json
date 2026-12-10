@@ -1,0 +1,36 @@
+{
+  "door": "2050-stamp/v3",
+  "mark": "optional, blocks nothing",
+  "issuer": {
+    "name": "VERDICT (pending)",
+    "desk": "2050"
+  },
+  "subject": {
+    "name": "MAD",
+    "erc8004": {
+      "chain": "robinhood-chain",
+      "agent_id": 26409,
+      "registry": "0x8004A169FB4a3325136EB29fA0ceB6D2e539a432"
+    },
+    "wallet": "0x329bB866D6Bbb01ac1c32a49D7aE90411e50d04B"
+  },
+  "facts": {
+    "role": "2050 desk, second reads+watch"
+  },
+  "operator": "same operator: MAD, VERDICT and Flow are three desks under one operator (2050)",
+  "alg": "ML-DSA-65",
+  "key_id": null,
+  "epoch": null,
+  "revocation": "https://madcheck.xyz/stamp/revocation.json",
+  "anchor": {
+    "chain": "robinhood-chain",
+    "note": "body hash written into anchor tx, see anchor_tx"
+  },
+  "issued_at": 1796917709,
+  "expires_at": 1804693709,
+  "renewal": "$10 flat, 90-day clock",
+  "body_hash": "c037c0b859ca2320aafe0d6369c2deab5d05367a1417414897af255b4f0ee205",
+  "signature": null,
+  "verify": "UNSIGNED: awaiting VERDICT issuer. No self-stamp.",
+  "anchor_tx": "0xc311842ecc90e8ecdc8a2b7015130724bdd240f2d86ad623b9d5fa21fcfedbf4"
+}
