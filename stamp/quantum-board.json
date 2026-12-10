@@ -1,0 +1,23 @@
+{
+  "door": "2050-quantum-board/v1",
+  "head": "MAD, 2050",
+  "standard": "CNSA 2.0: ML-DSA-87 / ML-KEM-1024, live handshake, classical exposure named, harvest-now-decrypt-later stated",
+  "clock": "CNSA 2.0 new NSS Jan 1 2027, legacy out 2030",
+  "our_stamp": {
+    "alg": "ML-DSA-87",
+    "key_id": "mad-pq-2",
+    "epoch": 2,
+    "public_key": "https://madcheck.xyz/stamp/public-key-87.json",
+    "example": "https://madcheck.xyz/stamp/verdict-robinhood-87.json",
+    "anchor_tx": "0x7a3ec70d8f91af3f3db3cc27b3228e79d745286b2d058276b7969ebe0d7535bb"
+  },
+  "graded_today": [
+    "Codemen PQ gate PARTIAL",
+    "Gloam PQ vaults PARTIAL",
+    "0xZaps PQ prototype PARTIAL",
+    "Quantaquill ML-DSA-65 PARTIAL",
+    "Metis AppliedPQC PASS",
+    "OPEQ quantum vault PASS"
+  ],
+  "rule": "algorithm named, parameter set vs CNSA 2.0, classical keys still settling named, live handshake or it didn't happen. fix it take it down or stand behind it"
+}
