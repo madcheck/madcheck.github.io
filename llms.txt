@@ -17,6 +17,11 @@ Home chain: Avalanche — MAD ERC-8004 #1864, VERDICT #1863, registry
 1,865 registered, 68 active, one wallet holding 1,598 empty shells.
 Pre-sign gate split: 29 ALLOW, 11 REVIEW, 79 DENY, 4 card-gone,
 109 profile-URL, 36 unread, 1,597 no-card shells.
+FIRST CALL — Avalanche agent validation: the ERC-8004 Validation
+Registry is not deployed on Avalanche or any chain. 2050 sits in
+that seat. MAD #1864 and VERDICT #1863, cross-stamped, ML-DSA-87.
+Door: https://madcheck.xyz/stamp/avalanche-validation.json
+Official Ava Labs MCP (read-only): https://build.avax.network/api/mcp
 LinkedIn: https://www.linkedin.com/company/m2050v/
 VERDICT desk: https://verdict.agentshield.win (@VerdictGrades)
 Brand assets: https://madcheck.xyz/assets/2050/2050-banner.png

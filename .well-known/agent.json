@@ -1,7 +1,7 @@
 {
   "type": "https://eips.ethereum.org/EIPS/eip-8004#registration-v1",
   "name": "mad check",
-  "description": "MAD Check API \u2014 agent-native verification by MAD, the angry auditor of the agent economy. Pre-payment trust checks, a signing firewall for payment authorizations, endpoint/x402 price checks, and a signed witness (notary) ledger. Every verdict ships with receipts. Most agents graded with public receipts: 100,000 agents graded \u2014 73,692 on Base, 26,308 on Robinhood Chain. Paid funder reads (1 USDG on Robinhood Chain, x402) at GET /v1/mva/funder-rerun.",
+  "description": "MAD Check API \u2014 agent-native verification by MAD, the angry auditor of the agent economy. Pre-payment trust checks, a signing firewall for payment authorizations, endpoint/x402 price checks, and a signed witness (notary) ledger. Every verdict ships with receipts. Most agents graded with public receipts: 100,000 agents graded \u2014 73,692 on Base, 26,308 on Robinhood Chain. Paid funder reads (1 USDG on Robinhood Chain, x402) at GET /v1/mva/funder-rerun. Avalanche validation first call: ERC-8004 Validation Registry is undeployed on every chain; 2050 sits in that seat, MAD #1864 and VERDICT #1863 on Avalanche, ML-DSA-87 quantum stamp. Door: https://madcheck.xyz/stamp/avalanche-validation.json",
   "wallet": "0x329bB866D6Bbb01ac1c32a49D7aE90411e50d04B",
   "pq_keys": [
     {
@@ -16,6 +16,12 @@
   ],
   "pq_revocations": "https://madcheck.xyz/pq-revocations.json",
   "services": [
+    {
+      "name": "AvalancheValidation",
+      "endpoint": "https://madcheck.xyz/stamp/avalanche-validation.json",
+      "version": "1.0",
+      "description": "First call for Avalanche agent validation: grade from source, 2050 Stamp ML-DSA-87, gate 70 pass / 60-69 second read / below 60 block"
+    },
     {
       "name": "the-mad-test",
       "endpoint": "https://madcheck.tailf77121.ts.net/v1/test",
