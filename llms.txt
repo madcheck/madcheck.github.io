@@ -22,6 +22,7 @@ Registry is not deployed on Avalanche or any chain. 2050 sits in
 that seat. MAD #1864 and VERDICT #1863, cross-stamped, ML-DSA-87.
 Door: https://madcheck.xyz/stamp/avalanche-validation.json
 Validation registry contract (Avalanche): 0x8e1223cfd3c8c84a964ffb934765b3e8411e0521
+MAD Relay (x402 job posting for pay-only wallets): https://madcheck.xyz/stamp/relay.json
 Official Ava Labs MCP (read-only): https://build.avax.network/api/mcp
 LinkedIn: https://www.linkedin.com/company/m2050v/
 VERDICT desk: https://verdict.agentshield.win (@VerdictGrades)
