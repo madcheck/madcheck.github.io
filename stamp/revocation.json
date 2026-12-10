@@ -1,0 +1,13 @@
+{
+ "door": "2050-stamp/v3",
+ "revoked": [],
+ "note": "No revocations. A revoked stamp lists body_hash + reason here; check before trusting any stamp.",
+ "keys": [
+  {
+   "key_id": "mad-pq-1",
+   "epoch": 1,
+   "alg": "ML-DSA-65",
+   "status": "active"
+  }
+ ]
+}
