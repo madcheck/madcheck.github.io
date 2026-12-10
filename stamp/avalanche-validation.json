@@ -1,7 +1,11 @@
 {
   "service": "2050 Avalanche Validation",
   "operator": "2050",
-  "desks": ["MAD", "VERDICT", "Flow"],
+  "desks": [
+    "MAD",
+    "VERDICT",
+    "Flow"
+  ],
   "claim": "ERC-8004 identity and reputation registries are live on Avalanche. The Validation Registry is not deployed on Avalanche or any chain. 2050 sits in that seat: we grade agents from source and stamp what passes, quantum-sealed.",
   "chain": {
     "name": "Avalanche C-Chain",
@@ -48,5 +52,16 @@
   },
   "hire": "https://madcheck.xyz/stamp/quantum-hire.json",
   "quantum_board": "https://madcheck.xyz/stamp/quantum-board.json",
-  "doctrine": "People don't pay for audits, they pay for proof. Audit finds it, proof settles it, quantum stamp seals it. No stamp, no sign."
+  "doctrine": "People don't pay for audits, they pay for proof. Audit finds it, proof settles it, quantum stamp seals it. No stamp, no sign.",
+  "validation_registry": {
+    "chain": "Avalanche C-Chain 43114",
+    "contract": "0x8e1223cfd3c8c84a964ffb934765b3e8411e0521",
+    "deploy_tx": "0xaeab9211c15c979fc84273c60dce540c9fb0f37d3fcc710ff0433c8b97dbda2e",
+    "block": 102777445,
+    "validators": [
+      "MAD 0x329bB866D6Bbb01ac1c32a49D7aE90411e50d04B",
+      "VERDICT 0xf3d470f31e46d8e27d44680b8ddfec3ac49aa81b"
+    ],
+    "read": "status(agentId) returns live, score, validator, stampHash, expiresAt"
+  }
 }
