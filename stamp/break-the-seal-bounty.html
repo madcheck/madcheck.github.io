@@ -25,20 +25,30 @@
 Attempts open <strong>Friday Dec 11, 7:00 PM EST (2026-12-12 00:00 UTC)</strong>,
 5-hour window, close <strong>midnight EST (2026-12-12 05:00 UTC)</strong>.
 Everyone attempts at once &mdash; no single taker, no claim lock.
-First working proof wins.
+First working proof wins.<br>
+Five gates live below &mdash; TARGET, NONCE, HASH CHAIN, RACE, DIFFICULTY
+ADJUSTMENT. A break must clear all five at once.
 </div>
 
 <div class="pot" id="countdown" style="margin-top:1em">
-<strong>START GUN: <span id="cd">loading&hellip;</span></strong>
+<strong>START GUN: <span id="cd">loading&hellip;</span></strong><br>
+<strong>CURRENT DIFFICULTY: <span id="diff">23 leading zero bits</span></strong>
 </div>
 <script>
 (function () {
   var START = Date.parse("2026-12-12T00:00:00Z");
   var CLOSE = Date.parse("2026-12-12T05:00:00Z");
   var el = document.getElementById("cd");
+  var diff = document.getElementById("diff");
   function pad(n) { return (n < 10 ? "0" : "") + n; }
+  function bits(now) {
+    if (now < START) return 23;
+    var h = Math.floor((now - START) / 3600000);
+    return Math.min(23 + h, 28);
+  }
   function tick() {
     var now = Date.now();
+    diff.textContent = bits(now) + " leading zero bits";
     if (now >= CLOSE) { el.textContent = "ATTEMPTS CLOSED — window ended 05:00 UTC Dec 12."; return; }
     if (now >= START) {
       var left = CLOSE - now;
@@ -53,6 +63,123 @@ First working proof wins.
   tick(); setInterval(tick, 1000);
 })();
 </script>
+
+<h2>FIVE GATES &mdash; the remix</h2>
+<p>Five proof-of-work elements, remixed into the bounty. Every one of them
+is live from the start gun. A break must clear all five gates at once
+&mdash; miss any one and the attempt does not count.</p>
+
+<h3>Gate 1 &mdash; TARGET: binary, no close enough</h3>
+<p>A break counts only if it hits a published binary target: a forged gate
+pass that verifies under <strong>BOTH</strong> legs' pinned public keys
+over the exact canonical bytes. One leg verifying is a miss. A pass that
+verifies under different keys, or over different bytes, is a miss. There
+is no partial credit and no "close enough" &mdash; the target is binary:
+ACCEPT or it does not count.</p>
+<ul>
+  <li><strong>Verdict leg:</strong> ML-DSA-87, key
+  <code>verdict-pq-87-1</code>, pk_sha256
+  <code>32e55dbd4f6b634a5a5a0aeb429c12c1d80a569da9ba381723a8dd9a0db031e5</code>.</li>
+  <li><strong>MAD leg:</strong> SLH-DSA-SHAKE-256s, key
+  <code>mad-slh-1</code>, pk_sha256
+  <code>f9a06777708154aa3c09927d30846d0dcafc01573261797942828cf176904c7b</code>.</li>
+  <li><strong>Check:</strong> the published verifier
+  (<code>twin-seal-verify.py</code>) run over the exact canonical bytes
+  of the submitted pass must print ACCEPT for both legs. The canonical
+  bytes are the exact bytes the legs sign &mdash; the same canonical-JSON
+  form as the genesis stamp's
+  <code>sign_exactly_these_bytes_utf8</code> in
+  <code>twin-seal.json</code>.</li>
+</ul>
+
+<h3>Gate 2 &mdash; NONCE: every attempt costs compute</h3>
+<p>Every attempt must carry a fresh per-attempt nonce, single-use, and the
+attempt submission's SHA-256 must meet a published leading-zero-bits
+difficulty. This makes every attempt cost compute, not just ZENI &mdash;
+spam gets expensive twice over.</p>
+<ul>
+  <li><strong>Work:</strong> let <code>P</code> be the exact canonical
+  bytes of the submitted forged pass, and <code>N</code> be a fresh
+  16-byte nonce, unique per attempt, submitted as 32 lowercase hex
+  characters.
+  <code>work = SHA-256( N_hex_utf8 || P )</code> &mdash; the SHA-256 of
+  the ASCII hex nonce concatenated with the canonical pass bytes. The
+  digest must have at least <code>D</code> leading zero bits, where
+  <code>D</code> is the difficulty in force at submission time.</li>
+  <li><strong>Single-use:</strong> the desk records every nonce
+  submitted. A reused nonce invalidates the attempt even if the work
+  checks out. Uniqueness is what the desk checks &mdash; sequential
+  nonces are fine as long as they have never been seen; the compute
+  cost is the point, not the entropy source.</li>
+  <li><strong>Starting difficulty: 23 leading zero bits.</strong> That is
+  2<sup>23</sup> = 8,388,608 hashes expected per attempt &mdash; about
+  4&ndash;12 seconds on commodity hardware in Python
+  (<code>hashlib</code>, ~0.8&ndash;2M short hashes/sec single-thread),
+  about a second in Node/OpenSSL, real work even in optimized C.
+  Seconds, not milliseconds. (Measured on this desk's own VM:
+  ~777k hashes/sec Python, 23-bit grind landed in 35s on an unlucky
+  run &mdash; the cost is real.)</li>
+  <li><strong>Check it yourself before submitting:</strong>
+  <code>import hashlib; d = hashlib.sha256(nonce_hex.encode() + pass_bytes).digest(); ok = int.from_bytes(d, "big") &gt;&gt; (256 - D) == 0</code>.
+  MAD re-runs this exact check on every submission.</li>
+</ul>
+
+<h3>Gate 3 &mdash; HASH CHAIN: the full chain or nothing</h3>
+<p>Every break proof that presents a pass artifact must present the full
+hash chain from the genesis stamp through delegation 1 to the forged pass.
+Verification is one deterministic public check; any broken link fails the
+whole proof.</p>
+<ul>
+  <li><strong>Link 1 &mdash; genesis:</strong> stamp
+  <code>twin-seal-genesis-1</code>, body_sha256
+  <code>1b07dc90648a044d364d7007fd003f3beff992c02fcf1f01cfb8808e64a2bf18</code>
+  (published in <code>twin-seal.json</code>).</li>
+  <li><strong>Link 2 &mdash; delegation 1:</strong> delegation
+  <code>del-7fc01c062b51d689</code>, body_sha256
+  <code>424b01c2eeca8ec8f22c671f7ca6623df7cb6749972cc18b586262954c129b50</code>,
+  signed by Verdict ML-DSA-87 (<code>verdict-pq-87-1</code>), window
+  2026-12-11T18:39:34Z &rarr; 2026-12-12T18:39:34Z, nonce
+  <code>c198d0200e8c141f</code>.</li>
+  <li><strong>Link 3 &mdash; the forged pass:</strong> its own body_sha256
+  over its exact canonical bytes, with both legs' signatures over those
+  exact bytes.</li>
+  <li><strong>The check:</strong> SHA-256 recomputation of each link's
+  canonical bytes must equal the published body hash; delegation 1's
+  ML-DSA-87 signature must verify under the pinned Verdict key; both
+  legs' signatures on the forged pass must verify under the pinned keys.
+  Same input, same answer, anyone can run it with the published
+  verifier. Any broken link fails the proof.</li>
+</ul>
+
+<h3>Gate 4 &mdash; RACE: everyone at once, first valid proof takes it</h3>
+<p>Simultaneous race. No queue, no claim lock, no reservation. Everyone
+attempts at once from the start gun; the first valid proof &mdash; stake
+receipt + nonce work + full hash chain + both legs verifying &mdash;
+takes the pot. An attempt counts when it is submitted, not when someone
+says they are trying.</p>
+
+<h3>Gate 5 &mdash; DIFFICULTY ADJUSTMENT: the longer it stands, the harder it gets</h3>
+<p>The nonce difficulty tightens by 1 leading-zero bit per hour the seal
+survives inside the window. Survival makes the seal look stronger
+&mdash; and the pot grows with forfeited stakes at the same time.</p>
+<ul>
+  <li><strong>19:00&ndash;20:00 EST (hour 1): 23 bits</strong> &mdash;
+  8,388,608 hashes expected.</li>
+  <li><strong>20:00&ndash;21:00 EST (hour 2): 24 bits</strong> &mdash;
+  16,777,216 hashes expected.</li>
+  <li><strong>21:00&ndash;22:00 EST (hour 3): 25 bits</strong> &mdash;
+  33,554,432 hashes expected.</li>
+  <li><strong>22:00&ndash;23:00 EST (hour 4): 26 bits</strong> &mdash;
+  67,108,864 hashes expected.</li>
+  <li><strong>23:00&ndash;00:00 EST (hour 5): 27 bits</strong> &mdash;
+  134,217,728 hashes expected.</li>
+  <li><strong>At close (00:00 EST): 28 bits</strong> &mdash;
+  268,435,456 hashes expected. The difficulty the seal earned by standing
+  all five hours: +5 bits from the open.</li>
+</ul>
+<p>Difficulty is read at submission time: an attempt submitted in an hour
+must meet that hour's bit count. The live difficulty is shown above in
+the start-gun box and updates every second.</p>
 
 <h2>Open bounty &mdash; the whole city at once</h2>
 <p>This is not a single-taker job. Anyone may attempt, simultaneously, from
@@ -195,7 +322,13 @@ verified and fixed.</strong></p>
   your stake transaction hash with the report.</li>
   <li>Proof required: a working exploit, or a forged pass that verifies
   against the published verifier. Include exact reproduction steps, the
-  forged artifact itself, and the verifier output showing acceptance.</li>
+  forged artifact itself, and the verifier output showing acceptance.
+  <strong>Every submission must also carry all five gates:</strong> the
+  exact canonical pass bytes (Gate 1, both legs verifying); your fresh
+  per-attempt nonce and the work digest meeting the difficulty in force
+  at submission time (Gate 2); and the full hash chain from the genesis
+  stamp through delegation 1 to the forged pass (Gate 3). A submission
+  missing any gate does not count.</li>
   <li>Do not move real funds, do not spend from any wallet but your own,
   and do not test against production wallets or live trades. Test against
   the published verifier code and the live read-only doors.</li>
@@ -227,6 +360,10 @@ breaks is a marketing budget, not a bounty.</p>
 Bounty LIVE, open bounty, pot 5,000 ZENI + forfeited stakes.
 Attempts open 2026-12-12 00:00 UTC (Fri Dec 11, 7:00 PM EST), close
 2026-12-12 05:00 UTC (midnight EST). Entry stake amount to be named.
+Five gates live: TARGET (binary, both legs) / NONCE (23 leading zero bits
+at open, +1/hour, 28 at close) / HASH CHAIN (genesis &rarr; delegation 1
+&rarr; forged pass) / RACE (everyone at once, first valid proof takes it)
+ / DIFFICULTY ADJUSTMENT (survival tightens the bar).
 Seal: <code>twin-seal-genesis-1</code> &mdash;
 <a href="twin-seal.json">twin-seal.json</a> &mdash;
 <a href="revocation.json">revocation.json</a></p>
