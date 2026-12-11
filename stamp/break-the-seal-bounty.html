@@ -107,18 +107,35 @@ function shuffle(rng, items) {
 var SYMBOLS = ["\u03b1", "\u03b2", "\u03b3", "\u03b4", "\u03b5", "\u03b6", "\u03b7", "\u03b8",
                "\u03bb", "\u03bc", "\u03c0", "\u03c3", "\u03c6", "\u03c8", "\u03a9", "\u039e"];
 
+// LOCK [S4] live seed: from SEED_EPOCH on, the board derives from the
+// epoch PLUS the hash of the first Avalanche C-Chain block with
+// timestamp >= epoch start. That block does not exist before the epoch
+// starts, so no future board can be pre-derived. The rule is public
+// and deterministic — anyone can re-derive the seed from the chain.
+var SEED_EPOCH = 59901132;
+var RPC_URL = "https://api.avax.network/ext/bc/C/rpc";
+var seedCache = {};
+var seedPending = {};
+
 function be32(bytes, off) {
   return ((bytes[off] << 24) | (bytes[off + 1] << 16) | (bytes[off + 2] << 8) | bytes[off + 3]) >>> 0;
 }
 
-function derive(epoch) {
-  var h = sha256Bytes("2050-twin-proof-scramble:" + epoch);
+function derive(epoch, seed) {
+  var suffix = "";
+  if (epoch >= SEED_EPOCH) {
+    if (!seed) throw new Error("seed required for epoch >= " + SEED_EPOCH);
+    seed = String(seed).toLowerCase().replace(/^0x/, "");
+    if (!/^[0-9a-f]{64}$/.test(seed)) throw new Error("seed must be 64 lowercase hex characters");
+    suffix = ":" + seed;
+  }
+  var h = sha256Bytes("2050-twin-proof-scramble:" + epoch + suffix);
   var keyNum = 0;
   for (var i = 4; i < 12; i++) keyNum = (keyNum * 256 + h[i]) % 100000;
   var key = ("00000" + keyNum).slice(-5);
   var rng = mulberry32(be32(h, 0));
   var alphabet = shuffle(rng, SYMBOLS).slice(0, 10);
-  var hs = sha256Bytes("2050-twin-proof-set:" + epoch);
+  var hs = sha256Bytes("2050-twin-proof-set:" + epoch + suffix);
   var rng2 = mulberry32(be32(hs, 0));
   var planted, remaining;
   var rerolls = 0;
@@ -145,6 +162,55 @@ function derive(epoch) {
 }
 
 
+async function rpcCall(method, params) {
+  var lastErr = null;
+  for (var attempt = 0; attempt < 3; attempt++) {
+    try {
+      var r = await fetch(RPC_URL, { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: method, params: params }) });
+      var j = await r.json();
+      if (j.error) throw new Error(j.error.message || JSON.stringify(j.error));
+      return j.result;
+    } catch (e) { lastErr = e; await new Promise(function (res) { setTimeout(res, 500); }); }
+  }
+  throw lastErr;
+}
+
+async function seedForEpoch(epoch) {
+  if (seedCache[epoch]) return seedCache[epoch];
+  if (seedPending[epoch]) return seedPending[epoch];
+  var p = (async function () {
+    var start = epoch * 30;
+    var latest = parseInt(await rpcCall("eth_blockNumber", []), 16);
+    var lb = await rpcCall("eth_getBlockByNumber", ["0x" + latest.toString(16), false]);
+    var lts = parseInt(lb.timestamp, 16);
+    if (lts < start) throw new Error("seed block not mined yet");
+    var cand = Math.max(0, latest - Math.max(0, Math.floor((lts - start) / 2)));
+    var cb = await rpcCall("eth_getBlockByNumber", ["0x" + cand.toString(16), false]);
+    var cts = parseInt(cb.timestamp, 16);
+    if (cts >= start) {
+      while (cand > 0) {
+        var pb = await rpcCall("eth_getBlockByNumber", ["0x" + (cand - 1).toString(16), false]);
+        if (parseInt(pb.timestamp, 16) < start) break;
+        cand -= 1;
+      }
+    } else {
+      while (true) {
+        cand += 1;
+        if (cand > latest) throw new Error("seed block not found");
+        var nb = await rpcCall("eth_getBlockByNumber", ["0x" + cand.toString(16), false]);
+        if (parseInt(nb.timestamp, 16) >= start) break;
+      }
+    }
+    var sb = await rpcCall("eth_getBlockByNumber", ["0x" + cand.toString(16), false]);
+    var out = { seed: sb.hash.slice(2).toLowerCase(), block: cand };
+    seedCache[epoch] = out;
+    return out;
+  })();
+  seedPending[epoch] = p;
+  try { return await p; } finally { delete seedPending[epoch]; }
+}
+
 var scLastEpoch = -1;
 function renderScramble(now) {
   var epoch = Math.floor(now / 1000 / 30);
@@ -152,11 +218,29 @@ function renderScramble(now) {
   document.getElementById("sc-count").textContent = secsLeft + "s";
   if (epoch === scLastEpoch) return;
   scLastEpoch = epoch;
-  var d = derive(epoch);
+  if (epoch >= SEED_EPOCH) {
+    var cached = seedCache[epoch];
+    if (!cached) {
+      document.getElementById("sc-epoch").textContent = epoch + " - seed pending, first Avalanche block of this epoch lands in ~2s";
+      document.getElementById("sc-key").textContent = "-";
+      document.getElementById("sc-alpha").textContent = "-";
+      document.getElementById("sc-board").textContent = "-";
+      seedForEpoch(epoch).then(function () { scLastEpoch = -1; renderScramble(Date.now()); })
+        .catch(function (e) { document.getElementById("sc-board").textContent = "seed lookup failed, retrying: " + e.message; scLastEpoch = -1; });
+      return;
+    }
+    var d = derive(epoch, cached.seed);
+    document.getElementById("sc-epoch").textContent = epoch + " - seed block #" + cached.block + " - " + cached.seed.slice(0, 10) + "...";
+    document.getElementById("sc-key").textContent = d.key;
+    document.getElementById("sc-alpha").textContent = d.alphabet.map(function (s, i) { return i + "->" + s; }).join(" ");
+    document.getElementById("sc-board").textContent = d.board.join(" ");
+    return;
+  }
+  var d0 = derive(epoch);
   document.getElementById("sc-epoch").textContent = epoch;
-  document.getElementById("sc-key").textContent = d.key;
-  document.getElementById("sc-alpha").textContent = d.alphabet.map(function (s, i) { return i + "->" + s; }).join(" ");
-  document.getElementById("sc-board").textContent = d.board.join(" ");
+  document.getElementById("sc-key").textContent = d0.key;
+  document.getElementById("sc-alpha").textContent = d0.alphabet.map(function (s, i) { return i + "->" + s; }).join(" ");
+  document.getElementById("sc-board").textContent = d0.board.join(" ");
 }
 (function () {
   var START = Date.parse("2026-12-12T00:00:00Z");
@@ -340,16 +424,28 @@ read the numbers, and the numbers are a math problem on top of it:
 decrypt it from the alphabet to even understand the message.</p>
 <p>The alphabet <strong>re-scrambles every 30 seconds</strong>: a new
 mapping every 30 seconds, seeded deterministically from the 30-second
-epoch, so anyone can re-derive it for a given epoch after the fact. When
-the alphabet rotates, the whole board re-encodes and the 32-number set
-re-rolls. <strong>Time limit:</strong> you must submit the 8-number
-solution inside the current 30-second alphabet window. If the alphabet
-rotates mid-solve, you start over under the new mapping.</p>
+epoch, so anyone can re-derive it for a given epoch after the fact. From
+<strong>epoch 59901132 (19:06 EST)</strong> the board also takes a
+<strong>live seed</strong>: the hash of the first Avalanche C-Chain block
+with timestamp &ge; epoch start. That block does not exist before the
+epoch starts, so no future board can be pre-derived &mdash; the seed is
+public (re-derive it from the chain via the public Avalanche RPC) but it
+is unknowable in advance. When the alphabet rotates, the whole board
+re-encodes and the 32-number set re-rolls. <strong>Time limit:</strong>
+you must submit the 8-number solution inside the current 30-second
+alphabet window. If the alphabet rotates mid-solve, you start over under
+the new mapping.</p>
 <ul>
   <li><strong>Derivation (public, deterministic):</strong>
   epoch = floor(unix_seconds / 30).
   <code>h = SHA-256("2050-twin-proof-scramble:" + epoch)</code> &mdash;
   KEY = first 5 decimal digits of int(h[4:12]) mod 100000, zero-padded.
+  <strong>Live seed (from epoch 59901132, 19:06 EST):</strong>
+  <code>h = SHA-256("2050-twin-proof-scramble:" + epoch + ":" + seed)</code>
+  and <code>hs = SHA-256("2050-twin-proof-set:" + epoch + ":" + seed)</code>,
+  where <code>seed</code> is the 64 lowercase hex characters (no 0x) of
+  the hash of the first Avalanche C-Chain block with timestamp &ge;
+  epoch * 30. Epochs before 59901132 use the epoch-only hashes.
   Alphabet = Fisher-Yates shuffle of 16 symbols
   (&alpha; &beta; &gamma; &delta; &epsilon; &zeta; &eta; &theta;
   &lambda; &mu; &pi; &sigma; &phi; &psi; &Omega; &Xi;) with mulberry32
@@ -363,10 +459,13 @@ rotates mid-solve, you start over under the new mapping.</p>
   all 32 distinct, shuffled.</li>
   <li><strong>Verification (public, deterministic):</strong> the
   submission carries the 8 decoded numbers + the alphabet epoch solved
-  under. The verifier re-derives the alphabet and the set for that
-  epoch, checks the decode against the displayed encoding, checks all 8
+  under. The verifier re-derives the seed for that epoch from the chain
+  (first Avalanche block with timestamp &ge; epoch start, via the public
+  RPC), re-derives the alphabet and the set for that epoch with the
+  seed, checks the decode against the displayed encoding, checks all 8
   numbers are members of the displayed set and all distinct, and checks
-  sum == 112 exactly. <strong>Ultimate Lock:</strong> the epoch must be
+  sum == 112 exactly. If the seed cannot be read from the chain, the
+  submission is denied (fail closed). <strong>Ultimate Lock:</strong> the epoch must be
   the epoch in force at the desk's receipt time &mdash; a solution for a
   past or future epoch is rejected even if the numbers are right &mdash;
   and the Gate 2 nonce work must be bound to this exact solution and
@@ -378,17 +477,23 @@ rotates mid-solve, you start over under the new mapping.</p>
   epoch in force at the desk's receipt time. A solution that arrives
   after its epoch has rotated is void, even if the numbers were right
   under the old alphabet.</li>
-  <li><strong>Honest note on precomputation:</strong> the derivation is
-  public and deterministic from the epoch number, so a prepared attacker
-  can pre-derive a future alphabet and set, and can pre-grind bound work
-  for one specific future epoch. What they cannot do is submit it outside
-  its window: the solution only counts if it arrives inside the 30-second
-  epoch it was solved under, with the stake receipt, nonce work bound to
-  that exact solution and epoch, and hash chain attached. Work ground for
-  any other solution or epoch does not validate. The window is enforced
-  at submission, not by secrecy. Killing precomputation entirely would
-  need a secret or a live challenge published at epoch start; that is the
-  next hardening step, not this lock.</li>
+  <li><strong>Honest note on precomputation:</strong> from epoch 59901132
+  (19:06 EST) the derivation is public but <strong>not precomputable</strong>:
+  the seed is the hash of the first Avalanche block with timestamp &ge;
+  epoch start, and that block does not exist before the epoch starts. A
+  prepared attacker can no longer hold a future epoch's solution or
+  pre-grind its bound work &mdash; the board only becomes derivable once
+  the epoch's first block lands (~2s in), and the solution must still
+  arrive inside its own 30-second epoch with stake receipt, bound nonce
+  work and hash chain attached. Epochs 59901120&ndash;59901131 (19:00&ndash;19:06
+  EST) still run the epoch-only derivation, so pre-grinding is possible
+  for those ten minutes only. Residuals: a solver fast enough to
+  decrypt + solve + grind inside one live 30s window can still win on
+  speed &mdash; that is the race, by design; an Avalanche reorg inside
+  the first seconds of an epoch could change the seed block (finality
+  ~1&ndash;2s makes this negligible, and the desk re-checks against the
+  canonical chain); if the public RPC is unreachable, verification fails
+  closed and submissions are denied.</li>
 </ul>
 
 <h2>Open bounty &mdash; the whole city at once</h2>

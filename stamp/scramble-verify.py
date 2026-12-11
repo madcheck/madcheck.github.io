@@ -35,19 +35,17 @@ LOCK changes vs published scramble-verify.py:
        [S1] + [S2]. The tighter set only removes the free lunch of
        tens of thousands of interchangeable answers.
 
-HONEST RESIDUAL (documented, not hidden): the derivation is public
-and deterministic from the epoch number, so a prepared attacker CAN
-still precompute a future epoch's solution and pre-grind bound work
-for that specific epoch. What the lock takes away: (a) work cannot be
-reused across epochs, solutions, or passes; (b) a solution is dead
-outside its own 30-second epoch — stale submissions are rejected by
-[S1]; (c) anyone who has NOT pre-ground must fit the grind inside
-the 30s window (at 23 bits, ~20s expected on this cell — most of the
-window; at 24+ bits the grind alone exceeds it). Precomputation for
-one specific future epoch remains possible by design — killing it
-entirely needs a secret or a live challenge published at epoch start
-(see the spec, "next step"). The lock converts Gate 6 from "2 ms,
-submit any time" to "per-epoch fresh work, submit inside 30 seconds".
+HONEST RESIDUAL, v2 (documented, not hidden): from SEED_EPOCH on,
+the derivation is public but NOT precomputable — the seed is the hash
+of the first Avalanche block with timestamp >= epoch start, and that
+block does not exist before the epoch starts. A prepared attacker can
+no longer hold a future epoch's solution or pre-grind its bound work.
+What remains: (a) inside the live 30s window, a fast solver + grinder
+can still win on speed — that is the race, by design; (b) an Avalanche
+reorg inside the first seconds of an epoch could change the seed block
+(finality ~1-2s makes this negligible; the desk re-checks against the
+canonical chain); (c) the seed lookup needs the public RPC — if it is
+unreachable, verification fails closed and submissions are denied.
 
 Run: python3 scramble_verify_lock.py <epoch> <n1> ... <n8>
      [--nonce HEX --pass-bytes HEXFILE --bits N]
@@ -56,7 +54,13 @@ Run: python3 scramble_verify_lock.py <epoch> <n1> ... <n8>
 No arguments: self-test.
 """
 import hashlib
+import json
 import time
+import urllib.request
+
+# LOCK [S4]: live seed. Opening epoch of the bounty window.
+SEED_EPOCH = 59901132
+DEFAULT_RPC = "https://api.avax.network/ext/bc/C/rpc"
 
 SYMBOLS = ["\u03b1", "\u03b2", "\u03b3", "\u03b4", "\u03b5", "\u03b6", "\u03b7", "\u03b8",
            "\u03bb", "\u03bc", "\u03c0", "\u03c3", "\u03c6", "\u03c8", "\u03a9", "\u039e"]
@@ -84,12 +88,26 @@ def shuffle(rng, items):
     return items
 
 
-def derive(epoch):
-    h = hashlib.sha256(("2050-twin-proof-scramble:" + str(epoch)).encode()).digest()
+def derive(epoch, seed=None):
+    # LOCK [S4]: from SEED_EPOCH on, the alphabet and the set derive
+    # from the epoch PLUS the live Avalanche seed block hash (64
+    # lowercase hex chars, no 0x). The seed block does not exist before
+    # the epoch starts, so no future board can be pre-derived. Epochs
+    # before SEED_EPOCH keep the v1 derivation (no attempts exist there).
+    if epoch >= SEED_EPOCH:
+        if not seed:
+            raise ValueError("seed required for epoch >= %d" % SEED_EPOCH)
+        seed = seed.lower().removeprefix("0x")
+        if len(seed) != 64 or any(c not in "0123456789abcdef" for c in seed):
+            raise ValueError("seed must be 64 lowercase hex characters")
+        suffix = ":" + seed
+    else:
+        suffix = ""
+    h = hashlib.sha256(("2050-twin-proof-scramble:" + str(epoch) + suffix).encode()).digest()
     key = str(int.from_bytes(h[4:12], "big") % 100000).zfill(5)
     rng = mulberry32(int.from_bytes(h[0:4], "big"))
     alphabet = shuffle(rng, SYMBOLS)[:10]  # alphabet[d] = symbol for digit d
-    hs = hashlib.sha256(("2050-twin-proof-set:" + str(epoch)).encode()).digest()
+    hs = hashlib.sha256(("2050-twin-proof-set:" + str(epoch) + suffix).encode()).digest()
     rng2 = mulberry32(int.from_bytes(hs[0:4], "big"))
     # plant 8 numbers summing to 112: 7 distinct from 4..20, 8th = 112 - sum
     # LOCK [S3]: if the filler pool (FILLER_LO..40 minus planted) is short
@@ -121,12 +139,73 @@ def decode(board, alphabet):
     return [int("".join(inv[ch] for ch in token)) for token in board]
 
 
+def _rpc_call(rpc_url, method, params):
+    # The public RPC drops connections transiently (seen live) — retry.
+    body = json.dumps({"jsonrpc": "2.0", "id": 1,
+                       "method": method, "params": params}).encode()
+    req = urllib.request.Request(rpc_url, data=body,
+                                 headers={"Content-Type": "application/json"})
+    last = None
+    time.sleep(0.3)
+    for attempt in range(3):
+        try:
+            with urllib.request.urlopen(req, timeout=15) as resp:
+                out = json.load(resp)
+            if "error" in out:
+                raise RuntimeError("rpc %s: %s" % (method, out["error"]))
+            return out["result"]
+        except Exception as exc:  # noqa: BLE001 - retry transient drops
+            last = exc
+            time.sleep(1)
+    raise RuntimeError("rpc %s failed after 3 tries: %s" % (method, last))
+
+
+def _block_ts(rpc_url, number):
+    b = _rpc_call(rpc_url, "eth_getBlockByNumber", [hex(number), False])
+    if b is None:
+        return None, None
+    return int(b["timestamp"], 16), b["hash"]
+
+
+def seed_for_epoch(epoch, rpc_url=None):
+    """LOCK [S4]: the seed for `epoch` is the hash of the FIRST
+    Avalanche C-Chain block with timestamp >= epoch start (epoch*30).
+    Direct estimate (~2s/block from the tip) plus a 1-block walk —
+    2-5 RPC calls, no binary search. Returns (seed_hex_no_0x,
+    block_number). Raises RuntimeError if no such block exists yet or
+    the RPC fails — the caller fails closed."""
+    rpc_url = rpc_url or DEFAULT_RPC
+    start = epoch * 30
+    latest = int(_rpc_call(rpc_url, "eth_blockNumber", []), 16)
+    latest_ts, _ = _block_ts(rpc_url, latest)
+    if latest_ts is None or latest_ts < start:
+        raise RuntimeError("seed block for epoch %d not mined yet" % epoch)
+    cand = max(0, latest - max(0, (latest_ts - start) // 2))
+    cts, _ = _block_ts(rpc_url, cand)
+    if cts >= start:
+        while cand > 0:
+            pts, _ = _block_ts(rpc_url, cand - 1)
+            if pts < start:
+                break
+            cand -= 1
+    else:
+        while True:
+            cand += 1
+            if cand > latest:
+                raise RuntimeError("seed block for epoch %d not found" % epoch)
+            cts, _ = _block_ts(rpc_url, cand)
+            if cts >= start:
+                break
+    _, h = _block_ts(rpc_url, cand)
+    return h.lower().removeprefix("0x"), cand
+
+
 def current_epoch(now=None):
     now = time.time() if now is None else now
     return int(now // 30)
 
 
-def verify(epoch, eight, now=None):
+def verify(epoch, eight, now=None, rpc_url=None, seed=None):
     """Verify a Gate 6 submission: eight decoded numbers solved under
     `epoch`. Returns (ok, reason). Checks: 8 distinct numbers, all
     members of the epoch's displayed set, sum == 112 exactly — AND,
@@ -144,7 +223,22 @@ def verify(epoch, eight, now=None):
         return False, f"scramble_epoch_stale: epoch {epoch} is past, live epoch is {live}"
     if epoch > live:
         return False, f"scramble_epoch_not_yet_open: epoch {epoch} is future, live epoch is {live}"
-    d = derive(epoch)
+    # LOCK [S4]: seeded epochs re-derive the seed from the chain.
+    if epoch >= SEED_EPOCH:
+        if seed is None:
+            last_exc = None
+            for _attempt in range(3):
+                try:
+                    seed, _ = seed_for_epoch(epoch, rpc_url)
+                    break
+                except Exception as exc:  # noqa: BLE001 - retry the flap
+                    last_exc = exc
+                    time.sleep(3)
+            else:
+                return False, f"scramble_seed_unreadable_fail_closed: {last_exc}"
+        d = derive(epoch, seed)
+    else:
+        d = derive(epoch)
     if any(n not in d["set32"] for n in eight):
         return False, "a number is not in the displayed set for this epoch"
     if sum(eight) != 112:
@@ -245,6 +339,24 @@ def self_test():
     ok, reason = verify(59900802, find_solution(derive(59900802)["set32"]),
                         now=now)
     assert not ok and "not_yet_open" in reason, reason
+    # 2b. LOCK [S4]: seeded derivation is deterministic per (epoch,
+    # seed) and changes with the seed; seed required at/after SEED_EPOCH.
+    seed_a = "ab" * 32
+    seed_b = "cd" * 32
+    da1 = derive(SEED_EPOCH, seed_a)
+    da2 = derive(SEED_EPOCH, seed_a)
+    assert da1 == da2
+    db = derive(SEED_EPOCH, seed_b)
+    assert db["set32"] != da1["set32"] or db["board"] != da1["board"]
+    assert find_solution(da1["set32"]) is not None
+    try:
+        derive(SEED_EPOCH)
+        raise AssertionError("seed must be required")
+    except ValueError:
+        pass
+    ok, _ = verify(SEED_EPOCH, find_solution(da1["set32"]),
+                   now=SEED_EPOCH * 30 + 5, seed=seed_a)
+    assert ok
     # 3. work binding: a nonce ground for one solution/epoch does not
     #    validate for another solution or another epoch
     pb = b"test-pass-canonical-bytes"
@@ -253,7 +365,7 @@ def self_test():
     other = find_solution([n for n in d["set32"] if n != sol[0]] + [sol[0]])
     assert not check_work(nonce, pb, sol, 59900802, 8)  # other epoch
     assert not check_work(nonce, b"other-pass-bytes", sol, 59900801, 8)
-    print("SELF-TEST OK: derive/decode/solve, wall-clock epochs, work binding")
+    print("SELF-TEST OK: derive/decode/solve, wall-clock epochs, work binding, live seed")
 
 
 if __name__ == "__main__":
@@ -261,11 +373,21 @@ if __name__ == "__main__":
     if len(sys.argv) >= 10:
         epoch = int(sys.argv[1])
         eight = [int(x) for x in sys.argv[2:10]]
-        d = derive(epoch)
+        seed = None
+        if epoch >= SEED_EPOCH:
+            seed = args[args.index("--seed") + 1] if "--seed" in args else None
+            if seed is None:
+                rpc = args[args.index("--rpc") + 1] if "--rpc" in args else None
+                seed, blk = seed_for_epoch(epoch, rpc)
+                print("seed block:", blk, "seed:", seed)
+        d = derive(epoch, seed)
         print("epoch:", d["epoch"], "key:", d["key"])
         print("alphabet:", " ".join("%d->%s" % (i, s) for i, s in enumerate(d["alphabet"])))
         print("board:", " ".join(d["board"]))
-        ok, reason = verify(epoch, eight)
+        ok, reason = verify(epoch, eight,
+                            rpc_url=(args[args.index("--rpc") + 1]
+                                     if "--rpc" in args else None),
+                            seed=seed)
         print(reason)
         args = sys.argv[10:]
         if "--nonce" in args:
