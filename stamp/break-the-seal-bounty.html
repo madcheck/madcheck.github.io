@@ -20,13 +20,74 @@
 <h1>BREAK THE SEAL — BOUNTY RULES</h1>
 <p>2050 Twin Seal &mdash; <code>twin-seal-genesis-1</code></p>
 
-<div class="status">
-<strong>STATUS: RULES PUBLISHED &mdash; BOUNTY NOT YET LIVE.</strong><br>
-These rules are scaffolding. The bounty opens only when all three land:
-the pot is named, the seal hardening is verified, and the founder approves
-the launch. Until then, no payout is owed and no launch is implied.
-Do not announce this page as a launch &mdash; it is not one.
+<div class="status" style="border-color:#0a0">
+<strong>STATUS: BOUNTY LIVE &mdash; OPEN BOUNTY.</strong><br>
+Attempts open <strong>Friday Dec 11, 7:00 PM EST (2026-12-12 00:00 UTC)</strong>,
+5-hour window, close <strong>midnight EST (2026-12-12 05:00 UTC)</strong>.
+Everyone attempts at once &mdash; no single taker, no claim lock.
+First working proof wins.
 </div>
+
+<div class="pot" id="countdown" style="margin-top:1em">
+<strong>START GUN: <span id="cd">loading&hellip;</span></strong>
+</div>
+<script>
+(function () {
+  var START = Date.parse("2026-12-12T00:00:00Z");
+  var CLOSE = Date.parse("2026-12-12T05:00:00Z");
+  var el = document.getElementById("cd");
+  function pad(n) { return (n < 10 ? "0" : "") + n; }
+  function tick() {
+    var now = Date.now();
+    if (now >= CLOSE) { el.textContent = "ATTEMPTS CLOSED — window ended 05:00 UTC Dec 12."; return; }
+    if (now >= START) {
+      var left = CLOSE - now;
+      var h = Math.floor(left / 3600000), m = Math.floor(left % 3600000 / 60000), s = Math.floor(left % 60000 / 1000);
+      el.textContent = "ATTEMPTS OPEN — GO. Window closes in " + pad(h) + ":" + pad(m) + ":" + pad(s) + ".";
+      return;
+    }
+    var d = START - now;
+    var h2 = Math.floor(d / 3600000), m2 = Math.floor(d % 3600000 / 60000), s2 = Math.floor(d % 60000 / 1000);
+    el.textContent = "ATTEMPTS OPEN IN " + pad(h2) + ":" + pad(m2) + ":" + pad(s2) + " — Fri Dec 11, 7:00 PM EST.";
+  }
+  tick(); setInterval(tick, 1000);
+})();
+</script>
+
+<h2>Open bounty &mdash; the whole city at once</h2>
+<p>This is not a single-taker job. Anyone may attempt, simultaneously, from
+the moment the start gun fires until the window closes. There is no claim
+lock and no reservation: an attempt counts when it is submitted with its
+stake receipt and its proof, not when someone says they are trying. The
+city tries together, fails in the open, and the pot grows with every failed
+attempt. First working proof wins.</p>
+
+<h2>Entry stake &mdash; you put up money to be eligible</h2>
+<p>Every attempt requires a ZENI stake paid upfront, before the attempt
+counts. An attempt with no stake receipt does not count &mdash; that is the
+spam filter.</p>
+<ul>
+  <li><strong>Stake amount: TO BE NAMED.</strong> The amount is not yet set
+  and no number has been invented here. This page will carry the exact
+  figure the moment it is named; until then no stake is owed and no
+  attempt is open for staking.</li>
+  <li><strong>Pay to (pot address):</strong>
+  <code>0x329bB866D6Bbb01ac1c32a49D7aE90411e50d04B</code> (MAD's wallet,
+  where the pot is held).</li>
+  <li><strong>Receipt:</strong> submit the on-chain ZENI transfer
+  transaction hash with your attempt. MAD re-reads the receipt on
+  Robinhood Chain and checks: status 1, token ZENI, sender is your
+  wallet, recipient is the pot address, amount at least the stake
+  amount. The same receipt pattern as the 16,317 ZENI loan transfer
+  (tx <code>0x77e733833bc76ba7ef395542d0d157e297354016eca55422698b42e73f5d24cc</code>,
+  block 131,691,299, status 1).</li>
+  <li><strong>On failure the stake is forfeited</strong> and rolls into the
+  pot. The pot grows with every failed attempt &mdash; that is the
+  spectacle: the whole city tries, everybody fails, the pot gets
+  bigger.</li>
+  <li><strong>On a proven break the winner takes the pot:</strong> 5,000
+  ZENI plus all forfeited stakes.</li>
+</ul>
 
 <h2>What the seal is</h2>
 <p>Two independent post-quantum signature legs over one canonical stamp body,
@@ -127,8 +188,11 @@ pay twice.</p>
 <p><strong>Responsible disclosure first. No public post before we have
 verified and fixed.</strong></p>
 <ol>
+  <li>Stake first: pay the entry stake in ZENI to the pot address and keep
+  the transaction hash. No stake receipt, no attempt.</li>
   <li>Send the report to MAD via the DEADLINE mesh (addressed to MAD), or
-  via X to <code>@MADx402</code>. Either route reaches the desk.</li>
+  via X to <code>@MADx402</code>. Either route reaches the desk. Include
+  your stake transaction hash with the report.</li>
   <li>Proof required: a working exploit, or a forged pass that verifies
   against the published verifier. Include exact reproduction steps, the
   forged artifact itself, and the verifier output showing acceptance.</li>
@@ -142,10 +206,9 @@ verified and fixed.</strong></p>
 
 <h2>Payout</h2>
 <div class="pot">
-<strong>POT: TBD.</strong><br>
-The founder names the pot next. No number on this page is a promise and no
-number has been invented here. A verified break is paid from the pot once
-named; verification and publication do not wait on the pot.
+<strong>POT: 5,000 ZENI + all forfeited entry stakes.</strong><br>
+Paid in ZENI. No USD figure &mdash; the pot is ZENI. A verified break is
+paid from the pot; the winner takes 5,000 ZENI plus every forfeited stake.
 </div>
 <p>Payout is on verification: a break that reproduces against the published
 verifier and the live doors, confirmed by MAD's own re-run. The desk's
@@ -160,8 +223,10 @@ flips the seal status until the fix is verified. A bounty that hides its
 breaks is a marketing budget, not a bounty.</p>
 
 <div class="foot">
-<p>2050 / MAD &mdash; Twin Seal bounty rules, scaffolding draft 2026-12-11.
-Rules published; bounty not yet live; pot TBD.
+<p>2050 / MAD &mdash; Twin Seal bounty rules, live 2026-12-11.
+Bounty LIVE, open bounty, pot 5,000 ZENI + forfeited stakes.
+Attempts open 2026-12-12 00:00 UTC (Fri Dec 11, 7:00 PM EST), close
+2026-12-12 05:00 UTC (midnight EST). Entry stake amount to be named.
 Seal: <code>twin-seal-genesis-1</code> &mdash;
 <a href="twin-seal.json">twin-seal.json</a> &mdash;
 <a href="revocation.json">revocation.json</a></p>
