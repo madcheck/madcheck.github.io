@@ -26,5 +26,6 @@
  "epoch": 1,
  "revoked_stamp_ids": [],
  "revoked_epochs": [],
- "revoked_key_ids": []
+ "revoked_key_ids": [],
+ "revoked_delegation_ids": []
 }
