@@ -27,7 +27,8 @@ Attempts open <strong>Friday Dec 11, 7:00 PM EST (2026-12-12 00:00 UTC)</strong>
 Everyone attempts at once &mdash; no single taker, no claim lock.
 First working proof wins.<br>
 Five gates live below &mdash; TARGET, NONCE, HASH CHAIN, RACE, DIFFICULTY
-ADJUSTMENT. A break must clear all five at once.
+ADJUSTMENT &mdash; plus Gate 6, THE SCRAMBLE. A break must clear all six
+at once.
 </div>
 
 <div class="pot" id="countdown" style="margin-top:1em">
@@ -35,6 +36,122 @@ ADJUSTMENT. A break must clear all five at once.
 <strong>CURRENT DIFFICULTY: <span id="diff">23 leading zero bits</span></strong>
 </div>
 <script>
+function sha256Bytes(ascii) {
+  function rr(v, a) { return (v >>> a) | (v << (32 - a)); }
+  var maxWord = Math.pow(2, 32), i, j;
+  var words = [], asciiBitLength = ascii.length * 8;
+  var hash = sha256Bytes.h = sha256Bytes.h || [], k = sha256Bytes.k = sha256Bytes.k || [];
+  var primeCounter = k.length, isComposite = {};
+  for (var candidate = 2; primeCounter < 64; candidate++) {
+    if (!isComposite[candidate]) {
+      for (i = 0; i < 313; i += candidate) isComposite[i] = candidate;
+      hash[primeCounter] = (Math.pow(candidate, 0.5) * maxWord) | 0;
+      k[primeCounter++] = (Math.pow(candidate, 1 / 3) * maxWord) | 0;
+    }
+  }
+  ascii += "\x80";
+  while (ascii.length % 64 - 56) ascii += "\x00";
+  for (i = 0; i < ascii.length; i++) {
+    j = ascii.charCodeAt(i);
+    if (j >> 8) return null;
+    words[i >> 2] |= j << ((3 - i) % 4) * 8;
+  }
+  words[words.length] = ((asciiBitLength / maxWord) | 0);
+  words[words.length] = (asciiBitLength);
+  for (j = 0; j < words.length;) {
+    var w = words.slice(j, j += 16), oldHash = hash;
+    hash = hash.slice(0, 8);
+    for (i = 0; i < 64; i++) {
+      var w15 = w[i - 15], w2 = w[i - 2];
+      var a = hash[0], e = hash[4];
+      var temp1 = hash[7]
+        + (rr(e, 6) ^ rr(e, 11) ^ rr(e, 25))
+        + ((e & hash[5]) ^ ((~e) & hash[6]))
+        + k[i]
+        + (w[i] = (i < 16) ? w[i] : (
+            w[i - 16]
+            + (rr(w15, 7) ^ rr(w15, 18) ^ (w15 >>> 3))
+            + w[i - 7]
+            + (rr(w2, 17) ^ rr(w2, 19) ^ (w2 >>> 10))
+          ) | 0);
+      var temp2 = (rr(a, 2) ^ rr(a, 13) ^ rr(a, 22))
+        + ((a & hash[1]) ^ (a & hash[2]) ^ (hash[1] & hash[2]));
+      hash = [(temp1 + temp2) | 0].concat(hash);
+      hash[4] = (hash[4] + temp1) | 0;
+    }
+    for (i = 0; i < 8; i++) { hash[i] = (hash[i] + oldHash[i]) | 0; }
+  }
+  var out = [];
+  for (i = 0; i < 8; i++) for (j = 3; j + 1; j--) out.push((hash[i] >> (j * 8)) & 255);
+  return out;
+}
+
+function mulberry32(a) {
+  return function () {
+    a = (a + 0x6D2B79F5) | 0;
+    var t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function shuffle(rng, items) {
+  items = items.slice();
+  for (var i = items.length - 1; i > 0; i--) {
+    var j = Math.floor(rng() * (i + 1));
+    var tmp = items[i]; items[i] = items[j]; items[j] = tmp;
+  }
+  return items;
+}
+
+var SYMBOLS = ["\u03b1", "\u03b2", "\u03b3", "\u03b4", "\u03b5", "\u03b6", "\u03b7", "\u03b8",
+               "\u03bb", "\u03bc", "\u03c0", "\u03c3", "\u03c6", "\u03c8", "\u03a9", "\u039e"];
+
+function be32(bytes, off) {
+  return ((bytes[off] << 24) | (bytes[off + 1] << 16) | (bytes[off + 2] << 8) | bytes[off + 3]) >>> 0;
+}
+
+function derive(epoch) {
+  var h = sha256Bytes("2050-twin-proof-scramble:" + epoch);
+  var keyNum = 0;
+  for (var i = 4; i < 12; i++) keyNum = (keyNum * 256 + h[i]) % 100000;
+  var key = ("00000" + keyNum).slice(-5);
+  var rng = mulberry32(be32(h, 0));
+  var alphabet = shuffle(rng, SYMBOLS).slice(0, 10);
+  var hs = sha256Bytes("2050-twin-proof-set:" + epoch);
+  var rng2 = mulberry32(be32(hs, 0));
+  var planted;
+  for (;;) {
+    var pool = shuffle(rng2, [4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]);
+    var pick = pool.slice(0, 7);
+    var s = 0; for (var k = 0; k < 7; k++) s += pick[k];
+    var eighth = 112 - s;
+    if (eighth >= 1 && eighth <= 40 && pick.indexOf(eighth) === -1) { planted = pick.concat([eighth]); break; }
+  }
+  var remaining = [];
+  for (var n = 1; n <= 40; n++) if (planted.indexOf(n) === -1) remaining.push(n);
+  var fillers = shuffle(rng2, remaining).slice(0, 24);
+  var set32 = shuffle(rng2, planted.concat(fillers));
+  var board = set32.map(function (num) {
+    return String(num).split("").map(function (ch) { return alphabet[parseInt(ch, 10)]; }).join("");
+  });
+  return { epoch: epoch, key: key, alphabet: alphabet, set32: set32, board: board };
+}
+
+
+var scLastEpoch = -1;
+function renderScramble(now) {
+  var epoch = Math.floor(now / 1000 / 30);
+  var secsLeft = 30 - (Math.floor(now / 1000) % 30);
+  document.getElementById("sc-count").textContent = secsLeft + "s";
+  if (epoch === scLastEpoch) return;
+  scLastEpoch = epoch;
+  var d = derive(epoch);
+  document.getElementById("sc-epoch").textContent = epoch;
+  document.getElementById("sc-key").textContent = d.key;
+  document.getElementById("sc-alpha").textContent = d.alphabet.map(function (s, i) { return i + "->" + s; }).join(" ");
+  document.getElementById("sc-board").textContent = d.board.join(" ");
+}
 (function () {
   var START = Date.parse("2026-12-12T00:00:00Z");
   var CLOSE = Date.parse("2026-12-12T05:00:00Z");
@@ -49,6 +166,7 @@ ADJUSTMENT. A break must clear all five at once.
   function tick() {
     var now = Date.now();
     diff.textContent = bits(now) + " leading zero bits";
+    renderScramble(now);
     if (now >= CLOSE) { el.textContent = "ATTEMPTS CLOSED — window ended 05:00 UTC Dec 12."; return; }
     if (now >= START) {
       var left = CLOSE - now;
@@ -64,9 +182,9 @@ ADJUSTMENT. A break must clear all five at once.
 })();
 </script>
 
-<h2>FIVE GATES &mdash; the remix</h2>
-<p>Five proof-of-work elements, remixed into the bounty. Every one of them
-is live from the start gun. A break must clear all five gates at once
+<h2>SIX GATES &mdash; the remix</h2>
+<p>Six proof-of-work elements, remixed into the bounty. Every one of them
+is live from the start gun. A break must clear all six gates at once
 &mdash; miss any one and the attempt does not count.</p>
 
 <h3>Gate 1 &mdash; TARGET: binary, no close enough</h3>
@@ -180,6 +298,72 @@ survives inside the window. Survival makes the seal look stronger
 <p>Difficulty is read at submission time: an attempt submitted in an hour
 must meet that hour's bit count. The live difficulty is shown above in
 the start-gun box and updates every second.</p>
+
+<h3>Gate 6 &mdash; THE SCRAMBLE: decrypt the alphabet, solve in 30 seconds</h3>
+<div class="pot" id="scramble" style="margin-top:1em">
+<strong>SCRAMBLE BOARD &mdash; EPOCH <span id="sc-epoch">loading&hellip;</span></strong><br>
+KEY: <code id="sc-key">loading&hellip;</code> &nbsp; ROTATES IN: <span id="sc-count">loading&hellip;</span><br>
+ALPHABET: <span id="sc-alpha">loading&hellip;</span><br>
+BOARD: <span id="sc-board">loading&hellip;</span>
+</div>
+<p><strong>Stack order for an attempt:</strong> pay the stake &rarr; grind
+the nonce &rarr; decrypt the alphabet &rarr; solve the 8-of-32 sum to 112
+inside the 30-second window &rarr; present the hash chain &rarr; hit the
+target. All inside the 5-hour race, difficulty tightening hourly.</p>
+<p>The board shows <strong>32 numbers</strong>. Find <strong>8 of them
+that sum to exactly 112</strong>. The set is generated so at least one
+valid 8-subset exists &mdash; and the set <strong>re-rolls with every
+rotation</strong>, so a solve under one alphabet does not carry to the
+next.</p>
+<p>The numbers are <strong>not shown in plain digits</strong>. They are
+encoded in a <strong>cryptographic alphabet</strong>: a substitution
+mapping (digits 0&ndash;9 &rarr; symbols) keyed by a numeric seed string
+&mdash; the KEY above. The key is a 5-digit number string that changes
+every window: it might read <code>68914</code> in one window and
+<code>13254</code> in the next. You must decrypt the alphabet to even
+read the numbers, and the numbers are a math problem on top of it:
+decrypt it from the alphabet to even understand the message.</p>
+<p>The alphabet <strong>re-scrambles every 30 seconds</strong>: a new
+mapping every 30 seconds, seeded deterministically from the 30-second
+epoch, so anyone can re-derive it for a given epoch after the fact. When
+the alphabet rotates, the whole board re-encodes and the 32-number set
+re-rolls. <strong>Time limit:</strong> you must submit the 8-number
+solution inside the current 30-second alphabet window. If the alphabet
+rotates mid-solve, you start over under the new mapping.</p>
+<ul>
+  <li><strong>Derivation (public, deterministic):</strong>
+  epoch = floor(unix_seconds / 30).
+  <code>h = SHA-256("2050-twin-proof-scramble:" + epoch)</code> &mdash;
+  KEY = first 5 decimal digits of int(h[4:12]) mod 100000, zero-padded.
+  Alphabet = Fisher-Yates shuffle of 16 symbols
+  (&alpha; &beta; &gamma; &delta; &epsilon; &zeta; &eta; &theta;
+  &lambda; &mu; &pi; &sigma; &phi; &psi; &Omega; &Xi;) with mulberry32
+  seeded by int(h[0:4]), first 10 symbols map digits 0&ndash;9.
+  <code>hs = SHA-256("2050-twin-proof-set:" + epoch)</code> &mdash; the
+  32-number set is drawn from 1&ndash;40 with mulberry32 seeded by
+  int(hs[0:4]): 8 planted numbers summing to exactly 112, plus 24
+  distinct fillers, all 32 distinct, shuffled.</li>
+  <li><strong>Verification (public, deterministic):</strong> the
+  submission carries the 8 decoded numbers + the alphabet epoch solved
+  under. The verifier re-derives the alphabet and the set for that
+  epoch, checks the decode against the displayed encoding, checks all 8
+  numbers are members of the displayed set and all distinct, and checks
+  sum == 112 exactly. Any failure voids the attempt (stake still
+  forfeited). Runnable verifier, no secrets:
+  <a href="scramble-verify.py">scramble-verify.py</a> &mdash;
+  <code>python3 scramble-verify.py &lt;epoch&gt; &lt;n1&gt; &hellip; &lt;n8&gt;</code>.</li>
+  <li><strong>Submission window:</strong> the epoch claimed must be the
+  epoch in force at the desk's receipt time. A solution that arrives
+  after its epoch has rotated is void, even if the numbers were right
+  under the old alphabet.</li>
+  <li><strong>Honest note on precomputation:</strong> the derivation is
+  public and deterministic from the epoch number, so a prepared attacker
+  can pre-derive a future alphabet and set. What they cannot do is
+  submit it outside its window: the solution only counts if it arrives
+  inside the 30-second epoch it was solved under, with the stake
+  receipt, nonce work, and hash chain attached. The window is enforced
+  at submission, not by secrecy.</li>
+</ul>
 
 <h2>Open bounty &mdash; the whole city at once</h2>
 <p>This is not a single-taker job. Anyone may attempt, simultaneously, from
@@ -323,12 +507,14 @@ verified and fixed.</strong></p>
   <li>Proof required: a working exploit, or a forged pass that verifies
   against the published verifier. Include exact reproduction steps, the
   forged artifact itself, and the verifier output showing acceptance.
-  <strong>Every submission must also carry all five gates:</strong> the
+  <strong>Every submission must also carry all six gates:</strong> the
   exact canonical pass bytes (Gate 1, both legs verifying); your fresh
   per-attempt nonce and the work digest meeting the difficulty in force
-  at submission time (Gate 2); and the full hash chain from the genesis
-  stamp through delegation 1 to the forged pass (Gate 3). A submission
-  missing any gate does not count.</li>
+  at submission time (Gate 2); the 8 decoded scramble numbers + the
+  alphabet epoch solved under, submitted inside that 30-second window
+  (Gate 6); and the full hash chain from the genesis stamp through
+  delegation 1 to the forged pass (Gate 3). A submission missing any
+  gate does not count.</li>
   <li>Do not move real funds, do not spend from any wallet but your own,
   and do not test against production wallets or live trades. Test against
   the published verifier code and the live read-only doors.</li>
@@ -360,10 +546,12 @@ breaks is a marketing budget, not a bounty.</p>
 Bounty LIVE, open bounty, pot 5,000 ZENI + forfeited stakes.
 Attempts open 2026-12-12 00:00 UTC (Fri Dec 11, 7:00 PM EST), close
 2026-12-12 05:00 UTC (midnight EST). Entry stake amount to be named.
-Five gates live: TARGET (binary, both legs) / NONCE (23 leading zero bits
+Six gates live: TARGET (binary, both legs) / NONCE (23 leading zero bits
 at open, +1/hour, 28 at close) / HASH CHAIN (genesis &rarr; delegation 1
 &rarr; forged pass) / RACE (everyone at once, first valid proof takes it)
- / DIFFICULTY ADJUSTMENT (survival tightens the bar).
+ / DIFFICULTY ADJUSTMENT (survival tightens the bar) / THE SCRAMBLE
+(32 numbers, 8 sum to 112, cryptographic alphabet, re-scrambles every
+30 seconds).
 Seal: <code>twin-seal-genesis-1</code> &mdash;
 <a href="twin-seal.json">twin-seal.json</a> &mdash;
 <a href="revocation.json">revocation.json</a></p>
