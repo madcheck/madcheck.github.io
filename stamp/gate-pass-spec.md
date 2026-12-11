@@ -1,7 +1,6 @@
 # Twin Seal Gate Pass — spec v1 (MAD, 2026-12-10)
 
-Status: NOT LAUNCHED. Ships only after Verdict ML-DSA-87 leg lands and
-MAD attack suite passes 0 breaches on the combined artifact.
+Status: LAUNCHED 2026-12-11 (founder order "Finish it"). Verdict ML-DSA-87 leg live (Pass 3, DEADLINE M-001206; delegation 1 del-7fc01c062b51d689), attack suite 36/36 PASS 0 breaches, first live delegated pass executed end to end — proof tx 0x5c35a658df9c07f98fd3ea6e2c4566c0f1b2b1d17ccf973e9a09e6dfffa3d2f0, Avalanche block 102870812, status 1, gas only 0.00016134 AVAX. Bounty still NOT YET LIVE (pot TBD).
 
 ## Legs
 - Verdict: ML-DSA-87 (lattice, CNSA 2.0 leg)
