@@ -136,8 +136,14 @@ def verify_stamp(doc, pinned, revocation, now=None):
 
 
 def check_gate_pass(doc, pinned, revocation, wallet, chain_id, amount_usd,
-                    merkle_root, now=None):
-    """Per-trade check. Return (allow: bool, reasons). Any doubt => no trade."""
+                    merkle_root, now=None, spent=None):
+    """Per-trade check. Return (allow: bool, reasons). Any doubt => no trade.
+
+    spent (optional, set of pass body_sha256 hex): when supplied, a pass
+    whose hash is already spent is denied with pass_already_used_replay.
+    Without it the checker is stateless and the same pass authorizes
+    unlimited trades inside its 15-minute window — see gate_controls.py.
+    """
     reasons = []
     now = datetime.now(timezone.utc).timestamp() if now is None else now
     if revocation is None:
@@ -171,6 +177,8 @@ def check_gate_pass(doc, pinned, revocation, wallet, chain_id, amount_usd,
         reasons.append("revocation_epoch_changed_reverify")
     if body["stamp_id"] in revocation.get("revoked_stamp_ids", []):
         reasons.append("stamp_revoked_cached_pass_void")
+    if spent is not None and doc.get("body_sha256") in spent:
+        reasons.append("pass_already_used_replay")
     try:
         msg = canonical(body)
     except Exception:

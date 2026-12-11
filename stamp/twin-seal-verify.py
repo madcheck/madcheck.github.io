@@ -23,7 +23,13 @@ ap.add_argument("--revocation", default="https://madcheck.xyz/stamp/revocation.j
 a = ap.parse_args()
 doc = json.load(open(a.stamp))
 try:
-    rev = json.load(urllib.request.urlopen(a.revocation, timeout=15))
+    # No-cache request: the revocation door is served with
+    # Cache-Control: max-age=600 by GitHub Pages; a plain fetch could
+    # read a 10-minute-old edge copy. No local cache, no fallback copy.
+    req = urllib.request.Request(a.revocation, headers={
+        "Cache-Control": "no-cache", "Pragma": "no-cache",
+        "User-Agent": "twin-seal-verify/1.0 (+https://madcheck.xyz)"})
+    rev = json.load(urllib.request.urlopen(req, timeout=15))
     rev = {"epoch": rev.get("epoch", 1),
            "revoked_stamp_ids": rev.get("revoked_stamp_ids", []),
            "revoked_epochs": rev.get("revoked_epochs", []),
