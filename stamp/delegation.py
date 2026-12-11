@@ -1,59 +1,45 @@
 #!/usr/bin/env python3
-"""Delegated issuance for Twin Seal gate passes (spec: delegated-issuance-spec.md).
+"""Delegated issuance for Twin Seal gate passes — ULTIMATE LOCK (hardened).
 
-Problem it fixes: spec v1 needs Verdict live to sign EVERY pass's unique
-bytes inside its 15-minute window. Passes 1-2 died unsigned; Pass 3 only
-landed because Verdict was watching. A sellable gate cannot depend on the
-other desk being at the keyboard.
+Drop-in hardened copy of the published delegation.py (orig/ keeps the
+published original untouched). Same delegation design, same 24-hour window,
+same scope discipline — plus the lock changes below, each marked LOCK.
 
-Design: Verdict signs ONE delegation certificate with ML-DSA-87 key
-verdict-pq-87-1 (24-HOUR validity, tight scope). Each pass then carries
-MAD's fresh SLH-DSA signature over its exact body (unchanged) PLUS the
-delegation certificate. The checker verifies the MAD leg fresh, the
-delegation signature against the pinned Verdict key, the delegation
-window, the delegation revocation list, the pass inside the delegation's
-scope, and the 15-minute pass window still enforced.
+LOCK changes vs published delegation.py:
+  [L4] check_delegated_gate_pass now REQUIRES a GateState (spent set +
+       daily accumulator). No state -> gate_state_missing_fail_closed.
+       The published checker was stateless: a legitimately issued $100
+       pass replayed 11x ($1,100) with no daily-limit reason ever
+       appearing (pre-open break test, Hole 2). The check AND the record
+       happen under one GateState transaction lock, so two concurrent
+       presentations of the same pass cannot both allow (anti-race).
+  [L5] Daily cap enforced inside the checker: authorized spend per
+       (wallet, UTC day) is accumulated in GateState; used + amount >
+       scope max_daily_usd -> over_daily_limit. The $1,000/day cap is
+       accounting no longer — it is enforced at the gate, from the
+       delegation scope, at authorization time.
+  [L3] The spent key is the RECOMPUTED sha256 of the canonical pass
+       body. (The delegated path already verified the doc's body_sha256
+       field against the recomputed hash; the lock keeps that check and
+       additionally never lets the field BE the key.)
 
-WINDOW — 24h, not 7d. Evaluated explicitly in the spec: the window is
-the only HARD bound on a compromised MAD issuer, because the $1,000/day
-cap is enforced by MAD's issuance accounting, not by the stateless
-checker — a compromised issuer would not enforce it on itself. So
-exposure scales with window length: 24h bounds it to one day of
-issuance; 7d multiplies it by seven for the same daily chore saved.
-Verdict signed Pass 3 within ~3 minutes of the request and is in the
-room daily, so a once-a-day signature is realistic. A missed day halts
-issuance (fail closed) rather than opening exposure. 24h is the cap;
-any longer needs a spec change both desks agree to.
+The v1 hole (spent check trusting an unverified doc field) does not
+exist in this path — the delegated checker always verified the field —
+but the key derivation is now recomputed-hash-only as a belt under
+the braces.
 
-HONEST TRADEOFF — read the spec before using this: per-pass dual
-attestation is NOT preserved. In v1 every pass carries a fresh ML-DSA-87
-signature from Verdict over that pass's exact bytes, so a compromised
-MAD key alone could never mint a valid pass. Under delegation, Verdict
-attests once per 24 hours to a scope, and each pass carries only MAD's
-fresh signature. A compromised MAD SLH key inside the delegation window
-could mint passes up to the scope limits ($100/trade, one named wallet,
-Avalanche only) until the delegation is revoked — the $1,000/day cap is
-accounting, not cryptography, so the 24h window is the real bound.
-That is why the scope is tight, the validity is 24 hours, and
-revocation rides the existing revocation door. The delegation JSON alone
-is useless without MAD's secret — it authorizes only passes signed by
-mad-slh-1. The stronger end-state is a Verdict-run signing service
-(spec section 6): per-pass fresh dual signatures, no delegation, no new
-trust object. Delegation is the bridge until that service exists.
-
-Revocation rides the EXISTING revocation door (madcheck.xyz/stamp/
-revocation.json, same fetch, same epoch discipline). The door today has
-no field that can express a delegation revocation — revoking a key or an
-epoch would kill the whole stamp, not one delegation. Minimal extension
-(one additive line, backward compatible): "revoked_delegation_ids": [].
-Until the door carries that field, the checker FAILS CLOSED on delegated
-passes with delegation_revocation_unreadable. The door update is a
-deployment prerequisite, not part of this code.
+No new secrets, no new trusted parties, no private keys.
 """
 import hashlib, json, os
 from datetime import datetime, timedelta, timezone
 
 from twin_seal import canonical, LEGS
+
+try:
+    from gate_state import GateStateError
+except Exception:
+    class GateStateError(Exception):
+        pass
 
 DELEGATION_TYPE = "2050-twin-seal-delegation"
 DELEGATION_VERSION = 1
@@ -82,6 +68,10 @@ def _ts(s):
 
 def _fmt(dt):
     return dt.strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def _utc_day(now):
+    return datetime.fromtimestamp(now, timezone.utc).strftime("%Y-%m-%d")
 
 
 def delegation_id_for(body):
@@ -239,23 +229,18 @@ def _verify_mad_leg(doc, mad_pin, msg, reasons):
         reasons.append("mad_signature_invalid")
 
 
-def check_delegated_gate_pass(doc, pinned, revocation, wallet, chain_id,
-                              amount_usd, merkle_root, now=None):
-    """Per-trade check for a DELEGATED pass. Returns (allow, reasons).
-    Any doubt => no trade. Same fail-closed discipline as v1.
+def _check_delegated_inner(doc, pinned, revocation, wallet, chain_id,
+                           amount_usd, merkle_root, now, tx):
+    """Inner delegated per-trade check. Runs with the GateState
+    transaction lock already held by the caller. Returns (allow, reasons).
 
-    Order of checks: revocation readability first (a pass must never
-    validate while its revocation list is unreadable), then the pass
-    body, then the delegation certificate, then the scope binding,
-    then the fresh MAD leg.
+    The spent/daily record happens ONLY at the end, and ONLY when every
+    other check passed — under the same lock that serialized the check.
     """
     reasons = []
-    now = datetime.now(timezone.utc).timestamp() if now is None else now
     if revocation is None:
         return False, ["revocation_unreadable_fail_closed"]
-    # The door MUST carry the delegation revocation list. The live door
-    # today does not — until the one-line extension lands, delegated
-    # passes fail closed here, by design, never by accident.
+    # The door MUST carry the delegation revocation list.
     revoked_dels = revocation.get("revoked_delegation_ids")
     if not isinstance(revoked_dels, list):
         return False, ["delegation_revocation_unreadable"]
@@ -291,6 +276,7 @@ def check_delegated_gate_pass(doc, pinned, revocation, wallet, chain_id,
 
     # --- Delegation certificate: present, bound to this pass, valid. ---
     delegation = doc.get("delegation")
+    scope = None
     if not isinstance(delegation, dict):
         reasons.append("delegation_missing")
         return False, reasons
@@ -299,6 +285,7 @@ def check_delegated_gate_pass(doc, pinned, revocation, wallet, chain_id,
     reasons.extend(d_reasons)
     if d_ok:
         dbody = delegation["body"]
+        scope = dbody["scope"]
         if body["delegation_id"] != dbody["delegation_id"]:
             reasons.append("delegation_binding_mismatch_rotated")
         else:
@@ -311,7 +298,6 @@ def check_delegated_gate_pass(doc, pinned, revocation, wallet, chain_id,
             except Exception:
                 reasons.append("delegation_pass_time_unreadable")
             # Scope binding: the pass may not exceed its delegation.
-            scope = dbody["scope"]
             if str(body["wallet"]).lower() not in scope["wallets"]:
                 reasons.append("wallet_out_of_delegation_scope")
             if body["chain_id"] != scope["chain_id"]:
@@ -330,7 +316,48 @@ def check_delegated_gate_pass(doc, pinned, revocation, wallet, chain_id,
         msg = canonical(body)
     except Exception:
         return False, reasons + ["pass_not_canonicalizable"]
-    if hashlib.sha256(msg).hexdigest() != doc.get("body_sha256"):
+    # LOCK [L3]: field verified against the recomputed hash, and the
+    # spent key IS the recomputed hash — the field is never the key.
+    pass_hash = hashlib.sha256(msg).hexdigest()
+    if pass_hash != doc.get("body_sha256"):
         reasons.append("pass_body_hash_mismatch")
     _verify_mad_leg(doc, (pinned or {}).get("mad"), msg, reasons)
-    return (not reasons), reasons
+    if reasons:
+        return False, reasons
+    # LOCK [L4/L5]: single-use + daily cap, enforced atomically under
+    # the transaction lock held by the caller. Only reached when the
+    # pass otherwise allows. Scope is present here (d_ok was True).
+    if scope is None:
+        return False, ["delegation_scope_unreadable"]
+    try:
+        ok, reason = tx.try_record(pass_hash, wallet, amount_usd,
+                                   scope["max_daily_usd"], _utc_day(now))
+    except GateStateError:
+        return False, ["gate_state_unreadable_fail_closed"]
+    if not ok:
+        return False, [reason]
+    return True, []
+
+
+def check_delegated_gate_pass(doc, pinned, revocation, wallet, chain_id,
+                              amount_usd, merkle_root, now=None, state=None):
+    """Per-trade check for a DELEGATED pass. Returns (allow, reasons).
+    Any doubt => no trade. Same fail-closed discipline as v1.
+
+    LOCK [L4]: state (GateState) is REQUIRED. A stateless delegated
+    gate check was the replay hole — the lock refuses to run one.
+    The check AND the record happen under one transaction lock, so two
+    concurrent presentations of the same pass cannot both allow.
+    """
+    now = datetime.now(timezone.utc).timestamp() if now is None else now
+    if revocation is None:
+        return False, ["revocation_unreadable_fail_closed"]
+    if state is None:
+        return False, ["gate_state_missing_fail_closed"]
+    try:
+        with state.transaction() as tx:
+            return _check_delegated_inner(
+                doc, pinned, revocation, wallet, chain_id, amount_usd,
+                merkle_root, now, tx)
+    except GateStateError:
+        return False, ["gate_state_unreadable_fail_closed"]

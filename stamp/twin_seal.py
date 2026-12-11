@@ -1,11 +1,37 @@
-"""2050 Twin Seal verifier + trader gate pass. Fail closed, always.
+"""2050 Twin Seal verifier + trader gate pass — ULTIMATE LOCK (hardened).
 
-ACTIVE only when BOTH legs verify over the same canonical body:
-  Verdict leg: ML-DSA-87 (lattice, CNSA 2.0 leg)
-  MAD leg:     SLH-DSA-SHAKE-256s (hash-based backup; CNSA 2.0 lists
-               LMS/XMSS for hash-based, not SLH-DSA — stated exactly)
-Pinned keys come from OUTSIDE the document. A document that pins its own
-keys proves nothing. Any unreadable check => not active, no trade.
+Drop-in hardened copy of the published twin_seal.py (orig/ keeps the
+published original untouched). Same function names, same fail-closed
+discipline, same canonical bytes — plus the lock changes below, each
+marked LOCK. The original file is NOT modified; deploy this file in its
+place (or import it as twin_seal) after review.
+
+LOCK changes vs published twin_seal.py:
+  [L1] verify_stamp now REQUIRES an anchor reader: ACTIVE means the
+       merkle root is LIVE on TwinSealAnchor (Avalanche). No anchor
+       reader -> anchor_not_checked. Reader error -> fail closed.
+       (Closes the audit's weakest link: ACTIVE proved signatures,
+       not anchoring.)
+  [L2] verify_stamp enforces the 90-day validity span (the v5 rule the
+       shared verifier lacked): expires-issued over 90d+60s ->
+       stamp_validity_over_90d. Live genesis is exactly 90 days.
+  [L3] check_gate_pass (v1): the spent check no longer trusts the
+       document's body_sha256 field at all. The field is verified
+       against the recomputed hash (pass_body_hash_mismatch if it
+       differs) and the spent key is the RECOMPUTED hash. (Closes the
+       v1 hole: spoofing one unverified field dodged the replay gate.)
+  [L4] Both gate checkers now REQUIRE a GateState (spent set + daily
+       accumulator). No state -> gate_state_missing_fail_closed.
+       Stateless gate checks were the replay hole. The check AND the
+       record happen under one GateState transaction lock, so two
+       concurrent replays cannot both pass (anti-race).
+  [L5] Daily cap enforced inside the checker: authorized spend per
+       (wallet, UTC day) is accumulated in GateState; used + amount >
+       scope max_daily_usd -> over_daily_limit. The cap is accounting
+       no longer — it is enforced at the gate.
+
+No new secrets, no new trusted parties, no private keys. Stdlib only
+besides the signature libraries (dilithium_py, pyspx) already used.
 """
 import hashlib, json, re
 from datetime import datetime, timezone
@@ -16,6 +42,18 @@ try:
 except Exception:  # missing crypto = fail closed, never fail open
     ML_DSA_87 = None
     _slh = None
+
+try:
+    from anchor import AnchorError
+except Exception:  # anchor module missing = anchor reads fail closed
+    class AnchorError(Exception):
+        pass
+
+try:
+    from gate_state import GateStateError
+except Exception:
+    class GateStateError(Exception):
+        pass
 
 LEGS = {
     "verdict": {"alg": "ML-DSA-87", "pk_bytes": 2592, "sig_bytes": 4627},
@@ -29,6 +67,7 @@ PASS_KEYS = {"type", "version", "wallet", "chain_id", "max_trade_usd",
              "stamp_id", "blind_read_hash", "merkle_root", "epoch"}
 HEX64 = re.compile(r"^[0-9a-f]{64}$")
 ADDR = re.compile(r"^0x[0-9a-fA-F]{40}$")
+MAX_STAMP_VALIDITY_SECONDS = 90 * 86400 + 60  # LOCK [L2]: 90 days + 60s
 
 
 def canonical(obj):
@@ -50,6 +89,10 @@ def canonical(obj):
 
 def _ts(s):
     return datetime.fromisoformat(s.replace("Z", "+00:00")).timestamp()
+
+
+def _utc_day(now):
+    return datetime.fromtimestamp(now, timezone.utc).strftime("%Y-%m-%d")
 
 
 def _verify_leg(name, leg, pin, msg, reasons):
@@ -95,8 +138,16 @@ def _check_legs(doc, pinned, msg, reasons):
         _verify_leg(name, legs.get(name), (pinned or {}).get(name), msg, reasons)
 
 
-def verify_stamp(doc, pinned, revocation, now=None):
-    """Return (active: bool, reasons: list). Empty reasons == ACTIVE."""
+def verify_stamp(doc, pinned, revocation, now=None, anchor=None):
+    """Return (active: bool, reasons: list). Empty reasons == ACTIVE.
+
+    LOCK [L1]: anchor is REQUIRED — an object with
+    is_root_active(root_hex) -> bool raising AnchorError when unreadable.
+    Pass an AvalancheAnchorReader for live checks or a StubAnchorReader
+    in tests. ACTIVE now means: both signatures verify AND the root is
+    live on-chain. No anchor reader, unreadable anchor, or inactive
+    root all fail closed.
+    """
     reasons = []
     now = datetime.now(timezone.utc).timestamp() if now is None else now
     if revocation is None:
@@ -113,10 +164,14 @@ def verify_stamp(doc, pinned, revocation, now=None):
     if not ADDR.match(str(body["anchor_contract"])):
         reasons.append("anchor_contract_malformed")
     try:
-        if _ts(body["issued_at"]) > now:
+        issued, expires = _ts(body["issued_at"]), _ts(body["expires_at"])
+        if issued > now:
             reasons.append("stamp_not_yet_valid")
-        if _ts(body["expires_at"]) <= now:
+        if expires <= now:
             reasons.append("stamp_expired")
+        # LOCK [L2]: validity span bound (v5 rule the shared verifier lacked).
+        if expires - issued > MAX_STAMP_VALIDITY_SECONDS:
+            reasons.append("stamp_validity_over_90d")
     except Exception:
         reasons.append("stamp_time_unreadable")
     if body["stamp_id"] in revocation.get("revoked_stamp_ids", []):
@@ -132,25 +187,33 @@ def verify_stamp(doc, pinned, revocation, now=None):
     except Exception:
         return False, reasons + ["body_not_canonicalizable"]
     _check_legs(doc, pinned, msg, reasons)
+    # LOCK [L1]: anchor liveness is part of ACTIVE, not a separate check.
+    if anchor is None:
+        reasons.append("anchor_not_checked")
+    else:
+        try:
+            if not anchor.is_root_active(str(body["merkle_root"])):
+                reasons.append("anchor_root_not_live")
+        except AnchorError:
+            reasons.append("anchor_unreadable_fail_closed")
+        except Exception:
+            reasons.append("anchor_unreadable_fail_closed")
     return (not reasons), reasons
 
 
-def check_gate_pass(doc, pinned, revocation, wallet, chain_id, amount_usd,
-                    merkle_root, now=None, spent=None):
-    """Per-trade check. Return (allow: bool, reasons). Any doubt => no trade.
+def _check_gate_pass_inner(doc, pinned, revocation, wallet, chain_id,
+                           amount_usd, merkle_root, now, tx, state):
+    """Inner v1 per-trade check. Runs with the GateState transaction
+    lock already held by the caller. Returns (allow, reasons, pass_hash).
 
-    spent (optional, set of pass body_sha256 hex): when supplied, a pass
-    whose hash is already spent is denied with pass_already_used_replay.
-    Without it the checker is stateless and the same pass authorizes
-    unlimited trades inside its 15-minute window — see gate_controls.py.
+    pass_hash is the RECOMPUTED sha256 of the canonical body (LOCK [L3])
+    — never the document's body_sha256 field. The caller records it
+    through tx ONLY when allow is True.
     """
     reasons = []
-    now = datetime.now(timezone.utc).timestamp() if now is None else now
-    if revocation is None:
-        return False, ["revocation_unreadable_fail_closed"]
     body = doc.get("body") if isinstance(doc, dict) else None
     if not isinstance(body, dict) or set(body) != PASS_KEYS:
-        return False, ["pass_schema_mismatch"]
+        return False, ["pass_schema_mismatch"], None
     if body["type"] != "2050-twin-seal-gate-pass" or body["version"] != 1:
         reasons.append("pass_type_version_mismatch")
     try:
@@ -177,11 +240,51 @@ def check_gate_pass(doc, pinned, revocation, wallet, chain_id, amount_usd,
         reasons.append("revocation_epoch_changed_reverify")
     if body["stamp_id"] in revocation.get("revoked_stamp_ids", []):
         reasons.append("stamp_revoked_cached_pass_void")
-    if spent is not None and doc.get("body_sha256") in spent:
-        reasons.append("pass_already_used_replay")
     try:
         msg = canonical(body)
     except Exception:
-        return False, reasons + ["pass_not_canonicalizable"]
+        return False, reasons + ["pass_not_canonicalizable"], None
+    # LOCK [L3]: the doc field is verified, never trusted; the spent
+    # key is the recomputed hash.
+    pass_hash = hashlib.sha256(msg).hexdigest()
+    if doc.get("body_sha256") != pass_hash:
+        reasons.append("pass_body_hash_mismatch")
     _check_legs(doc, pinned, msg, reasons)
-    return (not reasons), reasons
+    if reasons:
+        return False, reasons, pass_hash
+    # LOCK [L4/L5]: single-use + daily cap, enforced atomically under
+    # the transaction lock held by the caller. Only reached when the
+    # pass otherwise allows.
+    try:
+        ok, reason = tx.try_record(pass_hash, wallet, amount_usd,
+                                   body["max_daily_usd"], _utc_day(now))
+    except GateStateError:
+        return False, reasons + ["gate_state_unreadable_fail_closed"], pass_hash
+    if not ok:
+        return False, reasons + [reason], pass_hash
+    return True, [], pass_hash
+
+
+def check_gate_pass(doc, pinned, revocation, wallet, chain_id, amount_usd,
+                    merkle_root, now=None, state=None):
+    """Per-trade check (v1). Return (allow: bool, reasons). Any doubt
+    => no trade.
+
+    LOCK [L4]: state (GateState) is REQUIRED. A stateless gate check
+    was the replay hole — the lock refuses to run one.
+    The check AND the record happen under one transaction lock, so two
+    concurrent presentations of the same pass cannot both allow.
+    """
+    now = datetime.now(timezone.utc).timestamp() if now is None else now
+    if revocation is None:
+        return False, ["revocation_unreadable_fail_closed"]
+    if state is None:
+        return False, ["gate_state_missing_fail_closed"]
+    try:
+        with state.transaction() as tx:
+            allow, reasons, _ = _check_gate_pass_inner(
+                doc, pinned, revocation, wallet, chain_id, amount_usd,
+                merkle_root, now, tx, state)
+            return allow, reasons
+    except GateStateError:
+        return False, ["gate_state_unreadable_fail_closed"]

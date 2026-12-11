@@ -120,16 +120,22 @@ function derive(epoch) {
   var alphabet = shuffle(rng, SYMBOLS).slice(0, 10);
   var hs = sha256Bytes("2050-twin-proof-set:" + epoch);
   var rng2 = mulberry32(be32(hs, 0));
-  var planted;
+  var planted, remaining;
+  var rerolls = 0;
   for (;;) {
     var pool = shuffle(rng2, [4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]);
     var pick = pool.slice(0, 7);
     var s = 0; for (var k = 0; k < 7; k++) s += pick[k];
     var eighth = 112 - s;
-    if (eighth >= 1 && eighth <= 40 && pick.indexOf(eighth) === -1) { planted = pick.concat([eighth]); break; }
+    if (eighth >= 1 && eighth <= 40 && pick.indexOf(eighth) === -1) {
+      planted = pick.concat([eighth]);
+      remaining = [];
+      for (var n = 11; n <= 40; n++) if (planted.indexOf(n) === -1) remaining.push(n);
+      if (remaining.length >= 24) break;
+    }
+    rerolls++;
+    if (rerolls > 200) throw new Error("no plant fits the filler pool");
   }
-  var remaining = [];
-  for (var n = 1; n <= 40; n++) if (planted.indexOf(n) === -1) remaining.push(n);
   var fillers = shuffle(rng2, remaining).slice(0, 24);
   var set32 = shuffle(rng2, planted.concat(fillers));
   var board = set32.map(function (num) {
@@ -216,14 +222,20 @@ attempt submission's SHA-256 must meet a published leading-zero-bits
 difficulty. This makes every attempt cost compute, not just ZENI &mdash;
 spam gets expensive twice over.</p>
 <ul>
-  <li><strong>Work:</strong> let <code>P</code> be the exact canonical
-  bytes of the submitted forged pass, and <code>N</code> be a fresh
+  <li><strong>Work (Ultimate Lock, bound to the solution and the epoch):</strong> let <code>P</code> be the exact canonical
+  bytes of the submitted forged pass, <code>N</code> a fresh
   16-byte nonce, unique per attempt, submitted as 32 lowercase hex
-  characters.
-  <code>work = SHA-256( N_hex_utf8 || P )</code> &mdash; the SHA-256 of
-  the ASCII hex nonce concatenated with the canonical pass bytes. The
-  digest must have at least <code>D</code> leading zero bits, where
-  <code>D</code> is the difficulty in force at submission time.</li>
+  characters, <code>S</code> the 8 decoded Gate 6 solution numbers
+  sorted ascending and comma-joined (e.g.
+  <code>"2,5,9,13,14,17,20,32"</code>), and <code>E</code> the
+  decimal epoch the solution was solved under.
+  <code>work = SHA-256( N_hex_utf8 || P || "|" || S_utf8 || "|" || E_utf8 )</code> &mdash; the
+  nonce, the pass bytes, a literal <code>|</code>, the solution CSV, a
+  literal <code>|</code>, and the epoch. The digest must have at least
+  <code>D</code> leading zero bits, where <code>D</code> is the
+  difficulty in force at submission time. Work ground for one
+  (pass, solution, epoch) triple validates for no other solution, epoch,
+  or pass &mdash; reuse across epochs is dead.</li>
   <li><strong>Single-use:</strong> the desk records every nonce
   submitted. A reused nonce invalidates the attempt even if the work
   checks out. Uniqueness is what the desk checks &mdash; sequential
@@ -238,8 +250,11 @@ spam gets expensive twice over.</p>
   ~777k hashes/sec Python, 23-bit grind landed in 35s on an unlucky
   run &mdash; the cost is real.)</li>
   <li><strong>Check it yourself before submitting:</strong>
-  <code>import hashlib; d = hashlib.sha256(nonce_hex.encode() + pass_bytes).digest(); ok = int.from_bytes(d, "big") &gt;&gt; (256 - D) == 0</code>.
-  MAD re-runs this exact check on every submission.</li>
+  <code>import hashlib; s = ",".join(str(n) for n in sorted(eight)); d = hashlib.sha256(nonce_hex.encode() + pass_bytes + b"|" + s.encode() + b"|" + str(epoch).encode()).digest(); ok = int.from_bytes(d, "big") &gt;&gt; (256 - D) == 0</code>.
+  MAD re-runs this exact check on every submission. The published
+  verifier <a href="scramble-verify.py">scramble-verify.py</a> also
+  checks bound work with <code>--nonce</code>, <code>--pass-bytes</code>,
+  and <code>--bits</code>.</li>
 </ul>
 
 <h3>Gate 3 &mdash; HASH CHAIN: the full chain or nothing</h3>
@@ -340,15 +355,22 @@ rotates mid-solve, you start over under the new mapping.</p>
   &lambda; &mu; &pi; &sigma; &phi; &psi; &Omega; &Xi;) with mulberry32
   seeded by int(h[0:4]), first 10 symbols map digits 0&ndash;9.
   <code>hs = SHA-256("2050-twin-proof-set:" + epoch)</code> &mdash; the
-  32-number set is drawn from 1&ndash;40 with mulberry32 seeded by
+  32-number set is drawn with mulberry32 seeded by
   int(hs[0:4]): 8 planted numbers summing to exactly 112, plus 24
-  distinct fillers, all 32 distinct, shuffled.</li>
+  distinct fillers drawn from <strong>11&ndash;40</strong> (Ultimate Lock:
+  the filler floor moved from 1 to 11; if the filler pool is short of 24,
+  the planted pick re-rolls from the same RNG stream, bounded at 200),
+  all 32 distinct, shuffled.</li>
   <li><strong>Verification (public, deterministic):</strong> the
   submission carries the 8 decoded numbers + the alphabet epoch solved
   under. The verifier re-derives the alphabet and the set for that
   epoch, checks the decode against the displayed encoding, checks all 8
   numbers are members of the displayed set and all distinct, and checks
-  sum == 112 exactly. Any failure voids the attempt (stake still
+  sum == 112 exactly. <strong>Ultimate Lock:</strong> the epoch must be
+  the epoch in force at the desk's receipt time &mdash; a solution for a
+  past or future epoch is rejected even if the numbers are right &mdash;
+  and the Gate 2 nonce work must be bound to this exact solution and
+  epoch (see Gate 2). Any failure voids the attempt (stake still
   forfeited). Runnable verifier, no secrets:
   <a href="scramble-verify.py">scramble-verify.py</a> &mdash;
   <code>python3 scramble-verify.py &lt;epoch&gt; &lt;n1&gt; &hellip; &lt;n8&gt;</code>.</li>
@@ -358,11 +380,15 @@ rotates mid-solve, you start over under the new mapping.</p>
   under the old alphabet.</li>
   <li><strong>Honest note on precomputation:</strong> the derivation is
   public and deterministic from the epoch number, so a prepared attacker
-  can pre-derive a future alphabet and set. What they cannot do is
-  submit it outside its window: the solution only counts if it arrives
-  inside the 30-second epoch it was solved under, with the stake
-  receipt, nonce work, and hash chain attached. The window is enforced
-  at submission, not by secrecy.</li>
+  can pre-derive a future alphabet and set, and can pre-grind bound work
+  for one specific future epoch. What they cannot do is submit it outside
+  its window: the solution only counts if it arrives inside the 30-second
+  epoch it was solved under, with the stake receipt, nonce work bound to
+  that exact solution and epoch, and hash chain attached. Work ground for
+  any other solution or epoch does not validate. The window is enforced
+  at submission, not by secrecy. Killing precomputation entirely would
+  need a secret or a live challenge published at epoch start; that is the
+  next hardening step, not this lock.</li>
 </ul>
 
 <h2>Open bounty &mdash; the whole city at once</h2>
