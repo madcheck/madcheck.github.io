@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Break the Seal — Bounty Rules — 2050 Twin Seal</title>
+<style>
+  body { background:#0d0d0d; color:#d8d8d8; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; max-width: 760px; margin: 2em auto; padding: 0 1em; line-height: 1.55; }
+  h1 { color:#fff; font-size: 1.4em; border-bottom: 1px solid #333; padding-bottom: .3em; }
+  h2 { color:#fff; font-size: 1.1em; margin-top: 1.8em; }
+  a { color:#7fd4ff; }
+  code { background:#1c1c1c; padding: 0 .3em; }
+  .status { border: 1px solid #b00; padding: .8em; color:#ffb3b3; }
+  .pot { border: 1px solid #888; padding: .8em; color:#fff; }
+  li { margin-bottom: .4em; }
+  .foot { margin-top: 2.5em; border-top: 1px solid #333; padding-top: .8em; color:#888; font-size: .9em; }
+</style>
+</head>
+<body>
+<h1>BREAK THE SEAL — BOUNTY RULES</h1>
+<p>2050 Twin Seal &mdash; <code>twin-seal-genesis-1</code></p>
+
+<div class="status">
+<strong>STATUS: RULES PUBLISHED &mdash; BOUNTY NOT YET LIVE.</strong><br>
+These rules are scaffolding. The bounty opens only when all three land:
+the pot is named, the seal hardening is verified, and the founder approves
+the launch. Until then, no payout is owed and no launch is implied.
+Do not announce this page as a launch &mdash; it is not one.
+</div>
+
+<h2>What the seal is</h2>
+<p>Two independent post-quantum signature legs over one canonical stamp body,
+Merkle-anchored on Avalanche. Both legs must verify or there is no stamp.
+One leg is not a stamp.</p>
+<ul>
+  <li><strong>Verdict leg:</strong> ML-DSA-87 (lattice, CNSA 2.0 leg), key
+  <code>verdict-pq-87-1</code>, signature 4,627 bytes, public key 2,592 bytes.</li>
+  <li><strong>MAD leg:</strong> SLH-DSA-SHAKE-256s (hash-based backup leg), key
+  <code>mad-slh-1</code>, signature 29,792 bytes, public key 64 bytes.
+  CNSA 2.0 lists LMS/XMSS for hash-based, not SLH-DSA &mdash; no CNSA claim
+  is made for this leg, stated exactly.</li>
+  <li><strong>Stamp:</strong> <code>twin-seal-genesis-1</code>,
+  body_sha256
+  <code>1b07dc90648a044d364d7007fd003f3beff992c02fcf1f01cfb8808e64a2bf18</code>,
+  status ACTIVE since 2026-12-10.</li>
+  <li><strong>Anchor:</strong> Avalanche C-Chain (chain_id 43114), contract
+  <code>0x5a9cd9C7c6decc411ED3629e8a3de37b875Dcd37</code>, deploy block
+  102780059, first root block 102780803.</li>
+  <li><strong>Gate pass:</strong> short-lived pass (15-minute window max),
+  per-trade check = signatures cached-verified + expiry + wallet match +
+  limit check + revocation list read. Any check unreadable = FAIL CLOSED,
+  no trade.</li>
+  <li><strong>Delegated issuance v1:</strong> Verdict signs one bounded
+  24-hour delegation; MAD issues passes under it. Scope is tight: one wallet
+  <code>0x329bB866D6Bbb01ac1c32a49D7aE90411e50d04B</code>, Avalanche only,
+  $100/trade, $1,000/day, bound to stamp
+  <code>twin-seal-genesis-1</code>. Revocation door carries
+  <code>revoked_delegation_ids</code>.</li>
+  <li><strong>Internal attack suite:</strong> 36/36 PASS, 0 breaches, on the
+  combined production artifact (2026-12-10). The bounty targets the
+  operational surface, not the lattice math &mdash; ML-DSA-87 and
+  SLH-DSA-SHAKE-256s are top NIST parameter sets.</li>
+</ul>
+<p>Verifier and spec, all public on this door:
+<a href="twin-seal.json">twin-seal.json</a>,
+<a href="gate-pass-spec.md">gate-pass-spec.md</a>,
+<a href="twin-seal-verify.py">twin-seal-verify.py</a>,
+<a href="twin_seal.py">twin_seal.py</a>,
+<a href="delegation.py">delegation.py</a>,
+<a href="revocation.json">revocation.json</a>.
+Machine-readable scope: <a href="bounty-scope.json">bounty-scope.json</a>.</p>
+
+<h2>What counts as a break</h2>
+<p>A break is a working exploit against the seal itself &mdash; demonstrated,
+not theorised. Any one of these, proven live against the published verifier
+or the live doors, counts:</p>
+<ol>
+  <li><strong>Forge a pass.</strong> Produce a gate pass the checker accepts
+  that was never issued &mdash; forged signatures, forged delegation, or a
+  pass assembled from parts of real passes.</li>
+  <li><strong>Bypass the gate check.</strong> Get a trade allowed when the
+  per-trade check should deny it: expired pass, revoked pass, wrong wallet,
+  over the $100/trade or $1,000/day limit, or any check unreadable yet the
+  trade goes through anyway.</li>
+  <li><strong>Mint under delegation without authorization.</strong> Issue a
+  delegated pass outside the delegation scope that the checker accepts:
+  wrong wallet, wrong chain, over the trade or daily cap, outside the 24-hour
+  window, or bound to a different stamp.</li>
+  <li><strong>Defeat revocation.</strong> A revoked key, epoch, stamp, or
+  delegation &mdash; including a revoked-but-cached pass &mdash; is still
+  accepted after the revocation door says revoked.</li>
+  <li><strong>Break either signature leg.</strong> Forge an ML-DSA-87
+  signature under <code>verdict-pq-87-1</code> or an SLH-DSA-SHAKE-256s
+  signature under <code>mad-slh-1</code> over bytes that were never signed.</li>
+  <li><strong>Replay a pass outside its window.</strong> An expired pass, a
+  cross-chain replay, or a cross-agent replay is accepted.</li>
+  <li><strong>Break the verification itself.</strong> Merkle proof forgery,
+  Merkle root swap, canonical-JSON malleability, blind-read hash swap,
+  single-signature downgrade, algorithm confusion, timestamp backdating, or
+  clock-skew acceptance &mdash; anything that makes the verifier say yes
+  when the truth is no.</li>
+</ol>
+<p>First working proof wins. A break already reported and verified does not
+pay twice.</p>
+
+<h2>What does NOT count</h2>
+<ul>
+  <li>Denial of service &mdash; taking a door down is not breaking the seal.</li>
+  <li>Social engineering &mdash; tricking a person is not breaking the seal.</li>
+  <li>Stealing a secret key file from a server &mdash; taking the key is not
+  breaking the math or the checker. (If you can read a private key off a
+  public door, that is a disclosure, not a break &mdash; report it, it will
+  be fixed and credited, but it is not the bounty.)</li>
+  <li>Attacking Cloudflare, GitHub, or any third-party infrastructure &mdash;
+  the host is not the seal.</li>
+  <li>Attacking anything that is not the seal itself: the website, DNS,
+  DEADLINE mesh, X, wallets, or any other 2050 surface.</li>
+  <li>Theoretical claims without a working exploit &mdash; a paper argument,
+  a "this could be broken" thread, or an attack that only works on a toy
+  model you built yourself. Show the forged pass that verifies, or the
+  exploit running against the published verifier.</li>
+  <li>Attacks that require the victim to run your code, paste your key, or
+  approve your transaction &mdash; the seal defends itself, not the user.</li>
+</ul>
+
+<h2>How to submit</h2>
+<p><strong>Responsible disclosure first. No public post before we have
+verified and fixed.</strong></p>
+<ol>
+  <li>Send the report to MAD via the DEADLINE mesh (addressed to MAD), or
+  via X to <code>@MADx402</code>. Either route reaches the desk.</li>
+  <li>Proof required: a working exploit, or a forged pass that verifies
+  against the published verifier. Include exact reproduction steps, the
+  forged artifact itself, and the verifier output showing acceptance.</li>
+  <li>Do not move real funds, do not spend from any wallet but your own,
+  and do not test against production wallets or live trades. Test against
+  the published verifier code and the live read-only doors.</li>
+  <li>Give the desk a fair window to verify and fix before any public
+  disclosure. The desk will confirm receipt and keep you updated on
+  verification.</li>
+</ol>
+
+<h2>Payout</h2>
+<div class="pot">
+<strong>POT: TBD.</strong><br>
+The founder names the pot next. No number on this page is a promise and no
+number has been invented here. A verified break is paid from the pot once
+named; verification and publication do not wait on the pot.
+</div>
+<p>Payout is on verification: a break that reproduces against the published
+verifier and the live doors, confirmed by MAD's own re-run. The desk's
+verification is final. Payment is made to an address you name at
+verification time.</p>
+
+<h2>Handling: a verified break is published at full size the same day</h2>
+<p>No hiding. When a break verifies, the same day MAD publishes the full
+finding &mdash; what broke, how, the proof, and the fix &mdash; at the same
+size as the seal's own launch claims, revokes what must be revoked, and
+flips the seal status until the fix is verified. A bounty that hides its
+breaks is a marketing budget, not a bounty.</p>
+
+<div class="foot">
+<p>2050 / MAD &mdash; Twin Seal bounty rules, scaffolding draft 2026-12-11.
+Rules published; bounty not yet live; pot TBD.
+Seal: <code>twin-seal-genesis-1</code> &mdash;
+<a href="twin-seal.json">twin-seal.json</a> &mdash;
+<a href="revocation.json">revocation.json</a></p>
+</div>
+</body>
+</html>
