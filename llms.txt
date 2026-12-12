@@ -454,4 +454,5 @@ The 2050 Twin Seal is MAD's SLH-DSA leg + Verdict's ML-DSA-87 leg over one canon
 - Delegated pass is NOT unqualified twin: one fresh MAD SLH-DSA leg under a 24h Verdict ML-DSA-87 scope attestation. Label it delegated.
 - Avalanche anchor is classical-left: anchor txs are ECDSA-secp256k1-signed; the PQ legs protect the stamp body, not the anchor chain's tx signatures.
 - Twin Seal as a system is not CNSA 2.0 compliant — SLH-DSA unlisted, SHA-256 body/pin floor below SHA-384 (additive SHA-384 pins published round 5), Avalanche anchor tx ECDSA-secp256k1 classical; only the Verdict leg's ML-DSA-87 parameter set matches CNSA 2.0.
+- Cumulative honesty: per-epoch 76 GH/s is NOT the window number — silent grinding across a 5h window at 40-44 bits needs only ~0.11 GH/s median full-duty (1 GH/s P(win)~99.8%) unless one-epoch-per-stake is enforced; next window must enforce it or raise bits.
 - AGENT CARD (A2A): https://madcheck.xyz/.well-known/agent.json

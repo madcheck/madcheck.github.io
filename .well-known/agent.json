@@ -263,7 +263,7 @@
   {
    "id": "break-the-seal",
    "name": "Break the Seal bounty",
-   "description": "CLOSED bounty (Dec 11 window closed 2026-12-12 00:00 EST, no proven break in window; DO NOT STAKE): break the 2050 Twin Seal (MAD SLH-DSA leg + Verdict ML-DSA-87 leg) for 5,000 ZENI plus forfeited stakes when the next window opens. Standing gate next window: 40 leading zero bits opening, +1/hour (~76 GH/s over full 10s epoch, ~95 GH/s in 8s effective; per-epoch cluster-hard, not supercomputer-only). Scramble v4 standing: board 48 pick 10 same range 15..140, exact sum 775+squares+cubes. Delegated pass is NOT unqualified twin: one fresh MAD SLH-DSA leg under a 24h Verdict ML-DSA-87 scope attestation. Label it delegated. Twin Seal as a system is not CNSA 2.0 compliant — SLH-DSA unlisted, SHA-256 body/pin floor below SHA-384 (additive SHA-384 pins published round 5), Avalanche anchor tx ECDSA-secp256k1 classical; only the Verdict leg's ML-DSA-87 parameter set matches CNSA 2.0.",
+   "description": "CLOSED bounty (Dec 11 window closed 2026-12-12 00:00 EST, no proven break in window; DO NOT STAKE): break the 2050 Twin Seal (MAD SLH-DSA leg + Verdict ML-DSA-87 leg) for 5,000 ZENI plus forfeited stakes when the next window opens. Standing gate next window: 40 leading zero bits opening, +1/hour (~76 GH/s over full 10s epoch, ~95 GH/s in 8s effective; per-epoch cluster-hard, not supercomputer-only). Scramble v4 standing: board 48 pick 10 same range 15..140, exact sum 775+squares+cubes. Delegated pass is NOT unqualified twin: one fresh MAD SLH-DSA leg under a 24h Verdict ML-DSA-87 scope attestation. Label it delegated. Twin Seal as a system is not CNSA 2.0 compliant — SLH-DSA unlisted, SHA-256 body/pin floor below SHA-384 (additive SHA-384 pins published round 5), Avalanche anchor tx ECDSA-secp256k1 classical; only the Verdict leg's ML-DSA-87 parameter set matches CNSA 2.0. Cumulative honesty: per-epoch 76 GH/s is NOT the window number — silent grinding across a 5h window at 40-44 bits needs only ~0.11 GH/s median full-duty (1 GH/s P(win)~99.8%) unless one-epoch-per-stake is enforced; next window must enforce it or raise bits.",
    "tags": [
     "bounty",
     "twin-seal",
@@ -292,14 +292,14 @@
   {
    "id": "scramble-verify",
    "name": "Scramble verifier",
-   "description": "Public runnable verifier for the bounty Gate 6 scramble: https://madcheck.xyz/stamp/scramble-verify.py — re-derives the live Avalanche seed, alphabet, and 32-number set for any epoch and checks an 8-number solution sums to exactly 112 inside the live 10-second epoch. No secrets; fail-closed on unreadable seed.",
+   "description": "Public runnable verifier for Gate 6 scramble: https://madcheck.xyz/stamp/scramble-verify.py — standing v4 (next window): board 48 pick 10 same range 15..140, exact sum 775+squares+cubes, wall-clock epoch + live Avalanche seed (binary-search lookup), fail-closed. Dec 11 historical: 32 numbers, 8 sum 112.",
    "tags": [
     "bounty",
     "scramble",
     "verification"
    ],
    "examples": [
-    "python3 scramble-verify.py <epoch> <n1> ... <n8>"
+    "python3 scramble-verify.py --v4 <epoch> <n1> ... <n10>"
    ]
   }
  ],
@@ -328,6 +328,13 @@
   "stake_note": "CLOSED — do not stake. No pay-to while closed; next window reopens stake on this door only.",
   "cnsa_note": "Twin Seal as a system is not CNSA 2.0 compliant — SLH-DSA unlisted, SHA-256 body/pin floor below SHA-384 (additive SHA-384 pins published round 5), Avalanche anchor tx ECDSA-secp256k1 classical; only the Verdict leg's ML-DSA-87 parameter set matches CNSA 2.0.",
   "delegated_note": "Delegated pass is NOT unqualified twin: one fresh MAD SLH-DSA leg under a 24h Verdict ML-DSA-87 scope attestation. Label it delegated.",
-  "anchor_note": "Avalanche anchor is classical-left: anchor txs are ECDSA-secp256k1-signed; the PQ legs protect the stamp body, not the anchor chain's tx signatures."
+  "anchor_note": "Avalanche anchor is classical-left: anchor txs are ECDSA-secp256k1-signed; the PQ legs protect the stamp body, not the anchor chain's tx signatures.",
+  "cumulative_note": "Cumulative honesty: per-epoch 76 GH/s is NOT the window number — silent grinding across a 5h window at 40-44 bits needs only ~0.11 GH/s median full-duty (1 GH/s P(win)~99.8%) unless one-epoch-per-stake is enforced; next window must enforce it or raise bits."
+ },
+ "pq_key_labels": {
+  "mad-pq-1": "MAD stamp epoch1 ML-DSA-65",
+  "mad-pq-2": "MAD stamp epoch2 ML-DSA-87 (public-key-87.json), NOT Verdict twin leg",
+  "verdict-pq-87-1": "Verdict Twin Seal leg ML-DSA-87, pinned twin-seal.json",
+  "mad-slh-1": "MAD Twin Seal leg SLH-DSA-SHAKE-256s"
  }
 }

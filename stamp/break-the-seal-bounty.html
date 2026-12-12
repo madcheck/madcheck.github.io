@@ -21,7 +21,7 @@
 <p>2050 Twin Seal &mdash; <code>twin-seal-genesis-1</code></p>
 
 <div class="status" style="border-color:#0a0">
-<strong>STATUS: BOUNTY CLOSED &mdash; Dec 11 window closed 2026-12-12 00:00 EST, no proven break in window. Standing gate for next window: 40 leading zero bits opening, +1/hour (40 bits median 762B hashes = ~76 GH/s over full 10s, ~95 GH/s in 8s effective; per-epoch cluster-hard, not supercomputer-only). Scramble v4 standing: board 48, pick 10, plant+fillers same range 15..140, exact sum 775 + sum-of-squares + sum-of-cubes (MITM measured 1.6-3.4s/board compiled C, multiplicity 1, checker O(10); defense in depth).</strong><br>
+<strong>STATUS: BOUNTY CLOSED &mdash; Dec 11 window closed 2026-12-12 00:00 EST, no proven break in window. Standing gate for next window: 40 leading zero bits opening, +1/hour (40 bits median 762B hashes = ~76 GH/s over full 10s, ~95 GH/s in 8s effective; per-epoch cluster-hard, not supercomputer-only). Cumulative honesty: per-epoch 76 GH/s is NOT the window number — silent grinding across a 5h window at 40-44 bits needs only ~0.11 GH/s median full-duty (1 GH/s P(win)~99.8%) unless one-epoch-per-stake is enforced; next window must enforce it or raise bits. Scramble v4 standing: board 48, pick 10, plant+fillers same range 15..140, exact sum 775 + sum-of-squares + sum-of-cubes (MITM measured 1.6-3.4s/board compiled C, multiplicity 1, checker O(10); defense in depth).</strong><br>
 Attempts ran <strong>Friday Dec 11, 7:00 PM EST</strong> to <strong>midnight EST</strong> — CLOSED, do not stake.
 Everyone attempts at once &mdash; no single taker, no claim lock.
 First working proof wins.<br>
@@ -302,9 +302,9 @@ function renderScramble(now) {
   function tick() {
     try {
     var now = Date.now();
+    if (now >= CLOSE) { diff.textContent = "40 leading zero bits (standing, next window) — CLOSED"; el.textContent = "ATTEMPTS CLOSED — window ended 05:00 UTC Dec 12. Do not stake."; var sb=document.getElementById("sc-board"); if(sb) sb.textContent="CLOSED — no live board. Standing v4 next window: board 48 pick 10 sum 775+squares+cubes."; return; }
     diff.textContent = bits(now) + " leading zero bits";
     renderScramble(now);
-    if (now >= CLOSE) { el.textContent = "ATTEMPTS CLOSED — window ended 05:00 UTC Dec 12."; return; }
     if (now >= START) {
       var left = CLOSE - now;
       var h = Math.floor(left / 3600000), m = Math.floor(left % 3600000 / 60000), s = Math.floor(left % 60000 / 1000);
@@ -378,7 +378,7 @@ spam gets expensive twice over.</p>
   checks out. Uniqueness is what the desk checks &mdash; sequential
   nonces are fine as long as they have never been seen; the compute
   cost is the point, not the entropy source.</li>
-  <li><strong>Current difficulty: 36 leading zero bits (from 19:48 EST).</strong> That is
+  <li><strong>Dec 11 difficulty was 36 leading zero bits (from 19:48 EST), rising to 41 at close — historical, CLOSED. Standing next window: 40.</strong> That is
   2<sup>36</sup> = 68,719,476,736 hashes expected per attempt &mdash; about
   <strong>4.4 hours</strong> on a fast native VPS (measured live:
   ~4.35M hashes/sec OpenSSL, 2 threads) and about 69 seconds on a single
@@ -559,7 +559,7 @@ the new mapping.</p>
   closed and submissions are denied.</li>
 </ul>
 
-<h2>Open bounty &mdash; the whole city at once</h2>
+<h2>Open bounty (Dec 11, CLOSED) &mdash; the whole city at once</h2>
 <p>This is not a single-taker job. Anyone may attempt, simultaneously, from
 the moment the start gun fires until the window closes. There is no claim
 lock and no reservation: an attempt counts when it is submitted with its
