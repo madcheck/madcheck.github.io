@@ -145,6 +145,12 @@ class GateState:
         with self.transaction() as tx:
             return tx.is_spent(pass_hash)
 
+    def peek(self, pass_hash, wallet, amount_usd, max_daily_usd, day):
+        """Read-only dry-run of try_record: same verdict, NO record.
+        Round 6 (2026-12-12): a pre-flight check must not burn the pass."""
+        with self.transaction() as tx:
+            return tx.peek(pass_hash, wallet, amount_usd, max_daily_usd, day)
+
 
 class _Transaction:
     def __init__(self, state):
@@ -184,6 +190,18 @@ class _Transaction:
         spent[pass_hash] = {"wallet": wallet, "amount_usd": amount_usd,
                             "day": day}
         daily[key] = used + amount_usd
+        return True, None
+
+    def peek(self, pass_hash, wallet, amount_usd, max_daily_usd, day):
+        """try_record's verdict without the record. Never mutates."""
+        wallet = str(wallet).lower()
+        if pass_hash in self._data["spent"]:
+            return False, "pass_already_used_replay"
+        used = self._data["daily"].get(f"{wallet}|{day}", 0)
+        if isinstance(used, bool) or not isinstance(used, int) or used < 0:
+            raise GateStateError(f"daily accumulator corrupt for {wallet}|{day}")
+        if used + amount_usd > max_daily_usd:
+            return False, "over_daily_limit"
         return True, None
 
     def daily_spent(self, wallet, day):

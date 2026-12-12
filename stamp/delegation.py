@@ -373,7 +373,8 @@ def _check_delegated_inner(doc, pinned, revocation, wallet, chain_id,
 
 
 def check_delegated_gate_pass(doc, pinned, revocation, wallet, chain_id,
-                              amount_usd, merkle_root, now=None, state=None):
+                              amount_usd, merkle_root, now=None, state=None,
+                              dry_run=False):
     """Per-trade check for a DELEGATED pass. Returns (allow, reasons).
     Any doubt => no trade. Same fail-closed discipline as v1.
 
@@ -381,6 +382,11 @@ def check_delegated_gate_pass(doc, pinned, revocation, wallet, chain_id,
     gate check was the replay hole — the lock refuses to run one.
     The check AND the record happen under one transaction lock, so two
     concurrent presentations of the same pass cannot both allow.
+
+    dry_run=True (round 6): full verification + spent/daily PEEK under
+    the lock, NO record — a pre-flight check never burns the pass.
+    Allow returns reasons=["dry_run_pass_not_consumed"] so it can never
+    be mistaken for a consumed ALLOW. The real check is unchanged.
     """
     now = datetime.now(timezone.utc).timestamp() if now is None else now
     if revocation is None:
@@ -409,6 +415,10 @@ def check_delegated_gate_pass(doc, pinned, revocation, wallet, chain_id,
                 if _ts(doc["body"]["expires_at"])<=eff: return False,["pass_expired_recheck_in_lock"]
                 if _ts(doc["delegation"]["body"]["expires_at"])<=eff: return False,["delegation_expired_recheck_in_lock"]
             except Exception: return False,["pass_time_unreadable_recheck_in_lock"]
+            if dry_run:
+                ok, reason = tx.peek(pass_hash, wallet, amount_usd, cap,
+                                     _utc_day(eff))
+                return (True, ["dry_run_pass_not_consumed"]) if ok else (False, [reason])
             ok, reason = tx.try_record(pass_hash, wallet, amount_usd, cap,
                                        _utc_day(eff))
             return (True, []) if ok else (False, [reason])

@@ -126,8 +126,8 @@ def _bind_to_stamp(pass_doc, stamp_body):
 
 def per_trade_check(pass_doc, rev, wallet, chain_id, amount_usd, now=None,
                     spent=None, state=None, stamp_body=None,
-                    merkle_root=None):
-    """Run the spec's per-trade check. Returns (allow, reasons).
+                    merkle_root=None, dry_run=False):
+    """Run the spec's per-trade check. dry_run=True peeks, never burns the pass. Returns (allow, reasons).
     ULTIMATE LOCK: single-use + daily cap are enforced by the shared
     GateState (state=, default the module state file). The old `spent`
     set is accepted for caller compat but no longer enforced — the state
@@ -143,14 +143,14 @@ def per_trade_check(pass_doc, rev, wallet, chain_id, amount_usd, now=None,
     return check_gate_pass(pass_doc, PINNED, rev, wallet, chain_id,
                            amount_usd, root,
                            now=now.timestamp() if now else None,
-                           state=state or _default_state())
+                           state=state or _default_state(), dry_run=dry_run)
 
 
 def per_trade_check_delegated(pass_doc, rev, wallet, chain_id, amount_usd,
                               now=None, pinned=None, ledger_records=None,
                               spent=None, state=None, stamp_body=None,
-                              merkle_root=None):
-    """Per-trade check for a delegated pass. Returns (allow, reasons).
+                              merkle_root=None, dry_run=False):
+    """Per-trade check for a delegated pass. dry_run=True peeks, never burns the pass. Returns (allow, reasons).
     ULTIMATE LOCK: the $1,000/day cap + single-use are enforced inside
     the checker from the shared GateState (state=, default the module
     state file). ledger_records/spent are accepted for caller compat but
@@ -166,7 +166,7 @@ def per_trade_check_delegated(pass_doc, rev, wallet, chain_id, amount_usd,
     return check_delegated_gate_pass(pass_doc, pinned or PINNED, rev, wallet,
                                      chain_id, amount_usd, root,
                                      now=now.timestamp() if now else None,
-                                     state=state or _default_state())
+                                     state=state or _default_state(), dry_run=dry_run)
 
 
 def gated_trade(pass_doc, rev, wallet, chain_id, amount_usd, action, now=None,

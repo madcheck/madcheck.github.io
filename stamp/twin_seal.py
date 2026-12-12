@@ -383,7 +383,7 @@ def _check_gate_pass_inner(doc, pinned, revocation, wallet, chain_id,
 
 
 def check_gate_pass(doc, pinned, revocation, wallet, chain_id, amount_usd,
-                    merkle_root, now=None, state=None):
+                    merkle_root, now=None, state=None, dry_run=False):
     """Per-trade check (v1). Return (allow: bool, reasons). Any doubt
     => no trade.
 
@@ -391,6 +391,8 @@ def check_gate_pass(doc, pinned, revocation, wallet, chain_id, amount_usd,
     was the replay hole — the lock refuses to run one.
     The check AND the record happen under one transaction lock, so two
     concurrent presentations of the same pass cannot both allow.
+    dry_run=True: peek only, no record, allow carries the
+    dry_run_pass_not_consumed marker (round 6).
     """
     now = datetime.now(timezone.utc).timestamp() if now is None else now
     if revocation is None:
@@ -417,6 +419,11 @@ def check_gate_pass(doc, pinned, revocation, wallet, chain_id, amount_usd,
                 if _ts(doc["body"]["expires_at"])<=eff: return False,["pass_expired_recheck_in_lock"]
                 if _ts(doc["body"]["issued_at"])>eff: return False,["pass_not_yet_valid_recheck_in_lock"]
             except Exception: return False,["pass_time_unreadable_recheck_in_lock"]
+            if dry_run:
+                ok, reason = tx.peek(pass_hash, wallet, amount_usd,
+                                     doc["body"]["max_daily_usd"],
+                                     _utc_day(eff))
+                return (True, ["dry_run_pass_not_consumed"]) if ok else (False, [reason])
             ok, reason = tx.try_record(pass_hash, wallet, amount_usd,
                                        doc["body"]["max_daily_usd"],
                                        _utc_day(eff))
