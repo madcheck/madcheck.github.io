@@ -12,7 +12,8 @@ from datetime import datetime, timezone
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from twin_seal import (canonical, verify_stamp, check_gate_pass,
                        GENESIS_CONTEXT, validate_revocation,
-                       strict_json_loads, MIN_REVOCATION_EPOCH)
+                       strict_json_loads, MIN_REVOCATION_EPOCH,
+                       _finite_now)
 from delegation import check_delegated_gate_pass
 from gate_controls import load_spent, mark_spent
 from gate_state import GateState
@@ -124,10 +125,21 @@ def _bind_to_stamp(pass_doc, stamp_body):
     return []
 
 
+def _now_ts(now):
+    """datetime -> epoch; finite number passes; anything else (NaN,
+    inf, str) returns the value itself so the checker denies it
+    now_not_finite_fail_closed instead of crashing here."""
+    if now is None:
+        return None
+    if isinstance(now, datetime):
+        return now.timestamp()
+    return now
+
+
 def per_trade_check(pass_doc, rev, wallet, chain_id, amount_usd, now=None,
                     spent=None, state=None, stamp_body=None,
                     merkle_root=None, *, dry_run=False):
-    """Run the spec's per-trade check. dry_run=True peeks, never burns the pass. Returns (allow, reasons).
+    """Run the spec's per-trade check. dry_run=True peeks, never burns the pass. Returns (GateVerdict, reasons); bool(verdict) True only for allow_real, dry allow bool() False (round 7 tri-state).
     ULTIMATE LOCK: single-use + daily cap are enforced by the shared
     GateState (state=, default the module state file). The old `spent`
     set is accepted for caller compat but no longer enforced — the state
@@ -145,7 +157,7 @@ def per_trade_check(pass_doc, rev, wallet, chain_id, amount_usd, now=None,
     root = merkle_root or sb["merkle_root"]
     return check_gate_pass(pass_doc, PINNED, rev, wallet, chain_id,
                            amount_usd, root,
-                           now=now.timestamp() if now else None,
+                           now=_now_ts(now),
                            state=state or _default_state(), dry_run=dry_run)
 
 
@@ -153,7 +165,7 @@ def per_trade_check_delegated(pass_doc, rev, wallet, chain_id, amount_usd,
                               now=None, pinned=None, ledger_records=None,
                               spent=None, state=None, stamp_body=None,
                               merkle_root=None, *, dry_run=False):
-    """Per-trade check for a delegated pass. dry_run=True peeks, never burns the pass. Returns (allow, reasons).
+    """Per-trade check for a delegated pass. dry_run=True peeks, never burns the pass. Returns (GateVerdict, reasons); bool(verdict) True only for allow_real, dry allow bool() False (round 7 tri-state).
     ULTIMATE LOCK: the $1,000/day cap + single-use are enforced inside
     the checker from the shared GateState (state=, default the module
     state file). ledger_records/spent are accepted for caller compat but
@@ -171,7 +183,7 @@ def per_trade_check_delegated(pass_doc, rev, wallet, chain_id, amount_usd,
     root = merkle_root or sb["merkle_root"]
     return check_delegated_gate_pass(pass_doc, pinned or PINNED, rev, wallet,
                                      chain_id, amount_usd, root,
-                                     now=now.timestamp() if now else None,
+                                     now=_now_ts(now),
                                      state=state or _default_state(), dry_run=dry_run)
 
 
@@ -193,17 +205,27 @@ def gated_trade(pass_doc, rev, wallet, chain_id, amount_usd, action, now=None,
     cap it used to enforce now lives in the GateState.
     pinned (delegated only) lets the battery run against test keys;
     production callers omit it.
-    dry_run=True (keyword-only, exact bool, round 6): full check,
-    action NOT executed, pass NOT consumed; receipt executed=False,
-    dry_run=True. Safe pre-flight; dummy-action simulation burns.
+    dry_run=True (keyword-only, exact bool): full check, action NOT
+    executed, pass NOT consumed; receipt allow=False,
+    verdict="allow_dry", executed=False, dry_run=True (round 7
+    tri-state). Safe pre-flight; dummy-action simulation burns.
+    Receipt is unsigned.
     """
     wall = datetime.now(timezone.utc)
     if type(dry_run) is not bool:
-        return {"allow": False, "executed": False, "dry_run": dry_run,
+        return {"allow": False, "verdict": "deny", "executed": False,
+                "dry_run": dry_run,
                 "check_reasons": ["dry_run_not_exact_bool_fail_closed"],
                 "wallet": wallet, "chain_id": chain_id,
                 "amount_usd": amount_usd}
-    now_dt = max(now, wall) if now else wall  # caller now= never loosens
+    if now is not None and not isinstance(now, datetime) \
+            and not _finite_now(now):
+        return {"allow": False, "verdict": "deny", "executed": False,
+                "dry_run": dry_run,
+                "check_reasons": ["now_not_finite_fail_closed"],
+                "wallet": wallet, "chain_id": chain_id,
+                "amount_usd": amount_usd}
+    now_dt = max(now, wall) if isinstance(now, datetime) else wall
     spent_set = set(spent) if spent is not None else set()
     if spent_path is not None:
         spent_set |= load_spent(spent_path, now_dt.timestamp())
@@ -212,31 +234,35 @@ def gated_trade(pass_doc, rev, wallet, chain_id, amount_usd, action, now=None,
           "merkle_root": merkle_root, "dry_run": dry_run}
     if delegated:
         kw["pinned"] = pinned
-    allow, reasons = checker(pass_doc, rev, wallet, chain_id,
-                             amount_usd, now=now_dt, **kw)
-    receipt = {"pass_body_sha256": hashlib.sha256(canonical(pass_doc["body"])).hexdigest(),
+    verdict, reasons = checker(pass_doc, rev, wallet, chain_id,
+                               amount_usd, now=now_dt, **kw)
+    # Round 7 tri-state: receipt "allow" True ONLY for allow_real.
+    # Dry allow prints allow=False, verdict="allow_dry",
+    # executed=False. Receipt remains UNSIGNED (in-process record).
+    snap = getattr(verdict, "snapshot", None) or {}
+    receipt = {"pass_body_sha256": snap.get("pass_hash")
+               or hashlib.sha256(canonical(pass_doc["body"])).hexdigest(),
                "wallet": wallet, "chain_id": chain_id,
-               "amount_usd": amount_usd, "allow": allow,
+               "amount_usd": amount_usd,
+               "allow": verdict.status == "allow_real",
+               "verdict": verdict.status,
                "check_reasons": reasons,
                "checked_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
                "assurance": "delegated-one-fresh-SLH-leg+24h-ML-scope" if delegated else "twin-both-legs-fresh",
                "dry_run": dry_run}
-    if not allow:
-        receipt["executed"] = False
-        return receipt
-    if dry_run:
+    if verdict.status != "allow_real":
         receipt["executed"] = False
         return receipt
     result = action()
     receipt["executed"] = True
     receipt["execution"] = result
-    # Single-use: the pass is spent the moment its trade executes.
-    spent_set.add(pass_doc["body_sha256"])
+    spent_hash = snap.get("pass_hash") or pass_doc["body_sha256"]
+    spent_set.add(spent_hash)
     if spent is not None:
         spent.update(spent_set)
     if spent_path is not None:
-        mark_spent(spent_path, pass_doc["body_sha256"],
-                   pass_doc["body"]["expires_at"],
+        mark_spent(spent_path, spent_hash,
+                   snap.get("expires_at") or pass_doc["body"]["expires_at"],
                    used_at=now_dt.strftime("%Y-%m-%dT%H:%M:%SZ"))
     return receipt
 

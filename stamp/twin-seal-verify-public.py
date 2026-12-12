@@ -34,7 +34,7 @@ Dependencies: dilithium-py (ML-DSA-87), pyspx (SLH-DSA-SHAKE-256s).
 Python 3.10+. No network access except the two door fetches below.
 No secrets, no wallet, no signing — verification only.
 """
-import argparse, hashlib, json, re, sys, urllib.request
+import argparse, hashlib, json, math, re, sys, threading, urllib.request
 from datetime import datetime, timezone
 
 # ---------------------------------------------------------------- pins
@@ -71,6 +71,12 @@ except Exception:
     ML_DSA_87 = None
     _slh = None
 
+# Round 7: dilithium_py ML-DSA-87 verify is not thread-safe (16
+# concurrent valid verifies -> 1/16 True in the checker). Serialize
+# per algorithm so embedding this verifier in a threaded host is safe.
+_ML_PQ_LOCK = threading.Lock()
+_SLH_PQ_LOCK = threading.Lock()
+
 
 def canonical(obj):
     """Canonical bytes both legs sign: sorted keys, no whitespace, UTF-8."""
@@ -101,7 +107,9 @@ def strict_loads(text):
             if k in o: raise ValueError(f"duplicate JSON key {k}")
             o[k]=v
         return o
-    return json.loads(text, object_pairs_hook=nd)
+    def nc(c):
+        raise ValueError(f"non-finite JSON constant: {c}")
+    return json.loads(text, object_pairs_hook=nd, parse_constant=nc)
 
 
 def fetch_json(url, timeout=30):
@@ -142,10 +150,11 @@ def _verify_leg(name, leg, pin, msg, reasons):
         reasons.append(f"{name}_pk_sha384_pin_mismatch")
         return
     try:
-        if name == "verdict":
-            ok = ML_DSA_87 is not None and ML_DSA_87.verify(pk, msg, sig)
-        else:
-            ok = _slh is not None and _slh.verify(msg, sig, pk)
+        with (_ML_PQ_LOCK if name == "verdict" else _SLH_PQ_LOCK):
+            if name == "verdict":
+                ok = ML_DSA_87 is not None and ML_DSA_87.verify(pk, msg, sig)
+            else:
+                ok = _slh is not None and _slh.verify(msg, sig, pk)
     except Exception:
         ok = False
     if not ok:
@@ -155,6 +164,10 @@ def _verify_leg(name, leg, pin, msg, reasons):
 def verify_stamp(doc, revocation, now=None):
     """Return (active, reasons). Empty reasons == ACTIVE. Fail closed."""
     reasons = []
+    if now is not None and (isinstance(now, bool)
+                            or not isinstance(now, (int, float))
+                            or not math.isfinite(now)):
+        return False, ["now_not_finite_fail_closed"]
     now = datetime.now(timezone.utc).timestamp() if now is None else now
     if ML_DSA_87 is None or _slh is None:
         return False, ["crypto_library_missing_fail_closed"]
@@ -199,7 +212,7 @@ def verify_stamp(doc, revocation, now=None):
         reasons.append("stamp_revoked")
     if body["epoch"] in revocation.get("revoked_epochs", []):
         reasons.append("epoch_revoked")
-    legs = doc.get("legs") or {}
+    legs = doc.get("legs") if isinstance(doc.get("legs"), dict) else {}
     for name, leg in legs.items():
         if isinstance(leg, dict) and leg.get("key_id") in revocation.get("revoked_key_ids", []):
             reasons.append(f"{name}_key_revoked")
@@ -213,8 +226,13 @@ def verify_stamp(doc, revocation, now=None):
     if not isinstance(legs_doc, dict) or set(legs_doc) != set(LEGS):
         reasons.append("legs_not_exactly_two")
         legs_doc = legs_doc if isinstance(legs_doc, dict) else {}
-    for name in LEGS:
-        _verify_leg(name, legs_doc.get(name), PINNED.get(name), msg, reasons)
+    # Round 7: already denied (expired/revoked/context) => no PQ CPU;
+    # leg 1 failed => leg 2 never verifies (inter-leg short-circuit).
+    if not reasons:
+        for name in LEGS:
+            if reasons:
+                break
+            _verify_leg(name, legs_doc.get(name), PINNED.get(name), msg, reasons)
     return (not reasons), reasons
 
 

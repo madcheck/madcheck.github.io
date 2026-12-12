@@ -31,12 +31,120 @@ No secrets, no network, no private keys. Stdlib only.
 import fcntl
 import json
 import os
+import re
 import tempfile
-from datetime import date, timedelta
+import threading
+import time
+from datetime import date, datetime, timedelta, timezone
 
 
 class GateStateError(Exception):
     """State unreadable, corrupt, or unwritable — caller must fail closed."""
+
+
+class GateVerdict:
+    """Tri-state gate verdict (fix round 7).
+
+    status is one of "allow_real" (pass consumed/recorded — the ONLY
+    executable verdict), "allow_dry" (dry-run peek: would allow, pass
+    NOT consumed), or "deny".
+
+    __bool__ is True ONLY for allow_real. A bool-only integrator
+    (`if allow: trade()`, `if result[0]: trade()`) therefore fails
+    SAFE on a dry result instead of trading unconsumed (round 6/7
+    break: 5 dry allows moved $500 with $0 recorded against the cap).
+    Callers that mean pre-flight must check `.status == "allow_dry"`
+    or `.allowed` explicitly. Equality with True holds only for
+    allow_real; equality with the status string also works.
+
+    A verdict is UNSIGNED and unbound: it is an in-process return
+    value, never a receipt. Nothing signs it (the PQ legs sign the
+    pass, not the verdict); logging/ledgering it as evidence is
+    forgeable by typing. `snapshot` carries the verified fields the
+    checker actually judged (pass_hash, cap, window) for in-process
+    use by the outer layers — same unsigned status.
+    """
+
+    __slots__ = ("status", "snapshot")
+
+    def __init__(self, status, snapshot=None):
+        if status not in ("allow_real", "allow_dry", "deny"):
+            raise ValueError(f"bad verdict status {status!r}")
+        self.status = status
+        self.snapshot = snapshot
+
+    @classmethod
+    def real(cls, snapshot=None):
+        return cls("allow_real", snapshot)
+
+    @classmethod
+    def dry(cls, snapshot=None):
+        return cls("allow_dry", snapshot)
+
+    @classmethod
+    def deny(cls, snapshot=None):
+        return cls("deny", snapshot)
+
+    @property
+    def allowed(self):
+        """Would-allow in either mode (real consumed, or dry peek)."""
+        return self.status in ("allow_real", "allow_dry")
+
+    @property
+    def executable(self):
+        """True only when the pass was actually consumed/recorded."""
+        return self.status == "allow_real"
+
+    def __bool__(self):
+        return self.executable
+
+    def __eq__(self, other):
+        if isinstance(other, bool):
+            return self.executable is other
+        if isinstance(other, str):
+            return self.status == other
+        if isinstance(other, GateVerdict):
+            return self.status == other.status
+        return NotImplemented
+
+    def __hash__(self):
+        return hash(self.status)
+
+    def __repr__(self):
+        return f"GateVerdict({self.status!r})"
+
+
+# Round 7: flock must never hang forever. A wedged/corrupt holder
+# denies the gate (fail closed) instead of queueing trades behind it.
+LOCK_TIMEOUT_SECONDS = 5.0
+
+_DAY_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+
+
+def _parse_day(day):
+    """Strict YYYY-MM-DD real calendar date, else None. Round 7:
+    distinct malformed day strings were distinct daily buckets
+    (6 fake days = $6,000 under a $1,000 cap via the public API)."""
+    if not isinstance(day, str) or not _DAY_RE.match(day):
+        return None
+    try:
+        return date.fromisoformat(day)
+    except ValueError:
+        return None
+
+
+def _validate_day(day):
+    """Day must be a real date within wall-2d..wall+1d. A future-day
+    record (2999-01-01) pruned every spent/daily entry and reset
+    replay+cap same-day (round 7). Returns the date or raises."""
+    parsed = _parse_day(day)
+    if parsed is None:
+        raise ValueError("day_malformed_fail_closed")
+    wall_day = datetime.now(timezone.utc).date()
+    if parsed < wall_day - timedelta(days=2) \
+            or parsed > wall_day + timedelta(days=1):
+        raise ValueError("day_out_of_range_fail_closed")
+    return parsed
 
 
 class GateState:
@@ -81,11 +189,28 @@ class GateState:
         for k, v in daily.items():
             if isinstance(v, bool) or not isinstance(v, int) or v < 0:
                 raise GateStateError(f"daily accumulator corrupt for {k}")
+            # Round 7: bucket day must be a real date — a malformed
+            # bucket is cap-multiplier state, not housekeeping.
+            if _parse_day(str(k).rsplit("|", 1)[-1]) is None:
+                raise GateStateError(f"daily bucket day corrupt for {k}")
         for k, v in spent.items():
             if not isinstance(v, dict) or isinstance(
                     v.get("amount_usd"), bool) or not isinstance(
                     v.get("amount_usd"), int) or v["amount_usd"] <= 0:
                 raise GateStateError(f"spent record corrupt for {k}")
+            if _parse_day(v.get("day")) is None:
+                raise GateStateError(f"spent record day corrupt for {k}")
+        # Round 7 high-water mark: the latest trade day ever recorded.
+        # Records for an earlier day deny (clock rollback cannot
+        # resurrect a pruned bucket). Pre-round-7 state has no field;
+        # derive it from the buckets present.
+        hw = data.get("high_water_day")
+        if hw is not None and _parse_day(hw) is None:
+            raise GateStateError("high_water_day corrupt")
+        if hw is None:
+            days = [str(k).rsplit("|", 1)[-1] for k in daily]
+            days += [v["day"] for v in spent.values()]
+            data["high_water_day"] = max(days) if days else None
         return data
 
     def _save_locked(self, data):
@@ -125,9 +250,11 @@ class GateState:
         amount_usd: int trade amount. max_daily_usd: int cap from scope.
         day: UTC date string "YYYY-MM-DD" for the trade.
 
-        Returns (ok, reason): ok True + reason None means recorded.
-        ok False + reason "pass_already_used_replay" or
-        "over_daily_limit" means NOT recorded and the trade must be denied.
+        Returns (verdict, reason): GateVerdict allow_real + reason
+        None means recorded (bool(verdict) is True only then).
+        GateVerdict deny + a named reason means NOT recorded.
+        day must be a real YYYY-MM-DD within wall-2d..wall+1d and not
+        before the state's high-water day (round 7).
         Raises GateStateError on unreadable/corrupt state (fail closed).
         """
         if isinstance(amount_usd, bool) or not isinstance(amount_usd, int) or amount_usd <= 0:
@@ -151,9 +278,11 @@ class GateState:
     def peek(self, pass_hash, wallet, amount_usd, max_daily_usd, day):
         """Read-only dry-run of try_record: same verdict, NO record.
         Round 6 (2026-12-12): a pre-flight check must not burn the pass.
-        Validation is identical to try_record; an allow carries the
-        dry_run_pass_not_consumed marker at this layer too. The marker
-        is in-process only — never a signed/logged receipt field."""
+        Validation is identical to try_record; an allow is a
+        GateVerdict allow_dry (bool() False — bool-only callers fail
+        safe) carrying the dry_run_pass_not_consumed marker. The
+        verdict/marker are in-process only, unsigned and unbound —
+        never a signed/logged receipt."""
         if isinstance(amount_usd, bool) or not isinstance(amount_usd, int) or amount_usd <= 0:
             raise ValueError("amount_usd must be a positive int")
         if isinstance(max_daily_usd, bool) or not isinstance(max_daily_usd, int) or max_daily_usd <= 0:
@@ -163,33 +292,70 @@ class GateState:
 
 
 class _Transaction:
+    # Round 7: locks held by THIS thread, by lock path. A nested
+    # transaction on the same state self-deadlocked on flock (per-fd)
+    # with no timeout; it now fails fast with a named error.
+    _held = threading.local()
+
     def __init__(self, state):
         self.state = state
         self._lock_fh = None
         self._data = None
         self._dirty = False
 
+    def _release(self):
+        held = getattr(self._held, "paths", None)
+        if held is not None:
+            held.discard(self.state.lock_path)
+        if self._lock_fh is not None:
+            try:
+                fcntl.flock(self._lock_fh.fileno(), fcntl.LOCK_UN)
+            except Exception:
+                pass
+            try:
+                self._lock_fh.close()
+            except Exception:
+                pass
+            self._lock_fh = None
+
     def __enter__(self):
+        held = getattr(self._held, "paths", None)
+        if held is None:
+            held = self._held.paths = set()
+        if self.state.lock_path in held:
+            raise GateStateError(
+                "gate_state_nested_transaction_fail_closed")
         self._lock_fh = open(self.state.lock_path, "r+", encoding="utf-8")
-        fcntl.flock(self._lock_fh.fileno(), fcntl.LOCK_EX)
-        # Round 6 fix: if the lock file was unlinked/recreated while we
-        # waited, our flock guards a dead inode and another process can
-        # hold the live one — fail closed instead of racing.
         try:
+            # Round 7: bounded flock — non-blocking retry to a deadline,
+            # then fail closed. Never hang behind a wedged holder.
+            deadline = time.monotonic() + LOCK_TIMEOUT_SECONDS
+            while True:
+                try:
+                    fcntl.flock(self._lock_fh.fileno(),
+                                fcntl.LOCK_EX | fcntl.LOCK_NB)
+                    break
+                except BlockingIOError:
+                    if time.monotonic() >= deadline:
+                        raise GateStateError(
+                            "gate_state_lock_timeout_fail_closed")
+                    time.sleep(0.02)
+            # Round 6 fix: if the lock file was unlinked/recreated while
+            # we waited, our flock guards a dead inode and another
+            # process can hold the live one — fail closed.
             live = os.stat(self.state.lock_path)
-            held = os.fstat(self._lock_fh.fileno())
-            if (live.st_ino, live.st_dev) != (held.st_ino, held.st_dev):
+            held_st = os.fstat(self._lock_fh.fileno())
+            if (live.st_ino, live.st_dev) != (held_st.st_ino, held_st.st_dev):
                 raise GateStateError(
                     "lock file replaced under flock — fail closed")
-        except GateStateError:
-            fcntl.flock(self._lock_fh.fileno(), fcntl.LOCK_UN)
-            self._lock_fh.close()
+            held.add(self.state.lock_path)
+            # Round 7: load failure must unlock+close. Before, __exit__
+            # never ran on a corrupt-state raise and the caller (or its
+            # traceback) held LOCK_EX forever, wedging every later gate.
+            self._data = self.state._load_locked()
+        except BaseException:
+            self._release()
             raise
-        except Exception as exc:
-            fcntl.flock(self._lock_fh.fileno(), fcntl.LOCK_UN)
-            self._lock_fh.close()
-            raise GateStateError(f"lock inode check failed: {exc}")
-        self._data = self.state._load_locked()
         return self
 
     def __exit__(self, *exc):
@@ -200,64 +366,78 @@ class _Transaction:
             if self._dirty and self._data is not None and exc[0] is None:
                 self.state._save_locked(self._data)
         finally:
-            try:
-                fcntl.flock(self._lock_fh.fileno(), fcntl.LOCK_UN)
-            finally:
-                self._lock_fh.close()
+            self._release()
         return False
+
+    def _check_day(self, day):
+        """Validate day + high-water. Returns deny reason or None.
+        Raises ValueError on malformed/out-of-range day (round 7)."""
+        _validate_day(day)
+        hw = self._data.get("high_water_day")
+        if hw is not None and day < hw:
+            return "day_before_high_water_mark_fail_closed"
+        return None
 
     def try_record(self, pass_hash, wallet, amount_usd, max_daily_usd, day):
         if isinstance(amount_usd, bool) or not isinstance(amount_usd, int) or amount_usd <= 0:
             raise ValueError("amount_usd must be a positive int")
         if isinstance(max_daily_usd, bool) or not isinstance(max_daily_usd, int) or max_daily_usd <= 0:
             raise ValueError("max_daily_usd must be a positive int")
+        deny = self._check_day(day)
+        if deny:
+            return GateVerdict.deny(), deny
         wallet = str(wallet).lower()
         spent = self._data["spent"]
         daily = self._data["daily"]
         if pass_hash in spent:
-            return False, "pass_already_used_replay"
+            return GateVerdict.deny(), "pass_already_used_replay"
         key = f"{wallet}|{day}"
         used = daily.get(key, 0)
         if isinstance(used, bool) or not isinstance(used, int) or used < 0:
             raise GateStateError(f"daily accumulator corrupt for {key}")
         if used + amount_usd > max_daily_usd:
-            return False, "over_daily_limit"
+            return GateVerdict.deny(), "over_daily_limit"
         spent[pass_hash] = {"wallet": wallet, "amount_usd": amount_usd,
                             "day": day}
         daily[key] = used + amount_usd
-        # Prune (round 6): passes live 15 minutes, so a spent entry
-        # whose trade day is >2 days before this record's day belongs
-        # to a long-expired pass — the expiry check denies its replay
-        # before the spent set is consulted. Same for daily buckets.
-        try:
-            cutoff = (date.fromisoformat(str(day))
-                      - timedelta(days=2)).isoformat()
-            for h in [h for h, r in spent.items()
-                      if isinstance(r, dict) and str(r.get("day", "")) < cutoff]:
-                del spent[h]
-            for k in [k for k in daily if k.rsplit("|", 1)[-1] < cutoff]:
-                del daily[k]
-        except Exception:
-            pass  # prune is housekeeping; never block a record on it
+        # Round 7 high-water: monotonic, persisted with the record.
+        hw = self._data.get("high_water_day")
+        self._data["high_water_day"] = day if hw is None else max(hw, day)
+        # Prune (round 6, hardened round 7): passes live 15 minutes,
+        # so entries >2 days before the high-water day belong to
+        # long-expired passes. Cutoff derives from the VALIDATED
+        # high-water day only — never from an unvalidated record day
+        # (a future-day record once pruned everything).
+        cutoff = (date.fromisoformat(self._data["high_water_day"])
+                  - timedelta(days=2)).isoformat()
+        for h in [h for h, r in spent.items() if r["day"] < cutoff]:
+            del spent[h]
+        for k in [k for k in daily if k.rsplit("|", 1)[-1] < cutoff]:
+            del daily[k]
         self._dirty = True
-        return True, None
+        return GateVerdict.real(), None
 
     def peek(self, pass_hash, wallet, amount_usd, max_daily_usd, day):
         """try_record's verdict without the record. Never mutates,
-        never saves (dirty-flag), same validation as try_record."""
+        never saves (dirty-flag), same validation as try_record.
+        Allow is GateVerdict allow_dry: bool() is False, so a
+        bool-only caller cannot execute on it (round 7)."""
         if isinstance(amount_usd, bool) or not isinstance(amount_usd, int) or amount_usd <= 0:
             raise ValueError("amount_usd must be a positive int")
         if isinstance(max_daily_usd, bool) or not isinstance(max_daily_usd, int) or max_daily_usd <= 0:
             raise ValueError("max_daily_usd must be a positive int")
+        deny = self._check_day(day)
+        if deny:
+            return GateVerdict.deny(), deny
         wallet = str(wallet).lower()
         if pass_hash in self._data["spent"]:
-            return False, "pass_already_used_replay"
+            return GateVerdict.deny(), "pass_already_used_replay"
         used = self._data["daily"].get(f"{wallet}|{day}", 0)
         if isinstance(used, bool) or not isinstance(used, int) or used < 0:
             raise GateStateError(f"daily accumulator corrupt for {wallet}|{day}")
         if used + amount_usd > max_daily_usd:
-            return False, "over_daily_limit"
-        return True, "dry_run_pass_not_consumed"
+            return GateVerdict.deny(), "over_daily_limit"
+        return GateVerdict.dry(), "dry_run_pass_not_consumed"
 
     def daily_spent(self, wallet, day):
         return self._data["daily"].get(f"{str(wallet).lower()}|{day}", 0)

@@ -30,17 +30,19 @@ the braces.
 
 No new secrets, no new trusted parties, no private keys.
 """
-import re
+import copy, re
 import hashlib, json, os
 from datetime import datetime, timedelta, timezone
 
-from twin_seal import canonical, LEGS, _PQ_VERIFY_LOCK
+from twin_seal import (canonical, LEGS, _ML_PQ_LOCK, _SLH_PQ_LOCK,
+                       _finite_now, _dry_budget_take)
 
 try:
-    from gate_state import GateStateError
+    from gate_state import GateStateError, GateVerdict
 except Exception:
     class GateStateError(Exception):
         pass
+    GateVerdict = None
 
 DELEGATION_TYPE = "2050-twin-seal-delegation"
 DELEGATION_VERSION = 1
@@ -128,12 +130,12 @@ def sign_delegation(body, sk, pk_hex):
     if body["delegation_id"] != delegation_id_for(body):
         raise ValueError("delegation_id does not match body — will not sign")
     msg = canonical(body)
-    with _PQ_VERIFY_LOCK:  # round 6: ML lib not thread-safe
+    with _ML_PQ_LOCK:  # ML lib not thread-safe (round 6/7 per-alg)
         sig = ML_DSA_87.sign(sk, msg)
     if len(sig) != 4627:
         raise ValueError(f"sig {len(sig)} != 4627 — wrong parameter set")
     pk = bytes.fromhex(pk_hex)
-    with _PQ_VERIFY_LOCK:
+    with _ML_PQ_LOCK:
         _self_ok = len(pk) == 2592 and ML_DSA_87.verify(pk, msg, sig)
     if not _self_ok:
         raise ValueError("delegation self-verify failed — will not ship")
@@ -149,6 +151,8 @@ def verify_delegation(delegation, verdict_pin, now=None):
     Checks schema, tamper-evident id, time window, and the Verdict leg
     against the PINNED key — never a key the document pins itself."""
     reasons = []
+    if not _finite_now(now):
+        return False, ["now_not_finite_fail_closed"]
     now = datetime.now(timezone.utc).timestamp() if now is None else now
     body = delegation.get("body") if isinstance(delegation, dict) else None
     if not isinstance(body, dict) or set(body) != DELEGATION_KEYS:
@@ -183,6 +187,8 @@ def verify_delegation(delegation, verdict_pin, now=None):
         reasons.append("delegation_legs_not_exactly_verdict")
         return False, reasons
     leg = legs["verdict"]
+    if not isinstance(leg, dict):
+        return False, reasons + ["delegation_leg_missing"]
     spec = LEGS["verdict"]
     if leg.get("alg") != spec["alg"]:
         reasons.append(f"delegation_alg_mismatch:{leg.get('alg')}")
@@ -210,7 +216,7 @@ def verify_delegation(delegation, verdict_pin, now=None):
         msg = canonical(body)
         if hashlib.sha256(msg).hexdigest() != delegation.get("body_sha256"):
             return False, reasons + ["delegation_body_hash_mismatch"]
-        with _PQ_VERIFY_LOCK:
+        with _ML_PQ_LOCK:
             _ok = ML_DSA_87.verify(pk, msg, sig)
         if not _ok:
             reasons.append("delegation_signature_invalid")
@@ -226,6 +232,9 @@ def _verify_mad_leg(doc, mad_pin, msg, reasons):
         reasons.append("delegated_pass_legs_not_exactly_mad")
         return
     leg = legs["mad"]
+    if not isinstance(leg, dict):
+        reasons.append("mad_leg_missing")
+        return
     spec = LEGS["mad"]
     if leg.get("alg") != spec["alg"]:
         reasons.append(f"mad_alg_mismatch:{leg.get('alg')}")
@@ -252,7 +261,7 @@ def _verify_mad_leg(doc, mad_pin, msg, reasons):
         return
     try:
         from pyspx import shake_256s as slh
-        with _PQ_VERIFY_LOCK:
+        with _SLH_PQ_LOCK:
             _ok = slh.verify(msg, sig, pk)
         if not _ok:
             reasons.append("mad_signature_invalid")
@@ -262,22 +271,24 @@ def _verify_mad_leg(doc, mad_pin, msg, reasons):
 
 def _check_delegated_inner(doc, pinned, revocation, wallet, chain_id,
                            amount_usd, merkle_root, now, tx):
-    """Inner delegated per-trade check. Runs with the GateState
-    transaction lock already held by the caller. Returns (allow, reasons).
-
-    The spent/daily record happens ONLY at the end, and ONLY when every
-    other check passed — under the same lock that serialized the check.
+    """Inner delegated per-trade check. Returns (allow, reasons,
+    snapshot). Round 7: doc deep-copied at entry; snapshot freezes
+    pass_hash, scope cap, and pass+delegation windows at verify time.
+    Outer layers record from the snapshot ONLY — mutating
+    session_nonce/scope during PQ verify cannot change the spent key
+    or the cap charged (round-7 replay break).
     """
+    doc = copy.deepcopy(doc)
     reasons = []
     if revocation is None:
-        return False, ["revocation_unreadable_fail_closed"]
+        return False, ["revocation_unreadable_fail_closed"], None
     # The door MUST carry the delegation revocation list.
     revoked_dels = revocation.get("revoked_delegation_ids")
     if not isinstance(revoked_dels, list):
-        return False, ["delegation_revocation_unreadable"]
+        return False, ["delegation_revocation_unreadable"], None
     body = doc.get("body") if isinstance(doc, dict) else None
     if not isinstance(body, dict) or set(body) != DELEGATED_PASS_KEYS:
-        return False, ["delegated_pass_schema_mismatch"]
+        return False, ["delegated_pass_schema_mismatch"], None
     if body["type"] != "2050-twin-seal-gate-pass" or body["version"] != 1:
         reasons.append("pass_type_version_mismatch")
     try:
@@ -319,13 +330,13 @@ def _check_delegated_inner(doc, pinned, revocation, wallet, chain_id,
 
     # Round 6: expired/revoked/malformed pass denies before any PQ CPU.
     if reasons:
-        return False, reasons
+        return False, reasons, None
     # --- Delegation certificate: present, bound to this pass, valid. ---
     delegation = doc.get("delegation")
     scope = None
     if not isinstance(delegation, dict):
         reasons.append("delegation_missing")
-        return False, reasons
+        return False, reasons, None
     d_ok, d_reasons = verify_delegation(
         delegation, (pinned or {}).get("verdict"), now=now)
     reasons.extend(d_reasons)
@@ -363,7 +374,7 @@ def _check_delegated_inner(doc, pinned, revocation, wallet, chain_id,
     try:
         msg = canonical(body)
     except Exception:
-        return False, reasons + ["pass_not_canonicalizable"]
+        return False, reasons + ["pass_not_canonicalizable"], None
     # LOCK [L3]: field verified against the recomputed hash, and the
     # spent key IS the recomputed hash — the field is never the key.
     pass_hash = hashlib.sha256(msg).hexdigest()
@@ -371,87 +382,122 @@ def _check_delegated_inner(doc, pinned, revocation, wallet, chain_id,
         reasons.append("pass_body_hash_mismatch")
     if not reasons:
         _verify_mad_leg(doc, (pinned or {}).get("mad"), msg, reasons)
+    snapshot = {"pass_hash": pass_hash, "wallet": wallet,
+                "amount_usd": amount_usd, "chain_id": chain_id,
+                "max_daily_usd": scope["max_daily_usd"] if scope else None,
+                "issued_at": body.get("issued_at"),
+                "expires_at": body.get("expires_at"),
+                "delegation_issued_at": (delegation["body"].get("issued_at")
+                                         if isinstance(delegation, dict)
+                                         and isinstance(delegation.get("body"), dict)
+                                         else None),
+                "delegation_expires_at": (delegation["body"].get("expires_at")
+                                          if isinstance(delegation, dict)
+                                          and isinstance(delegation.get("body"), dict)
+                                          else None),
+                "delegation_id": body.get("delegation_id"),
+                "stamp_id": body.get("stamp_id")}
     if reasons:
-        return False, reasons
+        return False, reasons, snapshot
     # LOCK [L4/L5]: single-use + daily cap, enforced atomically under
     # the transaction lock held by the caller. Only reached when the
     # pass otherwise allows. Scope is present here (d_ok was True).
     if scope is None:
-        return False, ["delegation_scope_unreadable"]
+        return False, ["delegation_scope_unreadable"], snapshot
     if tx is None:
-        return True, []
+        return True, [], snapshot
     try:
         ok, reason = tx.try_record(pass_hash, wallet, amount_usd,
-                                   scope["max_daily_usd"], _utc_day(now))
+                                   snapshot["max_daily_usd"], _utc_day(now))
     except (GateStateError, ValueError, TypeError):
-        return False, ["gate_state_unreadable_fail_closed"]
-    if not ok:
-        return False, [reason]
-    return True, []
+        return False, ["gate_state_unreadable_fail_closed"], snapshot
+    if not ok.allowed:
+        return False, [reason], snapshot
+    return True, [], snapshot
 
 
 def check_delegated_gate_pass(doc, pinned, revocation, wallet, chain_id,
                               amount_usd, merkle_root, now=None, state=None,
                               *, dry_run=False):
-    """Per-trade check for a DELEGATED pass. Returns (allow, reasons).
-    Any doubt => no trade. Same fail-closed discipline as v1.
+    """Per-trade check for a DELEGATED pass. Returns (GateVerdict,
+    reasons). Any doubt => deny. bool(verdict) is True ONLY for
+    allow_real; dry allow is allow_dry with bool() False (round 7
+    tri-state — bool-only callers fail safe on pre-flight).
 
     LOCK [L4]: state (GateState) is REQUIRED. A stateless delegated
     gate check was the replay hole — the lock refuses to run one.
-    The check AND the record happen under one transaction lock, so two
-    concurrent presentations of the same pass cannot both allow.
+    The record happens under one transaction lock, from the verified
+    snapshot only — the mutable doc is never re-read after PQ verify.
 
     dry_run=True (keyword-only, exact bool): full verification +
-    spent/daily PEEK under the lock, NO record — a pre-flight check
-    never burns the pass. Allow returns
-    reasons=["dry_run_pass_not_consumed"]; the marker is in-process
-    only, unsigned and unbound, NOT a receipt. Bool-only callers must
-    use gated_trade(dry_run=True) for pre-flight. Dry rate limiting
-    is the integrator's layer. The real check is unchanged.
+    spent/daily PEEK under the lock, NO record. Reasons carry the
+    dry_run_pass_not_consumed marker; verdict/marker are in-process
+    only, unsigned and unbound, NOT a receipt. Dry checks draw from
+    the per-process rate budget; real checks never do.
     """
+    deny = GateVerdict.deny
     if type(dry_run) is not bool:
-        return False, ["dry_run_not_exact_bool_fail_closed"]
+        return deny(), ["dry_run_not_exact_bool_fail_closed"]
+    if not _finite_now(now):
+        return deny(), ["now_not_finite_fail_closed"]
     wall = datetime.now(timezone.utc).timestamp()
-    if now is not None and (isinstance(now, bool)
-                            or not isinstance(now, (int, float))
-                            or now > wall + 60):
-        return False, ["caller_now_in_future_fail_closed"]
+    if now is not None and now > wall + 60:
+        return deny(), ["caller_now_in_future_fail_closed"]
     now = wall if now is None else now
     if revocation is None:
-        return False, ["revocation_unreadable_fail_closed"]
+        return deny(), ["revocation_unreadable_fail_closed"]
     from twin_seal import validate_revocation
     bad = validate_revocation(revocation, require_delegation=True)
     if bad:
-        return False, bad
+        return deny(), bad
     if state is None:
-        return False, ["gate_state_missing_fail_closed"]
-    allow, reasons = _check_delegated_inner(
+        return deny(), ["gate_state_missing_fail_closed"]
+    if dry_run and not _dry_budget_take():
+        return deny(), ["dry_rate_limited_fail_closed"]
+    allow, reasons, snap = _check_delegated_inner(
         doc, pinned, revocation, wallet, chain_id, amount_usd,
         merkle_root, now, None)
     if not allow:
-        return False, reasons
-    # Re-derive pass hash + scope cap, record under lock only.
-    import hashlib as _h
-    pass_hash = _h.sha256(canonical(doc["body"])).hexdigest()
-    cap = doc["delegation"]["body"]["scope"]["max_daily_usd"]
+        return deny(snap), reasons
     try:
         with state.transaction() as tx:
-            eff=datetime.now(timezone.utc).timestamp()  # wall only, round 6
-            bad=validate_revocation(revocation, require_delegation=True)
-            if bad: return False,bad
+            eff = datetime.now(timezone.utc).timestamp()  # wall only
+            bad = validate_revocation(revocation, require_delegation=True)
+            if bad:
+                return deny(snap), bad
+            # Round 7: issued AND expiry re-judged in-lock vs wall,
+            # from the snapshot (v1 always did; delegated only checked
+            # expiry — now=NaN/+59s spent tomorrow's delegation today).
             try:
-                if _ts(doc["body"]["expires_at"])<=eff: return False,["pass_expired_recheck_in_lock"]
-                if _ts(doc["delegation"]["body"]["expires_at"])<=eff: return False,["delegation_expired_recheck_in_lock"]
-            except Exception: return False,["pass_time_unreadable_recheck_in_lock"]
+                if _ts(snap["expires_at"]) <= eff:
+                    return deny(snap), ["pass_expired_recheck_in_lock"]
+                if _ts(snap["issued_at"]) > eff:
+                    return deny(snap), ["pass_not_yet_valid_recheck_in_lock"]
+                if _ts(snap["delegation_expires_at"]) <= eff:
+                    return deny(snap), ["delegation_expired_recheck_in_lock"]
+                if _ts(snap["delegation_issued_at"]) > eff:
+                    return deny(snap), ["delegation_not_yet_valid_recheck_in_lock"]
+            except Exception:
+                return deny(snap), ["pass_time_unreadable_recheck_in_lock"]
             try:
                 if dry_run:
-                    ok, reason = tx.peek(pass_hash, wallet, amount_usd, cap,
+                    ok, reason = tx.peek(snap["pass_hash"], wallet,
+                                         amount_usd, snap["max_daily_usd"],
                                          _utc_day(eff))
-                    return (True, ["dry_run_pass_not_consumed"]) if ok else (False, [reason])
-                ok, reason = tx.try_record(pass_hash, wallet, amount_usd, cap,
+                    if ok.allowed:
+                        return (GateVerdict.dry(snap),
+                                ["dry_run_pass_not_consumed"])
+                    return deny(snap), [reason]
+                ok, reason = tx.try_record(snap["pass_hash"], wallet,
+                                           amount_usd,
+                                           snap["max_daily_usd"],
                                            _utc_day(eff))
             except (ValueError, TypeError):
-                return False, ["gate_state_validation_fail_closed"]
-            return (True, []) if ok else (False, [reason])
-    except GateStateError:
-        return False, ["gate_state_unreadable_fail_closed"]
+                return deny(snap), ["gate_state_validation_fail_closed"]
+            if ok.allowed:
+                return GateVerdict.real(snap), []
+            return deny(snap), [reason]
+    except GateStateError as exc:
+        reason = str(exc) if "fail_closed" in str(exc) \
+            else "gate_state_unreadable_fail_closed"
+        return deny(snap), [reason]

@@ -33,14 +33,64 @@ LOCK changes vs published twin_seal.py:
 No new secrets, no new trusted parties, no private keys. Stdlib only
 besides the signature libraries (dilithium_py, pyspx) already used.
 """
-import hashlib, json, re, threading
+import copy, hashlib, json, math, re, threading, time
 from datetime import datetime, timezone
 
 # Round 6 fix: dilithium_py ML-DSA-87 verify is NOT thread-safe
 # (16 concurrent valid verifies -> 1/16 True, receipted). Serialize
-# every PQ verify/sign through one lock. Fails closed either way;
-# this stops a dry-run flood poisoning real trades in threaded servers.
-_PQ_VERIFY_LOCK = threading.Lock()
+# PQ operations. Round 7 split by algorithm: ML-DSA-87 (dilithium_py)
+# and SLH-DSA (pyspx) are different libraries with no shared state,
+# so each gets its own lock — an SLH sign (~6s) no longer stalls ML
+# verifies, and vice versa. Within one algorithm sign+verify stay
+# serialized (shared lib state not proven safe to interleave).
+_ML_PQ_LOCK = threading.Lock()
+_SLH_PQ_LOCK = threading.Lock()
+_PQ_VERIFY_LOCK = _ML_PQ_LOCK  # compat alias; new code uses per-alg locks
+
+# Round 7 dry-run rate budget: a hosted dry check is a PQ CPU furnace
+# (forged shape-valid pass ~55ms forever, 16-18 calls/s saturates a
+# core, real trade 1,516ms under an 8-thread forged flood). Dry checks
+# draw from a per-process token bucket; real checks NEVER draw from
+# it. Tunable: set_dry_rate_limit(burst, refill_per_minute).
+DRY_BUDGET_BURST = 20
+DRY_BUDGET_REFILL_PER_MINUTE = 20
+_dry_budget = {"tokens": float(DRY_BUDGET_BURST), "last": time.monotonic(),
+               "burst": DRY_BUDGET_BURST,
+               "refill": DRY_BUDGET_REFILL_PER_MINUTE}
+_dry_budget_lock = threading.Lock()
+
+
+def set_dry_rate_limit(burst, refill_per_minute):
+    """Tune the dry-run PQ budget (per process). burst = max dry
+    checks back-to-back; refill_per_minute = sustained dry rate."""
+    with _dry_budget_lock:
+        _dry_budget["burst"] = burst
+        _dry_budget["refill"] = refill_per_minute
+        _dry_budget["tokens"] = min(_dry_budget["tokens"], float(burst))
+        _dry_budget["last"] = time.monotonic()
+
+
+def _dry_budget_take():
+    with _dry_budget_lock:
+        now_m = time.monotonic()
+        _dry_budget["tokens"] = min(
+            float(_dry_budget["burst"]),
+            _dry_budget["tokens"]
+            + (now_m - _dry_budget["last"]) * _dry_budget["refill"] / 60.0)
+        _dry_budget["last"] = now_m
+        if _dry_budget["tokens"] < 1.0:
+            return False
+        _dry_budget["tokens"] -= 1.0
+        return True
+
+
+def _finite_now(now):
+    """Round 7: now=NaN made every issued/expires comparison False —
+    tomorrow's delegation spent today, expired stamp/delegation
+    verified ACTIVE standalone. Non-finite/non-numeric now denies."""
+    return now is None or (not isinstance(now, bool)
+                           and isinstance(now, (int, float))
+                           and math.isfinite(now))
 
 try:
     from dilithium_py.ml_dsa import ML_DSA_87
@@ -56,10 +106,11 @@ except Exception:  # anchor module missing = anchor reads fail closed
         pass
 
 try:
-    from gate_state import GateStateError
+    from gate_state import GateStateError, GateVerdict
 except Exception:
     class GateStateError(Exception):
         pass
+    GateVerdict = None
 
 LEGS = {
     "verdict": {"alg": "ML-DSA-87", "pk_bytes": 2592, "sig_bytes": 4627},
@@ -83,7 +134,12 @@ def strict_json_loads(text):
                 raise ValueError(f"duplicate JSON key: {k}")
             obj[k] = v
         return obj
-    return json.loads(text, object_pairs_hook=no_dup)
+    def no_const(c):
+        # Round 7: bare NaN/Infinity in a doc must not parse into
+        # floats that slip comparisons (json.loads accepts them).
+        raise ValueError(f"non-finite JSON constant: {c}")
+    return json.loads(text, object_pairs_hook=no_dup,
+                      parse_constant=no_const)
 
 # Revocation high-water floor: docs older than this revocation_epoch
 # are stale by construction (pre-fix-round-4 docs carry none = 0).
@@ -151,7 +207,7 @@ def _verify_leg(name, leg, pin, msg, reasons):
         reasons.append(f"{name}_pk_sha384_pin_mismatch")
         return
     try:
-        with _PQ_VERIFY_LOCK:
+        with (_ML_PQ_LOCK if name == "verdict" else _SLH_PQ_LOCK):
             if name == "verdict":
                 ok = ML_DSA_87 is not None and ML_DSA_87.verify(pk, msg, sig)
             else:
@@ -168,6 +224,10 @@ def _check_legs(doc, pinned, msg, reasons):
         reasons.append("legs_not_exactly_two")
         legs = legs if isinstance(legs, dict) else {}
     for name in LEGS:
+        # Round 7 inter-leg short-circuit: leg 1 failed => leg 2 never
+        # burns PQ CPU. A forged pass costs one leg, not both.
+        if reasons:
+            break
         _verify_leg(name, legs.get(name), (pinned or {}).get(name), msg, reasons)
 
 
@@ -231,6 +291,8 @@ def verify_stamp(doc, pinned, revocation, now=None, anchor=None,
     root all fail closed.
     """
     reasons = []
+    if not _finite_now(now):
+        return False, ["now_not_finite_fail_closed"]
     now = datetime.now(timezone.utc).timestamp() if now is None else now
     if revocation is None:
         return False, ["revocation_unreadable_fail_closed"]
@@ -303,7 +365,11 @@ def verify_stamp(doc, pinned, revocation, now=None, anchor=None,
     # verifies. Deny stands; no CPU furnace, no oracle staging.
     if not reasons:
         _check_legs(doc, pinned, msg, reasons)
-    # LOCK [L1]: anchor liveness is part of ACTIVE, not a separate check.
+    # LOCK [L1]: anchor liveness is part of ACTIVE, not a separate
+    # check. Round 7: already denied => no anchor RPC spent on a dead
+    # doc (deny stands; reason list may omit anchor state).
+    if reasons:
+        return False, reasons
     if anchor is None:
         reasons.append("anchor_not_checked")
     else:
@@ -320,13 +386,16 @@ def verify_stamp(doc, pinned, revocation, now=None, anchor=None,
 
 def _check_gate_pass_inner(doc, pinned, revocation, wallet, chain_id,
                            amount_usd, merkle_root, now, tx, state):
-    """Inner v1 per-trade check. Runs with the GateState transaction
-    lock already held by the caller. Returns (allow, reasons, pass_hash).
+    """Inner v1 per-trade check. Returns (allow, reasons, snapshot).
 
-    pass_hash is the RECOMPUTED sha256 of the canonical body (LOCK [L3])
-    — never the document's body_sha256 field. The caller records it
-    through tx ONLY when allow is True.
+    Round 7 verified snapshot: the doc is deep-copied at entry and
+    every judged value (pass_hash = recomputed sha256 of canonical
+    body, LOCK [L3]; cap; wallet; window) is frozen into the snapshot
+    at verify time. Outer layers record/charge from the snapshot
+    ONLY — mutating the caller's doc during PQ verify (session_nonce,
+    max_daily_usd) cannot change what gets spent or charged.
     """
+    doc = copy.deepcopy(doc)
     reasons = []
     body = doc.get("body") if isinstance(doc, dict) else None
     if not isinstance(body, dict) or set(body) != PASS_KEYS:
@@ -382,84 +451,112 @@ def _check_gate_pass_inner(doc, pinned, revocation, wallet, chain_id,
         reasons.append("pass_body_hash_mismatch")
     if not reasons:  # round 6: expired/revoked/etc deny before PQ CPU
         _check_legs(doc, pinned, msg, reasons)
+    snapshot = {"pass_hash": pass_hash, "wallet": wallet,
+                "amount_usd": amount_usd, "chain_id": chain_id,
+                "max_daily_usd": body.get("max_daily_usd"),
+                "issued_at": body.get("issued_at"),
+                "expires_at": body.get("expires_at"),
+                "stamp_id": body.get("stamp_id")}
     if reasons:
-        return False, reasons, pass_hash
+        return False, reasons, snapshot
     # LOCK [L4/L5]: single-use + daily cap, enforced atomically under
     # the transaction lock held by the caller. Only reached when the
     # pass otherwise allows.
     if tx is None:
-        return True, [], pass_hash
+        return True, [], snapshot
     try:
         ok, reason = tx.try_record(pass_hash, wallet, amount_usd,
-                                   body["max_daily_usd"], _utc_day(now))
+                                   snapshot["max_daily_usd"], _utc_day(now))
     except (GateStateError, ValueError, TypeError):
-        return False, reasons + ["gate_state_unreadable_fail_closed"], pass_hash
-    if not ok:
-        return False, reasons + [reason], pass_hash
-    return True, [], pass_hash
+        return False, reasons + ["gate_state_unreadable_fail_closed"], snapshot
+    if not ok.allowed:
+        return False, reasons + [reason], snapshot
+    return True, [], snapshot
 
 
 def check_gate_pass(doc, pinned, revocation, wallet, chain_id, amount_usd,
                     merkle_root, now=None, state=None, *, dry_run=False):
-    """Per-trade check (v1). Return (allow: bool, reasons). Any doubt
-    => no trade.
+    """Per-trade check (v1). Return (GateVerdict, reasons). Any doubt
+    => deny. bool(verdict) is True ONLY for allow_real (pass
+    consumed); a dry allow is allow_dry with bool() False, so a
+    bool-only caller (`if allow: trade()`) fails safe on pre-flight
+    instead of trading unconsumed (round 7 tri-state). Pre-flight
+    callers check verdict.status / verdict.allowed explicitly, or
+    use gated_trade(dry_run=True).
 
     LOCK [L4]: state (GateState) is REQUIRED. A stateless gate check
     was the replay hole — the lock refuses to run one.
-    The check AND the record happen under one transaction lock, so two
-    concurrent presentations of the same pass cannot both allow.
+    The record happens under one transaction lock, so two concurrent
+    presentations of the same pass cannot both allow. Recording uses
+    the verified snapshot only — the mutable doc is never re-read
+    after PQ verify (round 7).
     dry_run=True (keyword-only, exact bool): peek only, no record,
-    allow carries the dry_run_pass_not_consumed marker. The marker is
-    in-process only, unsigned and unbound — it is NOT a receipt and
-    must never be logged/signed as one (round 6). A bool-only caller
-    (`if allow: trade()`) on a dry result trades unconsumed: use
-    gated_trade(dry_run=True) for pre-flight. Rate limiting dry calls
-    is the integrator's layer; the checker does not throttle.
+    reasons carry the dry_run_pass_not_consumed marker. Verdict and
+    marker are in-process only, unsigned and unbound — NOT a receipt,
+    never log/sign them as one. Dry checks draw from a per-process
+    rate budget (set_dry_rate_limit); real checks never do.
     """
+    deny = GateVerdict.deny
     if type(dry_run) is not bool:
-        return False, ["dry_run_not_exact_bool_fail_closed"]
+        return deny(), ["dry_run_not_exact_bool_fail_closed"]
+    if not _finite_now(now):
+        return deny(), ["now_not_finite_fail_closed"]
     wall = datetime.now(timezone.utc).timestamp()
-    if now is not None and (isinstance(now, bool)
-                            or not isinstance(now, (int, float))
-                            or now > wall + 60):
-        return False, ["caller_now_in_future_fail_closed"]
+    if now is not None and now > wall + 60:
+        return deny(), ["caller_now_in_future_fail_closed"]
     now = wall if now is None else now
     if revocation is None:
-        return False, ["revocation_unreadable_fail_closed"]
+        return deny(), ["revocation_unreadable_fail_closed"]
     bad = validate_revocation(revocation)
     if bad:
-        return False, bad
+        return deny(), bad
     if state is None:
-        return False, ["gate_state_missing_fail_closed"]
+        return deny(), ["gate_state_missing_fail_closed"]
+    if dry_run and not _dry_budget_take():
+        return deny(), ["dry_rate_limited_fail_closed"]
     # PQ verify OUTSIDE lock (DoS fix); lock only re-checks spent/cap.
-    allow, reasons, pass_hash = _check_gate_pass_inner(
+    allow, reasons, snap = _check_gate_pass_inner(
         doc, pinned, revocation, wallet, chain_id, amount_usd,
         merkle_root, now, None, state)
     if not allow:
-        return False, reasons
+        return deny(snap), reasons
     try:
         with state.transaction() as tx:
             # Round5 TOCTOU: re-judge time INSIDE lock vs wall clock;
             # caller now= can only make the check stricter, never looser.
             # Round 6: cap day + expiry recheck from WALL clock only.
-            eff=datetime.now(timezone.utc).timestamp()
-            bad=validate_revocation(revocation)
-            if bad: return False,bad
+            # Round 7: window/cap/hash from the verified snapshot,
+            # never re-read from the mutable doc.
+            eff = datetime.now(timezone.utc).timestamp()
+            bad = validate_revocation(revocation)
+            if bad:
+                return deny(snap), bad
             try:
-                if _ts(doc["body"]["expires_at"])<=eff: return False,["pass_expired_recheck_in_lock"]
-                if _ts(doc["body"]["issued_at"])>eff: return False,["pass_not_yet_valid_recheck_in_lock"]
-            except Exception: return False,["pass_time_unreadable_recheck_in_lock"]
+                if _ts(snap["expires_at"]) <= eff:
+                    return deny(snap), ["pass_expired_recheck_in_lock"]
+                if _ts(snap["issued_at"]) > eff:
+                    return deny(snap), ["pass_not_yet_valid_recheck_in_lock"]
+            except Exception:
+                return deny(snap), ["pass_time_unreadable_recheck_in_lock"]
             try:
                 if dry_run:
-                    ok, reason = tx.peek(pass_hash, wallet, amount_usd,
-                                         doc["body"]["max_daily_usd"],
+                    ok, reason = tx.peek(snap["pass_hash"], wallet,
+                                         amount_usd, snap["max_daily_usd"],
                                          _utc_day(eff))
-                    return (True, ["dry_run_pass_not_consumed"]) if ok else (False, [reason])
-                ok, reason = tx.try_record(pass_hash, wallet, amount_usd,
-                                           doc["body"]["max_daily_usd"],
+                    if ok.allowed:
+                        return (GateVerdict.dry(snap),
+                                ["dry_run_pass_not_consumed"])
+                    return deny(snap), [reason]
+                ok, reason = tx.try_record(snap["pass_hash"], wallet,
+                                           amount_usd,
+                                           snap["max_daily_usd"],
                                            _utc_day(eff))
             except (ValueError, TypeError):
-                return False, ["gate_state_validation_fail_closed"]
-            return (True, []) if ok else (False, [reason])
-    except GateStateError:
-        return False, ["gate_state_unreadable_fail_closed"]
+                return deny(snap), ["gate_state_validation_fail_closed"]
+            if ok.allowed:
+                return GateVerdict.real(snap), []
+            return deny(snap), [reason]
+    except GateStateError as exc:
+        reason = str(exc) if "fail_closed" in str(exc) \
+            else "gate_state_unreadable_fail_closed"
+        return deny(snap), [reason]
