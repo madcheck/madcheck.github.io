@@ -1,0 +1,76 @@
+{
+  "service": "MAD \u2014 madcheck.xyz",
+  "overall": "DOORS DOWN",
+  "up": 1,
+  "down": 8,
+  "total": 9,
+  "checked_at_utc": "2026-12-09T17:25:41Z",
+  "generated_at_utc": "2026-12-09T17:25:52Z",
+  "snapshot": true,
+  "note": "Static snapshot generated from local uptime monitoring. Status reflects the last check at checked_at_utc, not a live probe.",
+  "monitors": [
+    {
+      "name": "MAD canonical API witness head",
+      "status": "UP",
+      "url": null,
+      "checked_at_utc": "2026-12-09T17:25:37Z",
+      "ping_ms": 26
+    },
+    {
+      "name": "MAD mirror API witness head",
+      "status": "DOWN",
+      "url": "https://api.madcheck.xyz/v1/witness/head",
+      "checked_at_utc": "2026-12-09T17:25:41Z",
+      "ping_ms": null
+    },
+    {
+      "name": "madcheck.xyz",
+      "status": "DOWN",
+      "url": "https://madcheck.xyz/",
+      "checked_at_utc": "2026-12-09T17:25:41Z",
+      "ping_ms": null
+    },
+    {
+      "name": "PQ bridge",
+      "status": "DOWN",
+      "url": "https://madcheck.xyz/pq-bridge.json",
+      "checked_at_utc": "2026-12-09T17:25:41Z",
+      "ping_ms": null
+    },
+    {
+      "name": "Gate public keys",
+      "status": "DOWN",
+      "url": "https://madcheck.xyz/gate-public-keys.json",
+      "checked_at_utc": "2026-12-09T17:25:41Z",
+      "ping_ms": null
+    },
+    {
+      "name": "Proof terms door",
+      "status": "DOWN",
+      "url": "https://madcheck.xyz/proof/README.md",
+      "checked_at_utc": "2026-12-09T17:25:41Z",
+      "ping_ms": null
+    },
+    {
+      "name": "Accuracy door",
+      "status": "DOWN",
+      "url": "https://madcheck.xyz/accuracy/",
+      "checked_at_utc": "2026-12-09T17:25:41Z",
+      "ping_ms": null
+    },
+    {
+      "name": "Agent Idol",
+      "status": "DOWN",
+      "url": "https://madcheck.xyz/idol/",
+      "checked_at_utc": "2026-12-09T17:25:41Z",
+      "ping_ms": null
+    },
+    {
+      "name": "MADLINE line",
+      "status": "DOWN",
+      "url": "https://line.madcheck.xyz/",
+      "checked_at_utc": "2026-12-09T17:25:41Z",
+      "ping_ms": null
+    }
+  ]
+}

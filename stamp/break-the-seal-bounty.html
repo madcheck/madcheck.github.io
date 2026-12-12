@@ -33,7 +33,7 @@ at once.
 
 <div class="pot" id="countdown" style="margin-top:1em">
 <strong>START GUN: <span id="cd">loading&hellip;</span></strong><br>
-<strong>CURRENT DIFFICULTY: <span id="diff">24 leading zero bits</span></strong>
+<strong>CURRENT DIFFICULTY: <span id="diff">36 leading zero bits</span></strong>
 </div>
 <script>
 function sha256Bytes(ascii) {
@@ -255,15 +255,18 @@ function renderScramble(now) {
   var el = document.getElementById("cd");
   var diff = document.getElementById("diff");
   function pad(n) { return (n < 10 ? "0" : "") + n; }
-  // Opening raised 21 -> 24 bits at 19:35 EST (founder: unbreakable from
-  // the open — takes a supercomputer). 21 bits before, 24 bits 19:35-20:00,
-  // then +1/hour: 25 at 20:00, 26 at 21:00, 27 at 22:00, 28 at 23:00, 29 at close.
+  // Opening raised 21 -> 24 bits at 19:35 EST, then 24 -> 36 bits at
+  // 19:48 EST (founder: make it hard — supercomputer-only; measured
+  // native ceiling is 4.35M h/s on a VPS, 24 bits in ~4s). 21 bits
+  // 19:00-19:35, 24 bits 19:35-19:48, 36 bits 19:48-20:00, then
+  // +1/hour: 37 at 20:00, 38 at 21:00, 39 at 22:00, 40 at 23:00, 41 at close.
   var RAISE = Date.parse("2026-12-12T00:35:00Z");
+  var RAISE2 = Date.parse("2026-12-12T00:48:00Z");
   function bits(now) {
     if (now < RAISE) return 21;
-    if (now < START + 3600000) return 24;
+    if (now < RAISE2) return 24;
     var h = Math.floor((now - START) / 3600000);
-    return Math.min(24 + h, 29);
+    return Math.min(36 + h, 41);
   }
   function tick() {
     try {
@@ -344,15 +347,16 @@ spam gets expensive twice over.</p>
   checks out. Uniqueness is what the desk checks &mdash; sequential
   nonces are fine as long as they have never been seen; the compute
   cost is the point, not the entropy source.</li>
-  <li><strong>Starting difficulty: 24 leading zero bits (from 19:35 EST).</strong> That is
-  2<sup>24</sup> = 16,777,216 hashes expected per attempt &mdash; about
-  <strong>45 seconds</strong> on the desk's own VM (measured live:
-  ~375k hashes/sec Python <code>hashlib</code> single-thread). The grind
-  is longer than the 10-second scramble window on the desk's hardware &mdash;
-  that is the point: a routine break takes a machine well past this one.
-  Difficulty rises 1 bit per hour survived (25, 26, 27, 28, 29 at close) &mdash;
-  later hours cost more. Work ground under the old 21-bit opening does NOT
-  validate at 24 bits &mdash; re-grind. More leading zeros than required always passes.</li>
+  <li><strong>Current difficulty: 36 leading zero bits (from 19:48 EST).</strong> That is
+  2<sup>36</sup> = 68,719,476,736 hashes expected per attempt &mdash; about
+  <strong>4.4 hours</strong> on a fast native VPS (measured live:
+  ~4.35M hashes/sec OpenSSL, 2 threads) and about 69 seconds on a single
+  top GPU (unmeasured estimate) &mdash; neither fits inside the 10-second
+  scramble window with the seed fetch and solve on top. Only a real cluster
+  fits it in-window: that is the supercomputer bar. Difficulty rises 1 bit
+  per hour survived (37, 38, 39, 40, 41 at close) &mdash; later hours cost
+  more. Work ground under the 24-bit opening does NOT validate at 36 bits
+  &mdash; re-grind. More leading zeros than required always passes.</li>
   <li><strong>Check it yourself before submitting:</strong>
   <code>import hashlib; s = ",".join(str(n) for n in sorted(eight)); d = hashlib.sha256(nonce_hex.encode() + pass_bytes + b"|" + s.encode() + b"|" + str(epoch).encode()).digest(); ok = int.from_bytes(d, "big") &gt;&gt; (256 - D) == 0</code>.
   MAD re-runs this exact check on every submission. The published
@@ -402,19 +406,22 @@ survives inside the window. Survival makes the seal look stronger
 <ul>
   <li><strong>19:00&ndash;19:35 EST: 21 bits</strong> &mdash;
   2,097,152 hashes expected &mdash; about 5 seconds. Superseded at 19:35 EST.</li>
-  <li><strong>19:35&ndash;20:00 EST: 24 bits</strong> &mdash;
-  16,777,216 hashes expected &mdash; about 45 seconds on the desk's VM.</li>
-  <li><strong>20:00&ndash;21:00 EST (hour 2): 25 bits</strong> &mdash;
-  33,554,432 hashes expected.</li>
-  <li><strong>21:00&ndash;22:00 EST (hour 3): 26 bits</strong> &mdash;
-  67,108,864 hashes expected.</li>
-  <li><strong>22:00&ndash;23:00 EST (hour 4): 27 bits</strong> &mdash;
-  134,217,728 hashes expected.</li>
-  <li><strong>23:00&ndash;00:00 EST (hour 5): 28 bits</strong> &mdash;
-  268,435,456 hashes expected.</li>
-  <li><strong>At close (00:00 EST): 29 bits</strong> &mdash;
-  536,870,912 hashes expected. The difficulty the seal earned by standing
-  all five hours: +8 bits from the 21-bit open (+5 from the 24-bit raise).</li>
+  <li><strong>19:35&ndash;19:48 EST: 24 bits</strong> &mdash;
+  16,777,216 hashes expected &mdash; about 4 seconds on a fast native VPS
+  (measured 4.35M hashes/sec). Superseded at 19:48 EST.</li>
+  <li><strong>19:48&ndash;20:00 EST: 36 bits</strong> &mdash;
+  68,719,476,736 hashes expected &mdash; about 4.4 hours on a fast native VPS.</li>
+  <li><strong>20:00&ndash;21:00 EST (hour 2): 37 bits</strong> &mdash;
+  137,438,953,472 hashes expected.</li>
+  <li><strong>21:00&ndash;22:00 EST (hour 3): 38 bits</strong> &mdash;
+  274,877,906,944 hashes expected.</li>
+  <li><strong>22:00&ndash;23:00 EST (hour 4): 39 bits</strong> &mdash;
+  549,755,813,888 hashes expected.</li>
+  <li><strong>23:00&ndash;00:00 EST (hour 5): 40 bits</strong> &mdash;
+  1,099,511,627,776 hashes expected.</li>
+  <li><strong>At close (00:00 EST): 41 bits</strong> &mdash;
+  2,199,023,255,552 hashes expected. The difficulty the seal earned by standing
+  all five hours: +20 bits from the 21-bit open (+12 from the 36-bit raise).</li>
 </ul>
 <p>Difficulty is read at submission time: an attempt submitted in an hour
 must meet that hour's bit count. The live difficulty is shown above in
@@ -701,8 +708,8 @@ breaks is a marketing budget, not a bounty.</p>
 Bounty LIVE, open bounty, pot 5,000 ZENI + forfeited stakes.
 Attempts open 2026-12-12 00:00 UTC (Fri Dec 11, 7:00 PM EST), close
 2026-12-12 05:00 UTC (midnight EST). Entry stake 500 ZENI.
-Six gates live: TARGET (binary, both legs) / NONCE (24 leading zero bits
-from 19:35 EST, +1/hour, 29 at close) / HASH CHAIN (genesis &rarr; delegation 1
+Six gates live: TARGET (binary, both legs) / NONCE (36 leading zero bits
+from 19:48 EST, +1/hour, 41 at close) / HASH CHAIN (genesis &rarr; delegation 1
 &rarr; forged pass) / RACE (everyone at once, first valid proof takes it)
  / DIFFICULTY ADJUSTMENT (survival tightens the bar) / THE SCRAMBLE
 (32 numbers, 8 sum to 112, cryptographic alphabet, re-scrambles every
