@@ -34,7 +34,7 @@ import re
 import hashlib, json, os
 from datetime import datetime, timedelta, timezone
 
-from twin_seal import canonical, LEGS
+from twin_seal import canonical, LEGS, _PQ_VERIFY_LOCK
 
 try:
     from gate_state import GateStateError
@@ -128,11 +128,14 @@ def sign_delegation(body, sk, pk_hex):
     if body["delegation_id"] != delegation_id_for(body):
         raise ValueError("delegation_id does not match body — will not sign")
     msg = canonical(body)
-    sig = ML_DSA_87.sign(sk, msg)
+    with _PQ_VERIFY_LOCK:  # round 6: ML lib not thread-safe
+        sig = ML_DSA_87.sign(sk, msg)
     if len(sig) != 4627:
         raise ValueError(f"sig {len(sig)} != 4627 — wrong parameter set")
     pk = bytes.fromhex(pk_hex)
-    if len(pk) != 2592 or not ML_DSA_87.verify(pk, msg, sig):
+    with _PQ_VERIFY_LOCK:
+        _self_ok = len(pk) == 2592 and ML_DSA_87.verify(pk, msg, sig)
+    if not _self_ok:
         raise ValueError("delegation self-verify failed — will not ship")
     return {"body": body, "body_sha256": hashlib.sha256(msg).hexdigest(),
             "legs": {"verdict": {"alg": "ML-DSA-87",
@@ -163,7 +166,7 @@ def verify_delegation(delegation, verdict_pin, now=None):
                     r"0x[0-9a-fA-F]{40}", w) for w in sc["wallets"]):
             reasons.append("delegation_scope_wallets_malformed")
         for k in ("max_trade_usd", "max_daily_usd", "chain_id"):
-            if isinstance(sc[k], bool) or not isinstance(sc[k], int) or sc[k] <= 0:
+            if isinstance(sc[k], bool) or not isinstance(sc[k], int) or sc[k] <= 0 or sc[k] > 10**9:
                 reasons.append(f"delegation_scope_{k}_malformed")
     try:
         issued, expires = _ts(body["issued_at"]), _ts(body["expires_at"])
@@ -200,12 +203,16 @@ def verify_delegation(delegation, verdict_pin, now=None):
         return False, reasons + ["delegation_pk_pin_mismatch"]
     if verdict_pin.get("pk_sha384") and hashlib.sha384(pk).hexdigest()!=verdict_pin["pk_sha384"]:
         return False, reasons + ["delegation_pk_sha384_pin_mismatch"]
+    if reasons:
+        return False, reasons  # round 6: expired/malformed deny pre-PQ
     try:
         from dilithium_py.ml_dsa import ML_DSA_87
         msg = canonical(body)
         if hashlib.sha256(msg).hexdigest() != delegation.get("body_sha256"):
             return False, reasons + ["delegation_body_hash_mismatch"]
-        if not ML_DSA_87.verify(pk, msg, sig):
+        with _PQ_VERIFY_LOCK:
+            _ok = ML_DSA_87.verify(pk, msg, sig)
+        if not _ok:
             reasons.append("delegation_signature_invalid")
     except Exception:
         reasons.append("delegation_signature_invalid")
@@ -245,7 +252,9 @@ def _verify_mad_leg(doc, mad_pin, msg, reasons):
         return
     try:
         from pyspx import shake_256s as slh
-        if not slh.verify(msg, sig, pk):
+        with _PQ_VERIFY_LOCK:
+            _ok = slh.verify(msg, sig, pk)
+        if not _ok:
             reasons.append("mad_signature_invalid")
     except Exception:
         reasons.append("mad_signature_invalid")
@@ -287,8 +296,13 @@ def _check_delegated_inner(doc, pinned, revocation, wallet, chain_id,
         reasons.append("chain_mismatch_cross_chain_replay")
     if isinstance(amount_usd, bool) or not isinstance(amount_usd, int) or amount_usd <= 0:
         reasons.append("amount_malformed")
-    elif amount_usd > body["max_trade_usd"]:
+    elif isinstance(body.get("max_trade_usd"), bool) or not isinstance(
+            body.get("max_trade_usd"), int) or amount_usd > body["max_trade_usd"]:
         reasons.append("over_max_trade_limit")
+    if isinstance(body.get("max_daily_usd"), bool) or not isinstance(
+            body.get("max_daily_usd"), int) or body["max_daily_usd"] <= 0 \
+            or body["max_daily_usd"] > 10**9:
+        reasons.append("max_daily_usd_malformed")
     if not merkle_root or str(body["merkle_root"]).lower() != str(merkle_root).lower():
         reasons.append("merkle_root_mismatch")
     if body["epoch"] != revocation.get("epoch"):
@@ -303,6 +317,9 @@ def _check_delegated_inner(doc, pinned, revocation, wallet, chain_id,
         if isinstance(_leg,dict) and _leg.get("key_id") in _rk:
             reasons.append(f"{_ln}_key_revoked_cached_pass_void")
 
+    # Round 6: expired/revoked/malformed pass denies before any PQ CPU.
+    if reasons:
+        return False, reasons
     # --- Delegation certificate: present, bound to this pass, valid. ---
     delegation = doc.get("delegation")
     scope = None
@@ -331,9 +348,9 @@ def _check_delegated_inner(doc, pinned, revocation, wallet, chain_id,
                 reasons.append("wallet_out_of_delegation_scope")
             if body["chain_id"] != scope["chain_id"]:
                 reasons.append("chain_out_of_delegation_scope")
-            if body["max_trade_usd"] > scope["max_trade_usd"]:
+            if not isinstance(body.get("max_trade_usd"), int) or body["max_trade_usd"] > scope["max_trade_usd"]:
                 reasons.append("trade_limit_out_of_delegation_scope")
-            if body["max_daily_usd"] > scope["max_daily_usd"]:
+            if not isinstance(body.get("max_daily_usd"), int) or body["max_daily_usd"] > scope["max_daily_usd"]:
                 reasons.append("daily_limit_out_of_delegation_scope")
             if body["stamp_id"] != scope["stamp_id"]:
                 reasons.append("stamp_out_of_delegation_scope")
@@ -352,7 +369,8 @@ def _check_delegated_inner(doc, pinned, revocation, wallet, chain_id,
     pass_hash = hashlib.sha256(msg).hexdigest()
     if pass_hash != doc.get("body_sha256"):
         reasons.append("pass_body_hash_mismatch")
-    _verify_mad_leg(doc, (pinned or {}).get("mad"), msg, reasons)
+    if not reasons:
+        _verify_mad_leg(doc, (pinned or {}).get("mad"), msg, reasons)
     if reasons:
         return False, reasons
     # LOCK [L4/L5]: single-use + daily cap, enforced atomically under
@@ -365,7 +383,7 @@ def _check_delegated_inner(doc, pinned, revocation, wallet, chain_id,
     try:
         ok, reason = tx.try_record(pass_hash, wallet, amount_usd,
                                    scope["max_daily_usd"], _utc_day(now))
-    except GateStateError:
+    except (GateStateError, ValueError, TypeError):
         return False, ["gate_state_unreadable_fail_closed"]
     if not ok:
         return False, [reason]
@@ -374,7 +392,7 @@ def _check_delegated_inner(doc, pinned, revocation, wallet, chain_id,
 
 def check_delegated_gate_pass(doc, pinned, revocation, wallet, chain_id,
                               amount_usd, merkle_root, now=None, state=None,
-                              dry_run=False):
+                              *, dry_run=False):
     """Per-trade check for a DELEGATED pass. Returns (allow, reasons).
     Any doubt => no trade. Same fail-closed discipline as v1.
 
@@ -383,12 +401,22 @@ def check_delegated_gate_pass(doc, pinned, revocation, wallet, chain_id,
     The check AND the record happen under one transaction lock, so two
     concurrent presentations of the same pass cannot both allow.
 
-    dry_run=True (round 6): full verification + spent/daily PEEK under
-    the lock, NO record — a pre-flight check never burns the pass.
-    Allow returns reasons=["dry_run_pass_not_consumed"] so it can never
-    be mistaken for a consumed ALLOW. The real check is unchanged.
+    dry_run=True (keyword-only, exact bool): full verification +
+    spent/daily PEEK under the lock, NO record — a pre-flight check
+    never burns the pass. Allow returns
+    reasons=["dry_run_pass_not_consumed"]; the marker is in-process
+    only, unsigned and unbound, NOT a receipt. Bool-only callers must
+    use gated_trade(dry_run=True) for pre-flight. Dry rate limiting
+    is the integrator's layer. The real check is unchanged.
     """
-    now = datetime.now(timezone.utc).timestamp() if now is None else now
+    if type(dry_run) is not bool:
+        return False, ["dry_run_not_exact_bool_fail_closed"]
+    wall = datetime.now(timezone.utc).timestamp()
+    if now is not None and (isinstance(now, bool)
+                            or not isinstance(now, (int, float))
+                            or now > wall + 60):
+        return False, ["caller_now_in_future_fail_closed"]
+    now = wall if now is None else now
     if revocation is None:
         return False, ["revocation_unreadable_fail_closed"]
     from twin_seal import validate_revocation
@@ -408,19 +436,22 @@ def check_delegated_gate_pass(doc, pinned, revocation, wallet, chain_id,
     cap = doc["delegation"]["body"]["scope"]["max_daily_usd"]
     try:
         with state.transaction() as tx:
-            eff=max(now, datetime.now(timezone.utc).timestamp())
+            eff=datetime.now(timezone.utc).timestamp()  # wall only, round 6
             bad=validate_revocation(revocation, require_delegation=True)
             if bad: return False,bad
             try:
                 if _ts(doc["body"]["expires_at"])<=eff: return False,["pass_expired_recheck_in_lock"]
                 if _ts(doc["delegation"]["body"]["expires_at"])<=eff: return False,["delegation_expired_recheck_in_lock"]
             except Exception: return False,["pass_time_unreadable_recheck_in_lock"]
-            if dry_run:
-                ok, reason = tx.peek(pass_hash, wallet, amount_usd, cap,
-                                     _utc_day(eff))
-                return (True, ["dry_run_pass_not_consumed"]) if ok else (False, [reason])
-            ok, reason = tx.try_record(pass_hash, wallet, amount_usd, cap,
-                                       _utc_day(eff))
+            try:
+                if dry_run:
+                    ok, reason = tx.peek(pass_hash, wallet, amount_usd, cap,
+                                         _utc_day(eff))
+                    return (True, ["dry_run_pass_not_consumed"]) if ok else (False, [reason])
+                ok, reason = tx.try_record(pass_hash, wallet, amount_usd, cap,
+                                           _utc_day(eff))
+            except (ValueError, TypeError):
+                return False, ["gate_state_validation_fail_closed"]
             return (True, []) if ok else (False, [reason])
     except GateStateError:
         return False, ["gate_state_unreadable_fail_closed"]

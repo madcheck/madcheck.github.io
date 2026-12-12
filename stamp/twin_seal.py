@@ -33,8 +33,14 @@ LOCK changes vs published twin_seal.py:
 No new secrets, no new trusted parties, no private keys. Stdlib only
 besides the signature libraries (dilithium_py, pyspx) already used.
 """
-import hashlib, json, re
+import hashlib, json, re, threading
 from datetime import datetime, timezone
+
+# Round 6 fix: dilithium_py ML-DSA-87 verify is NOT thread-safe
+# (16 concurrent valid verifies -> 1/16 True, receipted). Serialize
+# every PQ verify/sign through one lock. Fails closed either way;
+# this stops a dry-run flood poisoning real trades in threaded servers.
+_PQ_VERIFY_LOCK = threading.Lock()
 
 try:
     from dilithium_py.ml_dsa import ML_DSA_87
@@ -145,10 +151,11 @@ def _verify_leg(name, leg, pin, msg, reasons):
         reasons.append(f"{name}_pk_sha384_pin_mismatch")
         return
     try:
-        if name == "verdict":
-            ok = ML_DSA_87 is not None and ML_DSA_87.verify(pk, msg, sig)
-        else:
-            ok = _slh is not None and _slh.verify(msg, sig, pk)
+        with _PQ_VERIFY_LOCK:
+            if name == "verdict":
+                ok = ML_DSA_87 is not None and ML_DSA_87.verify(pk, msg, sig)
+            else:
+                ok = _slh is not None and _slh.verify(msg, sig, pk)
     except Exception:
         ok = False
     if not ok:
@@ -292,7 +299,10 @@ def verify_stamp(doc, pinned, revocation, now=None, anchor=None,
         msg = canonical(body)
     except Exception:
         return False, reasons + ["body_not_canonicalizable"]
-    _check_legs(doc, pinned, msg, reasons)
+    # Round 6: already denied (expired/revoked/context) -> skip the PQ
+    # verifies. Deny stands; no CPU furnace, no oracle staging.
+    if not reasons:
+        _check_legs(doc, pinned, msg, reasons)
     # LOCK [L1]: anchor liveness is part of ACTIVE, not a separate check.
     if anchor is None:
         reasons.append("anchor_not_checked")
@@ -343,6 +353,12 @@ def _check_gate_pass_inner(doc, pinned, revocation, wallet, chain_id,
     elif isinstance(body.get("max_trade_usd"), bool) or not isinstance(
             body.get("max_trade_usd"), int) or amount_usd > body["max_trade_usd"]:
         reasons.append("over_max_trade_limit")
+    # Round 6: max_daily_usd exact-int, bounded — '1000' crashed with an
+    # uncaught TypeError, 10**30 voided the cap.
+    if isinstance(body.get("max_daily_usd"), bool) or not isinstance(
+            body.get("max_daily_usd"), int) or body["max_daily_usd"] <= 0 \
+            or body["max_daily_usd"] > 10**9:
+        reasons.append("max_daily_usd_malformed")
     if not merkle_root or str(body["merkle_root"]).lower() != str(merkle_root).lower():
         reasons.append("merkle_root_mismatch")
     if body["epoch"] != revocation.get("epoch"):
@@ -364,7 +380,8 @@ def _check_gate_pass_inner(doc, pinned, revocation, wallet, chain_id,
     pass_hash = hashlib.sha256(msg).hexdigest()
     if doc.get("body_sha256") != pass_hash:
         reasons.append("pass_body_hash_mismatch")
-    _check_legs(doc, pinned, msg, reasons)
+    if not reasons:  # round 6: expired/revoked/etc deny before PQ CPU
+        _check_legs(doc, pinned, msg, reasons)
     if reasons:
         return False, reasons, pass_hash
     # LOCK [L4/L5]: single-use + daily cap, enforced atomically under
@@ -375,7 +392,7 @@ def _check_gate_pass_inner(doc, pinned, revocation, wallet, chain_id,
     try:
         ok, reason = tx.try_record(pass_hash, wallet, amount_usd,
                                    body["max_daily_usd"], _utc_day(now))
-    except GateStateError:
+    except (GateStateError, ValueError, TypeError):
         return False, reasons + ["gate_state_unreadable_fail_closed"], pass_hash
     if not ok:
         return False, reasons + [reason], pass_hash
@@ -383,7 +400,7 @@ def _check_gate_pass_inner(doc, pinned, revocation, wallet, chain_id,
 
 
 def check_gate_pass(doc, pinned, revocation, wallet, chain_id, amount_usd,
-                    merkle_root, now=None, state=None, dry_run=False):
+                    merkle_root, now=None, state=None, *, dry_run=False):
     """Per-trade check (v1). Return (allow: bool, reasons). Any doubt
     => no trade.
 
@@ -391,10 +408,22 @@ def check_gate_pass(doc, pinned, revocation, wallet, chain_id, amount_usd,
     was the replay hole — the lock refuses to run one.
     The check AND the record happen under one transaction lock, so two
     concurrent presentations of the same pass cannot both allow.
-    dry_run=True: peek only, no record, allow carries the
-    dry_run_pass_not_consumed marker (round 6).
+    dry_run=True (keyword-only, exact bool): peek only, no record,
+    allow carries the dry_run_pass_not_consumed marker. The marker is
+    in-process only, unsigned and unbound — it is NOT a receipt and
+    must never be logged/signed as one (round 6). A bool-only caller
+    (`if allow: trade()`) on a dry result trades unconsumed: use
+    gated_trade(dry_run=True) for pre-flight. Rate limiting dry calls
+    is the integrator's layer; the checker does not throttle.
     """
-    now = datetime.now(timezone.utc).timestamp() if now is None else now
+    if type(dry_run) is not bool:
+        return False, ["dry_run_not_exact_bool_fail_closed"]
+    wall = datetime.now(timezone.utc).timestamp()
+    if now is not None and (isinstance(now, bool)
+                            or not isinstance(now, (int, float))
+                            or now > wall + 60):
+        return False, ["caller_now_in_future_fail_closed"]
+    now = wall if now is None else now
     if revocation is None:
         return False, ["revocation_unreadable_fail_closed"]
     bad = validate_revocation(revocation)
@@ -412,21 +441,25 @@ def check_gate_pass(doc, pinned, revocation, wallet, chain_id, amount_usd,
         with state.transaction() as tx:
             # Round5 TOCTOU: re-judge time INSIDE lock vs wall clock;
             # caller now= can only make the check stricter, never looser.
-            eff=max(now, datetime.now(timezone.utc).timestamp())
+            # Round 6: cap day + expiry recheck from WALL clock only.
+            eff=datetime.now(timezone.utc).timestamp()
             bad=validate_revocation(revocation)
             if bad: return False,bad
             try:
                 if _ts(doc["body"]["expires_at"])<=eff: return False,["pass_expired_recheck_in_lock"]
                 if _ts(doc["body"]["issued_at"])>eff: return False,["pass_not_yet_valid_recheck_in_lock"]
             except Exception: return False,["pass_time_unreadable_recheck_in_lock"]
-            if dry_run:
-                ok, reason = tx.peek(pass_hash, wallet, amount_usd,
-                                     doc["body"]["max_daily_usd"],
-                                     _utc_day(eff))
-                return (True, ["dry_run_pass_not_consumed"]) if ok else (False, [reason])
-            ok, reason = tx.try_record(pass_hash, wallet, amount_usd,
-                                       doc["body"]["max_daily_usd"],
-                                       _utc_day(eff))
+            try:
+                if dry_run:
+                    ok, reason = tx.peek(pass_hash, wallet, amount_usd,
+                                         doc["body"]["max_daily_usd"],
+                                         _utc_day(eff))
+                    return (True, ["dry_run_pass_not_consumed"]) if ok else (False, [reason])
+                ok, reason = tx.try_record(pass_hash, wallet, amount_usd,
+                                           doc["body"]["max_daily_usd"],
+                                           _utc_day(eff))
+            except (ValueError, TypeError):
+                return False, ["gate_state_validation_fail_closed"]
             return (True, []) if ok else (False, [reason])
     except GateStateError:
         return False, ["gate_state_unreadable_fail_closed"]

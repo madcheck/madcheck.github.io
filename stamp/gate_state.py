@@ -32,6 +32,7 @@ import fcntl
 import json
 import os
 import tempfile
+from datetime import date, timedelta
 
 
 class GateStateError(Exception):
@@ -42,7 +43,9 @@ class GateState:
     """Persistent spent set + daily accumulator, JSON-backed, flock-guarded."""
 
     def __init__(self, path):
-        self.path = os.path.abspath(path)
+        # Round 6 fix: realpath so a symlink-aliased state path cannot
+        # split the lock from the file it guards.
+        self.path = os.path.realpath(path)
         self.lock_path = self.path + ".lock"
         directory = os.path.dirname(self.path)
         try:
@@ -147,7 +150,14 @@ class GateState:
 
     def peek(self, pass_hash, wallet, amount_usd, max_daily_usd, day):
         """Read-only dry-run of try_record: same verdict, NO record.
-        Round 6 (2026-12-12): a pre-flight check must not burn the pass."""
+        Round 6 (2026-12-12): a pre-flight check must not burn the pass.
+        Validation is identical to try_record; an allow carries the
+        dry_run_pass_not_consumed marker at this layer too. The marker
+        is in-process only — never a signed/logged receipt field."""
+        if isinstance(amount_usd, bool) or not isinstance(amount_usd, int) or amount_usd <= 0:
+            raise ValueError("amount_usd must be a positive int")
+        if isinstance(max_daily_usd, bool) or not isinstance(max_daily_usd, int) or max_daily_usd <= 0:
+            raise ValueError("max_daily_usd must be a positive int")
         with self.transaction() as tx:
             return tx.peek(pass_hash, wallet, amount_usd, max_daily_usd, day)
 
@@ -157,16 +167,37 @@ class _Transaction:
         self.state = state
         self._lock_fh = None
         self._data = None
+        self._dirty = False
 
     def __enter__(self):
         self._lock_fh = open(self.state.lock_path, "r+", encoding="utf-8")
         fcntl.flock(self._lock_fh.fileno(), fcntl.LOCK_EX)
+        # Round 6 fix: if the lock file was unlinked/recreated while we
+        # waited, our flock guards a dead inode and another process can
+        # hold the live one — fail closed instead of racing.
+        try:
+            live = os.stat(self.state.lock_path)
+            held = os.fstat(self._lock_fh.fileno())
+            if (live.st_ino, live.st_dev) != (held.st_ino, held.st_dev):
+                raise GateStateError(
+                    "lock file replaced under flock — fail closed")
+        except GateStateError:
+            fcntl.flock(self._lock_fh.fileno(), fcntl.LOCK_UN)
+            self._lock_fh.close()
+            raise
+        except Exception as exc:
+            fcntl.flock(self._lock_fh.fileno(), fcntl.LOCK_UN)
+            self._lock_fh.close()
+            raise GateStateError(f"lock inode check failed: {exc}")
         self._data = self.state._load_locked()
         return self
 
     def __exit__(self, *exc):
         try:
-            if self._data is not None:
+            # Round 6 fix (dirty-flag): read/peek transactions NEVER
+            # save and never bootstrap the state file. Only a recorded
+            # spend writes. An exception rolls back (no save).
+            if self._dirty and self._data is not None and exc[0] is None:
                 self.state._save_locked(self._data)
         finally:
             try:
@@ -176,6 +207,10 @@ class _Transaction:
         return False
 
     def try_record(self, pass_hash, wallet, amount_usd, max_daily_usd, day):
+        if isinstance(amount_usd, bool) or not isinstance(amount_usd, int) or amount_usd <= 0:
+            raise ValueError("amount_usd must be a positive int")
+        if isinstance(max_daily_usd, bool) or not isinstance(max_daily_usd, int) or max_daily_usd <= 0:
+            raise ValueError("max_daily_usd must be a positive int")
         wallet = str(wallet).lower()
         spent = self._data["spent"]
         daily = self._data["daily"]
@@ -190,10 +225,30 @@ class _Transaction:
         spent[pass_hash] = {"wallet": wallet, "amount_usd": amount_usd,
                             "day": day}
         daily[key] = used + amount_usd
+        # Prune (round 6): passes live 15 minutes, so a spent entry
+        # whose trade day is >2 days before this record's day belongs
+        # to a long-expired pass — the expiry check denies its replay
+        # before the spent set is consulted. Same for daily buckets.
+        try:
+            cutoff = (date.fromisoformat(str(day))
+                      - timedelta(days=2)).isoformat()
+            for h in [h for h, r in spent.items()
+                      if isinstance(r, dict) and str(r.get("day", "")) < cutoff]:
+                del spent[h]
+            for k in [k for k in daily if k.rsplit("|", 1)[-1] < cutoff]:
+                del daily[k]
+        except Exception:
+            pass  # prune is housekeeping; never block a record on it
+        self._dirty = True
         return True, None
 
     def peek(self, pass_hash, wallet, amount_usd, max_daily_usd, day):
-        """try_record's verdict without the record. Never mutates."""
+        """try_record's verdict without the record. Never mutates,
+        never saves (dirty-flag), same validation as try_record."""
+        if isinstance(amount_usd, bool) or not isinstance(amount_usd, int) or amount_usd <= 0:
+            raise ValueError("amount_usd must be a positive int")
+        if isinstance(max_daily_usd, bool) or not isinstance(max_daily_usd, int) or max_daily_usd <= 0:
+            raise ValueError("max_daily_usd must be a positive int")
         wallet = str(wallet).lower()
         if pass_hash in self._data["spent"]:
             return False, "pass_already_used_replay"
@@ -202,7 +257,7 @@ class _Transaction:
             raise GateStateError(f"daily accumulator corrupt for {wallet}|{day}")
         if used + amount_usd > max_daily_usd:
             return False, "over_daily_limit"
-        return True, None
+        return True, "dry_run_pass_not_consumed"
 
     def daily_spent(self, wallet, day):
         return self._data["daily"].get(f"{str(wallet).lower()}|{day}", 0)
