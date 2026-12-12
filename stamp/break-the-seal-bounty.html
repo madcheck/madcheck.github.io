@@ -33,7 +33,7 @@ at once.
 
 <div class="pot" id="countdown" style="margin-top:1em">
 <strong>START GUN: <span id="cd">loading&hellip;</span></strong><br>
-<strong>CURRENT DIFFICULTY: <span id="diff">23 leading zero bits</span></strong>
+<strong>CURRENT DIFFICULTY: <span id="diff">21 leading zero bits</span></strong>
 </div>
 <script>
 function sha256Bytes(ascii) {
@@ -254,6 +254,7 @@ function renderScramble(now) {
     return Math.min(21 + h, 26);
   }
   function tick() {
+    try {
     var now = Date.now();
     diff.textContent = bits(now) + " leading zero bits";
     renderScramble(now);
@@ -267,8 +268,14 @@ function renderScramble(now) {
     var d = START - now;
     var h2 = Math.floor(d / 3600000), m2 = Math.floor(d % 3600000 / 60000), s2 = Math.floor(d % 60000 / 1000);
     el.textContent = "ATTEMPTS OPEN IN " + pad(h2) + ":" + pad(m2) + ":" + pad(s2) + " — Fri Dec 11, 7:00 PM EST.";
+    } catch (e) {
+      var cdx = document.getElementById("cd");
+      if (cdx) cdx.textContent = "live update error, retrying: " + (e && e.message ? e.message : e);
+    }
   }
-  tick(); setInterval(tick, 1000);
+  function startLive() { tick(); setInterval(tick, 1000); }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", startLive);
+  else startLive();
 })();
 </script>
 
@@ -382,18 +389,18 @@ says they are trying.</p>
 survives inside the window. Survival makes the seal look stronger
 &mdash; and the pot grows with forfeited stakes at the same time.</p>
 <ul>
-  <li><strong>19:00&ndash;20:00 EST (hour 1): 23 bits</strong> &mdash;
+  <li><strong>19:00&ndash;20:00 EST (hour 1): 21 bits</strong> &mdash;
+  2,097,152 hashes expected &mdash; about 5 seconds.</li>
+  <li><strong>20:00&ndash;21:00 EST (hour 2): 22 bits</strong> &mdash;
+  4,194,304 hashes expected.</li>
+  <li><strong>21:00&ndash;22:00 EST (hour 3): 23 bits</strong> &mdash;
   8,388,608 hashes expected.</li>
-  <li><strong>20:00&ndash;21:00 EST (hour 2): 24 bits</strong> &mdash;
+  <li><strong>22:00&ndash;23:00 EST (hour 4): 24 bits</strong> &mdash;
   16,777,216 hashes expected.</li>
-  <li><strong>21:00&ndash;22:00 EST (hour 3): 25 bits</strong> &mdash;
+  <li><strong>23:00&ndash;00:00 EST (hour 5): 25 bits</strong> &mdash;
   33,554,432 hashes expected.</li>
-  <li><strong>22:00&ndash;23:00 EST (hour 4): 26 bits</strong> &mdash;
-  67,108,864 hashes expected.</li>
-  <li><strong>23:00&ndash;00:00 EST (hour 5): 27 bits</strong> &mdash;
-  134,217,728 hashes expected.</li>
-  <li><strong>At close (00:00 EST): 28 bits</strong> &mdash;
-  268,435,456 hashes expected. The difficulty the seal earned by standing
+  <li><strong>At close (00:00 EST): 26 bits</strong> &mdash;
+  67,108,864 hashes expected. The difficulty the seal earned by standing
   all five hours: +5 bits from the open.</li>
 </ul>
 <p>Difficulty is read at submission time: an attempt submitted in an hour
