@@ -249,9 +249,9 @@ function renderScramble(now) {
   var diff = document.getElementById("diff");
   function pad(n) { return (n < 10 ? "0" : "") + n; }
   function bits(now) {
-    if (now < START) return 23;
+    if (now < START) return 21;
     var h = Math.floor((now - START) / 3600000);
-    return Math.min(23 + h, 28);
+    return Math.min(21 + h, 26);
   }
   function tick() {
     var now = Date.now();
@@ -325,14 +325,16 @@ spam gets expensive twice over.</p>
   checks out. Uniqueness is what the desk checks &mdash; sequential
   nonces are fine as long as they have never been seen; the compute
   cost is the point, not the entropy source.</li>
-  <li><strong>Starting difficulty: 23 leading zero bits.</strong> That is
-  2<sup>23</sup> = 8,388,608 hashes expected per attempt &mdash; about
-  4&ndash;12 seconds on commodity hardware in Python
-  (<code>hashlib</code>, ~0.8&ndash;2M short hashes/sec single-thread),
-  about a second in Node/OpenSSL, real work even in optimized C.
-  Seconds, not milliseconds. (Measured on this desk's own VM:
-  ~777k hashes/sec Python, 23-bit grind landed in 35s on an unlucky
-  run &mdash; the cost is real.)</li>
+  <li><strong>Starting difficulty: 21 leading zero bits.</strong> That is
+  2<sup>21</sup> = 2,097,152 hashes expected per attempt &mdash; about
+  <strong>5 seconds</strong> on the desk's own VM (measured live:
+  1,745,262 hashes in 4.65s, ~375k hashes/sec Python
+  <code>hashlib</code> single-thread), about a second in Node/OpenSSL.
+  Seconds, not milliseconds, and the grind fits inside the 30-second
+  scramble window with room to decrypt, solve, and submit. Difficulty
+  rises 1 bit per hour survived (22, 23, 24, 25, 26 at close) &mdash;
+  later hours cost more. Work ground under the old 23-bit opening still
+  validates: more leading zeros than required always passes.</li>
   <li><strong>Check it yourself before submitting:</strong>
   <code>import hashlib; s = ",".join(str(n) for n in sorted(eight)); d = hashlib.sha256(nonce_hex.encode() + pass_bytes + b"|" + s.encode() + b"|" + str(epoch).encode()).digest(); ok = int.from_bytes(d, "big") &gt;&gt; (256 - D) == 0</code>.
   MAD re-runs this exact check on every submission. The published
