@@ -21,12 +21,11 @@
 <p>2050 Twin Seal &mdash; <code>twin-seal-genesis-1</code></p>
 
 <div class="status" style="border-color:#0a0">
-<strong>STATUS: BOUNTY CLOSED &mdash; Dec 11 window closed 2026-12-12 00:00 EST, no proven break in window. Standing gate for next window: 40 leading zero bits opening, +1/hour (40 bits median in 10s needs ~95 GH/s). Scramble v4 standing: board 48, pick 10, sum 425 + exact sum-of-squares target (20x+ attacker cost, checker O(10)).</strong><br>
-Attempts open <strong>Friday Dec 11, 7:00 PM EST (2026-12-12 00:00 UTC)</strong>,
-5-hour window, close <strong>midnight EST (2026-12-12 05:00 UTC)</strong>.
+<strong>STATUS: BOUNTY CLOSED &mdash; Dec 11 window closed 2026-12-12 00:00 EST, no proven break in window. Standing gate for next window: 40 leading zero bits opening, +1/hour (40 bits median 762B hashes = ~76 GH/s over full 10s, ~95 GH/s in 8s effective; per-epoch cluster-hard, not supercomputer-only). Scramble v4 standing: board 48, pick 10, plant+fillers same range 15..140, exact sum 775 + sum-of-squares + sum-of-cubes (MITM measured 1.6-3.4s/board compiled C, multiplicity 1, checker O(10); defense in depth).</strong><br>
+Attempts ran <strong>Friday Dec 11, 7:00 PM EST</strong> to <strong>midnight EST</strong> — CLOSED, do not stake.
 Everyone attempts at once &mdash; no single taker, no claim lock.
 First working proof wins.<br>
-Five gates live below &mdash; TARGET, NONCE, HASH CHAIN, RACE, DIFFICULTY
+Five gates below (historical Dec 11 rules; standing gate above) &mdash; TARGET, NONCE, HASH CHAIN, RACE, DIFFICULTY
 ADJUSTMENT &mdash; plus Gate 6, THE SCRAMBLE. A break must clear all six
 at once.
 </div>
@@ -185,18 +184,19 @@ function deriveV4(epoch, seed) {
   var range = function(a,b){var r=[];for(var n=a;n<=b;n++)r.push(n);return r;};
   var planted, rerolls = 0;
   for (;;) {
-    var pick = shuffle(rng2, range(15,70)).slice(0,9);
+    var pick = shuffle(rng2, range(15,140)).slice(0,9);
     var s = 0; pick.forEach(function(n){s+=n;});
-    var tenth = 425 - s;
-    if (tenth >= 15 && tenth <= 70 && pick.indexOf(tenth) === -1) { planted = pick.concat([tenth]); break; }
+    var tenth = 775 - s;
+    if (tenth >= 15 && tenth <= 140 && pick.indexOf(tenth) === -1) { planted = pick.concat([tenth]); break; }
     if (++rerolls > 200) throw new Error("no v4 plant");
   }
-  var fillers = shuffle(rng2, range(71,140)).slice(0,38);
+  var remaining = range(15,140).filter(function(n){return planted.indexOf(n)===-1;});
+  var fillers = shuffle(rng2, remaining).slice(0,38);
   var set48 = shuffle(rng2, planted.concat(fillers));
   var board = set48.map(function(num){return String(num).split("").map(function(ch){return alphabet[parseInt(ch,10)];}).join("");});
-  var sq = 0; planted.forEach(function(n){sq += n*n;});
+  var sq = 0, cu = 0; planted.forEach(function(n){sq += n*n; cu += n*n*n;});
   return { epoch: epoch, key: key, alphabet: alphabet, set48: set48, board: board,
-           pick: 10, sum_target: 425, squares_target: sq };
+           pick: 10, sum_target: 775, squares_target: sq, cubes_target: cu };
 }
 
 async function rpcCall(method, params) {
@@ -465,7 +465,7 @@ KEY: <code id="sc-key">loading&hellip;</code> &nbsp; ROTATES IN: <span id="sc-co
 ALPHABET: <span id="sc-alpha">loading&hellip;</span><br>
 BOARD: <span id="sc-board">loading&hellip;</span>
 </div>
-<p><strong>Stack order for an attempt:</strong> pay the stake &rarr; grind
+<p><strong>Stack order for an attempt (Dec 11 window, now CLOSED &mdash; do not stake):</strong> pay the stake &rarr; grind
 the nonce &rarr; decrypt the alphabet &rarr; solve the 8-of-32 sum to 112
 inside the 10-second window &rarr; present the hash chain &rarr; hit the
 target. All inside the 5-hour race, difficulty tightening hourly.</p>
@@ -735,19 +735,14 @@ flips the seal status until the fix is verified. A bounty that hides its
 breaks is a marketing budget, not a bounty.</p>
 
 <div class="foot">
-<p>2050 / MAD &mdash; Twin Seal bounty rules, live 2026-12-11.
-Bounty LIVE, open bounty, pot 5,000 ZENI + forfeited stakes.
-Attempts open 2026-12-12 00:00 UTC (Fri Dec 11, 7:00 PM EST), close
-2026-12-12 05:00 UTC (midnight EST). Entry stake 500 ZENI.
-Six gates live: TARGET (binary, both legs) / NONCE (36 leading zero bits
-from 19:48 EST, +1/hour, 41 at close) / HASH CHAIN (genesis &rarr; delegation 1
-&rarr; forged pass) / RACE (everyone at once, first valid proof takes it)
- / DIFFICULTY ADJUSTMENT (survival tightens the bar) / THE SCRAMBLE
-(32 numbers, 8 sum to 112, cryptographic alphabet, re-scrambles every
-10 seconds).
+<p>2050 / MAD &mdash; Twin Seal bounty rules. STATUS: BOUNTY CLOSED &mdash;
+Dec 11 window closed 2026-12-12 00:00 EST, no proven break in window.
+No submissions, no stake. Standing gate for next window: 40 leading zero
+bits at open, +1/hour (~76 GH/s median over full 10s epoch); scramble v4
+board 48, pick 10, same range 15..140, exact sum 775 + squares + cubes.
 Seal: <code>twin-seal-genesis-1</code> &mdash;
 <a href="twin-seal.json">twin-seal.json</a> &mdash;
-<a href="revocation.json">revocation.json</a></p>
+<a href="revocation.json">revocation.json</a> (canonical revocation door)</p>
 </div>
 </body>
 </html>

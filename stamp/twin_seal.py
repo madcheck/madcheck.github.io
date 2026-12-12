@@ -66,6 +66,22 @@ PASS_KEYS = {"type", "version", "wallet", "chain_id", "max_trade_usd",
              "max_daily_usd", "issued_at", "expires_at", "session_nonce",
              "stamp_id", "blind_read_hash", "merkle_root", "epoch"}
 HEX64 = re.compile(r"^[0-9a-f]{64}$")
+
+def strict_json_loads(text):
+    """Parse JSON rejecting duplicate keys (parser-differential hole:
+    last-wins vs first-wins readers disagree on revoked lists)."""
+    def no_dup(pairs):
+        obj = {}
+        for k, v in pairs:
+            if k in obj:
+                raise ValueError(f"duplicate JSON key: {k}")
+            obj[k] = v
+        return obj
+    return json.loads(text, object_pairs_hook=no_dup)
+
+# Revocation high-water floor: docs older than this revocation_epoch
+# are stale by construction (pre-fix-round-4 docs carry none = 0).
+MIN_REVOCATION_EPOCH = 2
 ADDR = re.compile(r"^0x[0-9a-fA-F]{40}$")
 MAX_STAMP_VALIDITY_SECONDS = 90 * 86400 + 60  # LOCK [L2]: 90 days + 60s
 
@@ -154,15 +170,25 @@ def validate_revocation(revocation, require_delegation=False):
     keys = ["revoked_stamp_ids", "revoked_epochs", "revoked_key_ids"]
     if require_delegation:
         keys.append("revoked_delegation_ids")
-    # Signed/expiring revocation support: if issued/expires present,
-    # enforce; expired revocation fails closed. (Door signing cadence
-    # is a desk deployment item — see gate-pass-spec v2 note.)
-    if "expires_at" in revocation:
-        try:
-            if _ts(revocation["expires_at"]) <= datetime.now(timezone.utc).timestamp():
-                return ["revocation_expired_fail_closed"]
-        except Exception:
-            return ["revocation_expiry_malformed_fail_closed"]
+    # issued_at/expires_at REQUIRED (fix round 4): a revocation doc
+    # without them is stale-or-stripped — fail closed. Unsigned until
+    # the desk signer service lands (blocked on Verdict, labeled in
+    # gate-pass-spec); expiry + revocation_epoch high-water bound the
+    # cache-variant window in the meantime.
+    repoch = revocation.get("revocation_epoch")
+    if isinstance(repoch, bool) or not isinstance(repoch, int) \
+            or repoch < MIN_REVOCATION_EPOCH:
+        return ["revocation_epoch_regression_fail_closed"]
+    try:
+        issued_r = _ts(revocation["issued_at"])
+        expires_r = _ts(revocation["expires_at"])
+    except Exception:
+        return ["revocation_issued_expires_missing_fail_closed"]
+    now_r = datetime.now(timezone.utc).timestamp()
+    if issued_r > now_r + 300:
+        return ["revocation_issued_in_future_fail_closed"]
+    if expires_r <= now_r:
+        return ["revocation_expired_fail_closed"]
     for k in keys:
         v = revocation.get(k)
         if not isinstance(v, list) or any(
@@ -204,7 +230,9 @@ def verify_stamp(doc, pinned, revocation, now=None, anchor=None,
         reasons.append("body_type_version_mismatch")
     # Context pinning (red-team fix): ACTIVE is only for the expected
     # context. No expected context -> never ACTIVE (boolean callers safe).
-    if not isinstance(expected, dict) or not expected:
+    REQUIRED_CONTEXT = {"stamp_id", "subject", "chain_id",
+                        "anchor_contract", "epoch"}
+    if not isinstance(expected, dict) or set(expected) != REQUIRED_CONTEXT:
         reasons.append("context_not_pinned")
     else:
         for k, v in expected.items():
@@ -215,15 +243,24 @@ def verify_stamp(doc, pinned, revocation, now=None, anchor=None,
                 reasons.append(f"context_mismatch:{k}")
     if body.get("epoch") != revocation.get("epoch"):
         reasons.append("revocation_epoch_mismatch")
-    if min_revocation_epoch is not None and revocation.get("epoch",0) < min_revocation_epoch:
+    _min_re = MIN_REVOCATION_EPOCH if min_revocation_epoch is None \
+        else max(min_revocation_epoch, MIN_REVOCATION_EPOCH)
+    if revocation.get("revocation_epoch", 0) < _min_re:
         reasons.append("revocation_epoch_regression_fail_closed")
     if type(body.get("version")) is not int or type(body.get("epoch")) is not int or type(body.get("chain_id")) is not int:
         reasons.append("body_type_not_exact_int")
-    if not HEX64.match(str(body["blind_read_hash"])):
+    for _f in ("blind_read_hash", "merkle_root", "anchor_contract",
+               "stamp_id", "issued_at", "expires_at"):
+        if not isinstance(body.get(_f), str):
+            reasons.append(f"body_field_not_str:{_f}")
+    if isinstance(body.get("blind_read_hash"), str) and \
+            not HEX64.match(body["blind_read_hash"]):
         reasons.append("blind_read_hash_malformed")
-    if not HEX64.match(str(body["merkle_root"]).removeprefix("0x")):
+    if isinstance(body.get("merkle_root"), str) and \
+            not HEX64.match(body["merkle_root"].removeprefix("0x")):
         reasons.append("merkle_root_malformed")
-    if not ADDR.match(str(body["anchor_contract"])):
+    if isinstance(body.get("anchor_contract"), str) and \
+            not ADDR.match(body["anchor_contract"]):
         reasons.append("anchor_contract_malformed")
     try:
         issued, expires = _ts(body["issued_at"]), _ts(body["expires_at"])
@@ -254,7 +291,8 @@ def verify_stamp(doc, pinned, revocation, now=None, anchor=None,
         reasons.append("anchor_not_checked")
     else:
         try:
-            if not anchor.is_root_active(str(body["merkle_root"])):
+            if not isinstance(body.get("merkle_root"), str) or \
+                    not anchor.is_root_active(body["merkle_root"]):
                 reasons.append("anchor_root_not_live")
         except AnchorError:
             reasons.append("anchor_unreadable_fail_closed")

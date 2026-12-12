@@ -8,16 +8,16 @@ PENDING-anchor, never ACTIVE). Exit 0 ACTIVE, 2 PENDING/UNPINNED, 1 INVALID.
 Requires dilithium-py pyspx; twin_seal.py + anchor.py beside this file."""
 import argparse, json, os, sys, urllib.request
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from twin_seal import verify_stamp, GENESIS_CONTEXT
+from twin_seal import verify_stamp, GENESIS_CONTEXT, strict_json_loads, MIN_REVOCATION_EPOCH
 MAD_PIN = {"key_id": "mad-slh-1", "pk_sha256": "f9a06777708154aa3c09927d30846d0dcafc01573261797942828cf176904c7b"}
 ap = argparse.ArgumentParser(); ap.add_argument("stamp")
 ap.add_argument("--verdict-key-id"); ap.add_argument("--verdict-pk-sha256")
 ap.add_argument("--revocation", default="https://madcheck.xyz/stamp/revocation.json")
 ap.add_argument("--no-anchor", action="store_true")
-a = ap.parse_args(); doc = json.load(open(a.stamp))
+a = ap.parse_args(); doc = strict_json_loads(open(a.stamp).read())
 try:
     req = urllib.request.Request(a.revocation, headers={"Cache-Control":"no-cache","Pragma":"no-cache","User-Agent":"twin-seal-verify/1.1 (+https://madcheck.xyz)"})
-    rev = json.load(urllib.request.urlopen(req, timeout=15))  # no defaults: shape validated in verify_stamp
+    rev = strict_json_loads(urllib.request.urlopen(req, timeout=15).read().decode())  # no defaults: shape validated in verify_stamp
 except Exception:
     rev = None
 pinned = {"mad": MAD_PIN}
@@ -30,7 +30,7 @@ if not a.no_anchor:
         anchor = AvalancheAnchorReader(contract=GENESIS_CONTEXT["anchor_contract"])
     except Exception:
         anchor = None
-active, reasons = verify_stamp(doc, pinned, rev, anchor=anchor, expected=GENESIS_CONTEXT)
+active, reasons = verify_stamp(doc, pinned, rev, anchor=anchor, expected=GENESIS_CONTEXT, min_revocation_epoch=MIN_REVOCATION_EPOCH)
 print("stamp", doc.get("body",{}).get("stamp_id"), "body_sha256", doc.get("body_sha256"))
 if active:
     print("TWIN SEAL ACTIVE — both legs verify, revocation clean, anchor root live"); sys.exit(0)

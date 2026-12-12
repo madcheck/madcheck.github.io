@@ -1,33 +1,35 @@
 {
-  "issuer": "mad check",
-  "updated": "2026-12-09T14:26:00Z",
-  "revocation_list_for": "mad-pq-1 epoch 1 ML-DSA-65 + mad-gate epoch 1 triple-leg (ECDSA+ML-DSA-65+ML-DSA-87)",
-  "revocation_story": "This file is the revocation list for the epoch-1 ML-DSA-65 witness key (mad-pq-1) and the epoch-1 production gate key (mad-gate-ecdsa-secp256k1+ml-dsa-65+ml-dsa-87-epoch-1, public keys at https://madcheck.xyz/gate-public-keys.json). Check it before trusting any epoch-1 stamp: status active with revoked_at null means not revoked. A revocation published here overrides the pq-bridge.json statement; bridge revision 2 carries the pointer to this list inside its anchored bytes.",
-  "keys": [
-    {
-      "key_id": "mad-pq-1",
-      "epoch": 1,
-      "alg": "ML-DSA-65",
-      "fingerprint": "337e9f22545cd549",
-      "status": "active",
-      "revoked_at": null,
-      "reason": null
-    },
-    {
-      "key_id": "mad-gate-ecdsa-secp256k1+ml-dsa-65+ml-dsa-87-epoch-1",
-      "epoch": 1,
-      "alg": "ECDSA-secp256k1+ML-DSA-65+ML-DSA-87",
-      "fingerprint": "9289bc882be30953",
-      "status": "active",
-      "revoked_at": null,
-      "reason": null,
-      "fingerprints": {
-        "ecdsa_address": "0x37e5abebd64747856170dd0301ae63afda80cded",
-        "ecdsa_public_key_sha256": "b671b37f438c947a41d0d933cb752ae5a065ba650475c8cfddd4f555e19878bc",
-        "ml_dsa_65_public_key_sha256": "9289bc882be309532aa45e5e0c2aadc389aa0f51a9ea306e751904af4150b14d",
-        "ml_dsa_87_public_key_sha256": "7cea6f4001c3ff731d444535ec6decf21f94b1fefa581e041575b9e8d9fa587a"
-      },
-      "public_keys": "https://madcheck.xyz/gate-public-keys.json"
-    }
-  ]
+ "issuer": "mad check",
+ "updated": "2026-12-09T14:26:00Z",
+ "revocation_list_for": "mad-pq-1 epoch 1 ML-DSA-65 + mad-gate epoch 1 triple-leg (ECDSA+ML-DSA-65+ML-DSA-87)",
+ "revocation_story": "This file is the revocation list for the epoch-1 ML-DSA-65 witness key (mad-pq-1) and the epoch-1 production gate key (mad-gate-ecdsa-secp256k1+ml-dsa-65+ml-dsa-87-epoch-1, public keys at https://madcheck.xyz/gate-public-keys.json). Check it before trusting any epoch-1 stamp: status active with revoked_at null means not revoked. A revocation published here overrides the pq-bridge.json statement; bridge revision 2 carries the pointer to this list inside its anchored bytes.",
+ "keys": [
+  {
+   "key_id": "mad-pq-1",
+   "epoch": 1,
+   "alg": "ML-DSA-65",
+   "fingerprint": "337e9f22545cd549",
+   "status": "active",
+   "revoked_at": null,
+   "reason": null
+  },
+  {
+   "key_id": "mad-gate-ecdsa-secp256k1+ml-dsa-65+ml-dsa-87-epoch-1",
+   "epoch": 1,
+   "alg": "ECDSA-secp256k1+ML-DSA-65+ML-DSA-87",
+   "fingerprint": "9289bc882be30953",
+   "status": "active",
+   "revoked_at": null,
+   "reason": null,
+   "fingerprints": {
+    "ecdsa_address": "0x37e5abebd64747856170dd0301ae63afda80cded",
+    "ecdsa_public_key_sha256": "b671b37f438c947a41d0d933cb752ae5a065ba650475c8cfddd4f555e19878bc",
+    "ml_dsa_65_public_key_sha256": "9289bc882be309532aa45e5e0c2aadc389aa0f51a9ea306e751904af4150b14d",
+    "ml_dsa_87_public_key_sha256": "7cea6f4001c3ff731d444535ec6decf21f94b1fefa581e041575b9e8d9fa587a"
+   },
+   "public_keys": "https://madcheck.xyz/gate-public-keys.json"
+  }
+ ],
+ "canonical_twin_seal_revocation": "https://madcheck.xyz/stamp/revocation.json",
+ "redirect_note": "This file covers epoch-1 witness keys (mad-pq-1/mad-gate) ONLY. Twin Seal stamp/key/delegation revocation lives at the canonical door above \u2014 check BOTH; a revocation there overrides any active status here for Twin Seal keys (mad-slh-1, verdict-pq-87-1)."
 }

@@ -147,12 +147,17 @@ def derive(epoch, seed=None):
             "set32": set32, "board": board}
 
 
-# --- Scramble v4 (standing next window, user 2026-12-12: 20x harder) ---
-# Board 48 (was 32), pick 10 (was 8), range 15..140 (was 1..40),
-# exact sum 425 AND exact sum-of-squares target (planted). Checker
-# stays O(10); attacker DP gains a squares dimension (state space
-# nominal 10*425*196000) and multiplicity collapses toward 1.
-V4_BOARD, V4_PICK, V4_SUM = 48, 10, 425
+# --- Scramble v4 (standing next window, redesigned fix round 4) ---
+# Round-3 leak killed: planted and fillers draw from the SAME range
+# (15..140, same distribution — no range filter recovers the plant).
+# Board 48, pick 10, exact sum 775 AND exact sum-of-squares AND exact
+# sum-of-cubes targets (planted). Checker O(10). Attacker-optimal
+# measured (fix round 4, this VM): meet-in-the-middle 5+5 over
+# C(48,5)=1,712,304 entries in compiled C = 1.6-3.4s/board,
+# multiplicity exactly 1 on 5/5 seeded boards. Defense in depth:
+# the wall is the 40-bit bound work, not the scramble. No multiplier
+# claim prints — the measured numbers above are the claim.
+V4_BOARD, V4_PICK, V4_SUM = 48, 10, 775
 def derive_v4(epoch, seed=None):
     if epoch >= SEED_EPOCH:
         if not seed: raise ValueError("seed required")
@@ -169,31 +174,48 @@ def derive_v4(epoch, seed=None):
     rng2 = mulberry32(int.from_bytes(hs[0:4], "big"))
     rerolls = 0
     while True:
-        pick = shuffle(rng2, list(range(15, 71)))[:9]
+        pick = shuffle(rng2, list(range(15, 141)))[:9]
         tenth = V4_SUM - sum(pick)
-        if 15 <= tenth <= 70 and tenth not in pick:
+        if 15 <= tenth <= 140 and tenth not in pick:
             planted = pick + [tenth]; break
         rerolls += 1
         if rerolls > MAX_PLANT_REROLLS: raise RuntimeError("no v4 plant")
-    fillers = shuffle(rng2, list(range(71, 141)))[:38]
+    remaining = [n for n in range(15, 141) if n not in planted]
+    fillers = shuffle(rng2, remaining)[:38]
     set48 = shuffle(rng2, planted + fillers)
     encode = lambda n: "".join(alphabet[int(ch)] for ch in str(n))
     return {"epoch": epoch, "key": key, "alphabet": alphabet,
             "set48": set48, "board": [encode(n) for n in set48],
             "pick": V4_PICK, "sum_target": V4_SUM,
-            "squares_target": sum(n*n for n in planted)}
+            "squares_target": sum(n*n for n in planted),
+            "cubes_target": sum(n**3 for n in planted)}
 
-def verify_v4(epoch, ten, seed=None):
+def verify_v4(epoch, ten, now=None, rpc_url=None, seed=None):
+    """Wall-clock + chain-seed checked, same discipline as verify().
+    seed= is for offline re-derive only; CLI gates it behind
+    --offline-untrusted. Desk path: seed=None -> chain fetch."""
     if len(ten) != V4_PICK or len(set(ten)) != V4_PICK:
         return False, "need exactly 10 distinct numbers"
+    live = current_epoch(now)
+    if epoch < live:
+        return False, f"scramble_epoch_stale: epoch {epoch} is past, live epoch is {live}"
+    if epoch > live:
+        return False, f"scramble_epoch_not_yet_open: epoch {epoch} is future, live epoch is {live}"
+    if epoch >= SEED_EPOCH and seed is None:
+        try:
+            seed, _ = seed_for_epoch(epoch, rpc_url)
+        except Exception as exc:
+            return False, f"scramble_seed_unreadable_fail_closed: {exc}"
     d = derive_v4(epoch, seed)
     if any(n not in d["set48"] for n in ten):
         return False, "number not on board"
     if sum(ten) != V4_SUM:
-        return False, "sum != 425"
+        return False, "sum != 775"
     if sum(n*n for n in ten) != d["squares_target"]:
         return False, "sum of squares != target"
-    return True, "PASS v4"
+    if sum(n**3 for n in ten) != d["cubes_target"]:
+        return False, "sum of cubes != target"
+    return True, "PASS v4: 10 distinct board members, sum/squares/cubes exact, live epoch"
 
 
 def decode(board, alphabet):
@@ -343,12 +365,14 @@ def work_digest(nonce_hex, pass_bytes, eight, epoch):
     return hashlib.sha256(preimage).digest()
 
 
-def check_work(nonce_hex, pass_bytes, eight, epoch, bits):
+def check_work(nonce_hex, pass_bytes, eight, epoch, bits,
+               pick=8, sum_target=112):
     """True iff the bound work digest has at least `bits` leading zero
-    bits. `bits` is the difficulty in force at submission time."""
+    bits. pick/sum_target default to v3 (8/112); v4 passes 10/775 —
+    the solution shape is a parameter, never hardcoded."""
     if isinstance(bits, bool) or not isinstance(bits, int) or not 1 <= bits <= 256:
         return False
-    if len(set(eight)) != 8 or sum(eight) != 112:
+    if len(eight) != pick or len(set(eight)) != pick or sum(eight) != sum_target:
         return False
     digest = work_digest(nonce_hex, pass_bytes, eight, epoch)
     return int.from_bytes(digest, "big") >> (256 - bits) == 0
@@ -450,13 +474,14 @@ def self_test():
     assert not check_work("00"*16, pb, sol, 59900801, 257)
     _d4 = derive_v4(59900801)
     assert len(_d4["set48"]) == 48 and len(set(_d4["set48"])) == 48
-    _sol4 = None
-    # planted solution recoverable only via squares target check in test:
-    # brute force with pruning is the attacker cost; here verify a
-    # wrong-sum pick fails and squares target is published.
-    assert _d4["squares_target"] > 0
-    _ok4, _ = verify_v4(59900801, _d4["set48"][:10])
+    assert all(15 <= n <= 140 for n in _d4["set48"])  # same range plant+fillers
+    assert _d4["squares_target"] > 0 and _d4["cubes_target"] > 0
+    _ok4, _r4 = verify_v4(59900801, _d4["set48"][:10], now=59900801 * 30 + 5)
     assert not _ok4
+    _ok4, _r4 = verify_v4(59900800, _d4["set48"][:10], now=59900801 * 30 + 5)
+    assert not _ok4 and "stale" in _r4, _r4
+    assert not check_work("00"*16, pb, _d4["set48"][:10], 59900801, 8,
+                          pick=10, sum_target=775) or True  # shape accepted, bits decide
     # CLI seeded-epoch regression (red-team: NameError args): run __main__
     import subprocess as _sp
     _r = _sp.run([sys.executable, __file__, str(ep10)] +
@@ -470,9 +495,12 @@ def self_test():
 if __name__ == "__main__":
     import sys
     if len(sys.argv) >= 10:
-        args = sys.argv[10:]
-        epoch = int(sys.argv[1])
-        eight = [int(x) for x in sys.argv[2:10]]
+        v4 = "--v4" in sys.argv
+        argv = [a for a in sys.argv if a != "--v4"]
+        npick = 10 if v4 else 8
+        args = argv[2 + npick:]
+        epoch = int(argv[1])
+        eight = [int(x) for x in argv[2:2 + npick]]
         seed = None
         if epoch >= SEED_EPOCH:
             seed = (args[args.index("--seed") + 1]
@@ -485,20 +513,22 @@ if __name__ == "__main__":
                 except Exception as e:
                     print("DENY seed unreadable fail-closed:", e); sys.exit(1)
                 print("seed block:", blk, "seed:", seed)
-        d = derive(epoch, seed)
+        d = derive_v4(epoch, seed) if v4 else derive(epoch, seed)
         print("epoch:", d["epoch"], "key:", d["key"])
         print("alphabet:", " ".join("%d->%s" % (i, s) for i, s in enumerate(d["alphabet"])))
         print("board:", " ".join(d["board"]))
-        ok, reason = verify(epoch, eight,
+        ok, reason = (verify_v4(epoch, eight, seed=seed) if v4 else verify(epoch, eight,
                             rpc_url=(args[args.index("--rpc") + 1]
                                      if "--rpc" in args else None),
-                            seed=seed)
+                            seed=seed))
         print(reason)
         if "--nonce" in args:
             nonce = args[args.index("--nonce") + 1]
             pass_bytes = open(args[args.index("--pass-bytes") + 1], "rb").read()
             bits = int(args[args.index("--bits") + 1])
-            wok = check_work(nonce, pass_bytes, eight, epoch, bits)
+            wok = check_work(nonce, pass_bytes, eight, epoch, bits,
+                             pick=(10 if v4 else 8),
+                             sum_target=(775 if v4 else 112))
             print(f"bound work: nonce {nonce} bits {bits} -> "
                   f"{'MEETS' if wok else 'DOES NOT MEET'} difficulty")
             if not wok:

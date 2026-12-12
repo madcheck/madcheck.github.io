@@ -1,7 +1,7 @@
 {
  "door": "2050-stamp/v3",
  "revoked": [],
- "note": "No revocations. Twin Seal verifier reads epoch/revoked_stamp_ids/revoked_epochs/revoked_key_ids; unreadable revocation = fail closed.",
+ "note": "Canonical Twin Seal revocation door (single door; pq-revocations.json is epoch-1 witness keys only and points here). epoch=1 is the stamp epoch; revocation_epoch=2 is the high-water floor \u2014 checkers deny revocation_epoch<2, missing/expired issued_at/expires_at, or malformed lists, fail-closed. Unsigned until desk signer service lands (blocked on Verdict, labeled in gate-pass-spec). Cache: GitHub Pages serves max-age=600 and per-file cache headers cannot be set on GH Pages \u2014 fetch canonical URL with Cache-Control: no-cache; expiry+high-water bound staleness. Refresh before expires_at or checkers fail closed.",
  "keys": [
   {
    "key_id": "mad-pq-1",
@@ -27,5 +27,8 @@
  "revoked_stamp_ids": [],
  "revoked_epochs": [],
  "revoked_key_ids": [],
- "revoked_delegation_ids": []
+ "revoked_delegation_ids": [],
+ "revocation_epoch": 2,
+ "issued_at": "2026-12-12T07:00:43Z",
+ "expires_at": "2026-12-19T07:00:43Z"
 }

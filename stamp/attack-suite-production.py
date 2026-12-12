@@ -7,7 +7,7 @@ fully production."""
 import copy, hashlib, json, os, sys, urllib.request
 from datetime import datetime, timedelta, timezone
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from twin_seal import canonical, verify_stamp, check_gate_pass
+from twin_seal import canonical, verify_stamp, check_gate_pass, GENESIS_CONTEXT
 from dilithium_py.ml_dsa import ML_DSA_87
 from pyspx import shake_256s as slh
 
@@ -18,7 +18,7 @@ pinned = {"verdict": {"key_id": "verdict-pq-87-1",
                       "pk_sha256": "32e55dbd4f6b634a5a5a0aeb429c12c1d80a569da9ba381723a8dd9a0db031e5"},
           "mad": {"key_id": "mad-slh-1",
                   "pk_sha256": "f9a06777708154aa3c09927d30846d0dcafc01573261797942828cf176904c7b"}}
-rev = {"epoch": 1, "revoked_stamp_ids": [], "revoked_epochs": [], "revoked_key_ids": []}
+rev = {"epoch": 1, "revocation_epoch": 2, "issued_at": "2026-12-11T07:01:15Z", "expires_at": "2027-01-11T07:01:15Z", "revoked_stamp_ids": [], "revoked_epochs": [], "revoked_key_ids": []}
 now = datetime.now(timezone.utc)
 results = []
 
@@ -30,7 +30,9 @@ def stamp_blocked(mut=None, pin=None, rv=None, at=None):
     d = copy.deepcopy(doc)
     if mut: mut(d)
     active, _ = verify_stamp(d, pin or pinned, rev if rv is None else rv,
-                             now=at.timestamp() if at else None)
+                             now=at.timestamp() if at else None,
+                             anchor=type('A',(),{'is_root_active':lambda self,r: True})(),
+                             expected=GENESIS_CONTEXT)
     return not active
 
 check("PRODUCTION baseline both legs ACTIVE", not stamp_blocked())
@@ -85,7 +87,7 @@ mad_sk = open(os.path.expanduser("~/.secrets/mad-slh-dsa-256s.sk"), "rb").read()
 gpinned = {"verdict": {"key_id": "verdict-test-ephemeral",
                        "pk_sha256": hashlib.sha256(atk_pk).hexdigest()},
            "mad": pinned["mad"]}
-pdoc = {"body": pbody, "legs": {
+pdoc = {"body": pbody, "body_sha256": hashlib.sha256(pmsg).hexdigest(), "legs": {
     "verdict": {"alg": "ML-DSA-87", "key_id": "verdict-test-ephemeral",
                 "public_key_hex": atk_pk.hex(),
                 "signature_hex": ML_DSA_87.sign(atk_sk, pmsg).hex()},
@@ -98,7 +100,7 @@ def gate_blocked(mut=None, wallet=pbody["wallet"], chain=43114, amt=500,
     d = copy.deepcopy(pdoc)
     if mut: mut(d)
     allow, _ = check_gate_pass(d, gpinned, rev if rv is None else rv, wallet,
-                               chain, amt, root, now=at.timestamp() if at else None)
+                               chain, amt, root, now=at.timestamp() if at else None, state=__import__('gate_state').GateState(__import__('tempfile').mktemp()))
     return not allow
 
 check("baseline gate pass ALLOW", not gate_blocked())
