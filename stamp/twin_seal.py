@@ -106,6 +106,9 @@ def _verify_leg(name, leg, pin, msg, reasons):
     if not pin or leg.get("key_id") != pin.get("key_id"):
         reasons.append(f"{name}_key_unpinned")
         return
+    if not re.fullmatch(r"[0-9a-f]+", str(leg.get("public_key_hex",""))) or \
+            not re.fullmatch(r"[0-9a-f]+", str(leg.get("signature_hex",""))):
+        reasons.append(f"{name}_leg_hex_not_strict_lowercase"); return
     try:
         pk = bytes.fromhex(leg["public_key_hex"])
         sig = bytes.fromhex(leg["signature_hex"])
@@ -138,7 +141,46 @@ def _check_legs(doc, pinned, msg, reasons):
         _verify_leg(name, legs.get(name), (pinned or {}).get(name), msg, reasons)
 
 
-def verify_stamp(doc, pinned, revocation, now=None, anchor=None):
+def validate_revocation(revocation, require_delegation=False):
+    """Shape-check a revocation doc. Empty/malformed/wrong-type = deny.
+    Returns [] if well-formed, else reasons. Epoch must be int>=1
+    (bool rejected); every list present and list-typed with str/int
+    members (bool rejected)."""
+    if not isinstance(revocation, dict):
+        return ["revocation_unreadable_fail_closed"]
+    ep = revocation.get("epoch")
+    if isinstance(ep, bool) or not isinstance(ep, int) or ep < 1:
+        return ["revocation_epoch_malformed_fail_closed"]
+    keys = ["revoked_stamp_ids", "revoked_epochs", "revoked_key_ids"]
+    if require_delegation:
+        keys.append("revoked_delegation_ids")
+    # Signed/expiring revocation support: if issued/expires present,
+    # enforce; expired revocation fails closed. (Door signing cadence
+    # is a desk deployment item — see gate-pass-spec v2 note.)
+    if "expires_at" in revocation:
+        try:
+            if _ts(revocation["expires_at"]) <= datetime.now(timezone.utc).timestamp():
+                return ["revocation_expired_fail_closed"]
+        except Exception:
+            return ["revocation_expiry_malformed_fail_closed"]
+    for k in keys:
+        v = revocation.get(k)
+        if not isinstance(v, list) or any(
+                isinstance(x, bool) or not isinstance(x, (str, int))
+                for x in v):
+            return [f"revocation_{k}_malformed_fail_closed"]
+    return []
+
+
+GENESIS_CONTEXT = {"stamp_id": "twin-seal-genesis-1",
+                   "subject": {"name": "2050 Twin Seal", "id": "mad+verdict"},
+                   "chain_id": 43114,
+                   "anchor_contract": "0x5a9cd9C7c6decc411ED3629e8a3de37b875Dcd37",
+                   "epoch": 1}
+
+
+def verify_stamp(doc, pinned, revocation, now=None, anchor=None,
+                 expected=None, min_revocation_epoch=None):
     """Return (active: bool, reasons: list). Empty reasons == ACTIVE.
 
     LOCK [L1]: anchor is REQUIRED — an object with
@@ -152,11 +194,31 @@ def verify_stamp(doc, pinned, revocation, now=None, anchor=None):
     now = datetime.now(timezone.utc).timestamp() if now is None else now
     if revocation is None:
         return False, ["revocation_unreadable_fail_closed"]
+    bad = validate_revocation(revocation)
+    if bad:
+        return False, bad
     body = doc.get("body") if isinstance(doc, dict) else None
     if not isinstance(body, dict) or set(body) != BODY_KEYS:
         return False, ["body_schema_mismatch"]
     if body["type"] != "2050-twin-seal-stamp" or body["version"] != 1:
         reasons.append("body_type_version_mismatch")
+    # Context pinning (red-team fix): ACTIVE is only for the expected
+    # context. No expected context -> never ACTIVE (boolean callers safe).
+    if not isinstance(expected, dict) or not expected:
+        reasons.append("context_not_pinned")
+    else:
+        for k, v in expected.items():
+            got = body.get(k)
+            same = (str(got).lower() == str(v).lower()
+                    if k == "anchor_contract" else got == v)
+            if not same:
+                reasons.append(f"context_mismatch:{k}")
+    if body.get("epoch") != revocation.get("epoch"):
+        reasons.append("revocation_epoch_mismatch")
+    if min_revocation_epoch is not None and revocation.get("epoch",0) < min_revocation_epoch:
+        reasons.append("revocation_epoch_regression_fail_closed")
+    if type(body.get("version")) is not int or type(body.get("epoch")) is not int or type(body.get("chain_id")) is not int:
+        reasons.append("body_type_not_exact_int")
     if not HEX64.match(str(body["blind_read_hash"])):
         reasons.append("blind_read_hash_malformed")
     if not HEX64.match(str(body["merkle_root"]).removeprefix("0x")):
@@ -230,11 +292,13 @@ def _check_gate_pass_inner(doc, pinned, revocation, wallet, chain_id,
         reasons.append("wallet_mismatch")
     if body["chain_id"] != chain_id:
         reasons.append("chain_mismatch_cross_chain_replay")
-    if not isinstance(amount_usd, int) or amount_usd <= 0:
+    if isinstance(amount_usd, bool) or not isinstance(amount_usd, int) \
+            or amount_usd <= 0:
         reasons.append("amount_malformed")
-    elif amount_usd > body["max_trade_usd"]:
+    elif isinstance(body.get("max_trade_usd"), bool) or not isinstance(
+            body.get("max_trade_usd"), int) or amount_usd > body["max_trade_usd"]:
         reasons.append("over_max_trade_limit")
-    if str(body["merkle_root"]).lower() != str(merkle_root).lower():
+    if not merkle_root or str(body["merkle_root"]).lower() != str(merkle_root).lower():
         reasons.append("merkle_root_mismatch")
     if body["epoch"] != revocation.get("epoch"):
         reasons.append("revocation_epoch_changed_reverify")
@@ -255,6 +319,8 @@ def _check_gate_pass_inner(doc, pinned, revocation, wallet, chain_id,
     # LOCK [L4/L5]: single-use + daily cap, enforced atomically under
     # the transaction lock held by the caller. Only reached when the
     # pass otherwise allows.
+    if tx is None:
+        return True, [], pass_hash
     try:
         ok, reason = tx.try_record(pass_hash, wallet, amount_usd,
                                    body["max_daily_usd"], _utc_day(now))
@@ -278,13 +344,22 @@ def check_gate_pass(doc, pinned, revocation, wallet, chain_id, amount_usd,
     now = datetime.now(timezone.utc).timestamp() if now is None else now
     if revocation is None:
         return False, ["revocation_unreadable_fail_closed"]
+    bad = validate_revocation(revocation)
+    if bad:
+        return False, bad
     if state is None:
         return False, ["gate_state_missing_fail_closed"]
+    # PQ verify OUTSIDE lock (DoS fix); lock only re-checks spent/cap.
+    allow, reasons, pass_hash = _check_gate_pass_inner(
+        doc, pinned, revocation, wallet, chain_id, amount_usd,
+        merkle_root, now, None, state)
+    if not allow:
+        return False, reasons
     try:
         with state.transaction() as tx:
-            allow, reasons, _ = _check_gate_pass_inner(
-                doc, pinned, revocation, wallet, chain_id, amount_usd,
-                merkle_root, now, tx, state)
-            return allow, reasons
+            ok, reason = tx.try_record(pass_hash, wallet, amount_usd,
+                                       doc["body"]["max_daily_usd"],
+                                       _utc_day(now))
+            return (True, []) if ok else (False, [reason])
     except GateStateError:
         return False, ["gate_state_unreadable_fail_closed"]

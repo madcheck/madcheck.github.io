@@ -30,6 +30,7 @@ the braces.
 
 No new secrets, no new trusted parties, no private keys.
 """
+import re
 import hashlib, json, os
 from datetime import datetime, timedelta, timezone
 
@@ -152,6 +153,15 @@ def verify_delegation(delegation, verdict_pin, now=None):
         reasons.append("delegation_id_mismatch_tampered")
     if not isinstance(body["scope"], dict) or set(body["scope"]) != SCOPE_KEYS:
         reasons.append("delegation_scope_schema_mismatch")
+    else:
+        sc = body["scope"]
+        if not isinstance(sc["wallets"], list) or not sc["wallets"] or any(
+                not isinstance(w, str) or not re.fullmatch(
+                    r"0x[0-9a-fA-F]{40}", w) for w in sc["wallets"]):
+            reasons.append("delegation_scope_wallets_malformed")
+        for k in ("max_trade_usd", "max_daily_usd", "chain_id"):
+            if isinstance(sc[k], bool) or not isinstance(sc[k], int) or sc[k] <= 0:
+                reasons.append(f"delegation_scope_{k}_malformed")
     try:
         issued, expires = _ts(body["issued_at"]), _ts(body["expires_at"])
         if issued > now:
@@ -174,6 +184,8 @@ def verify_delegation(delegation, verdict_pin, now=None):
     if not verdict_pin or leg.get("key_id") != verdict_pin.get("key_id"):
         reasons.append("delegation_key_unpinned")
         return False, reasons
+    if not re.fullmatch(r"[0-9a-f]+", str(leg.get("public_key_hex",""))) or not re.fullmatch(r"[0-9a-f]+", str(leg.get("signature_hex",""))):
+        return False, reasons + ["delegation_leg_hex_not_strict_lowercase"]
     try:
         pk = bytes.fromhex(leg["public_key_hex"])
         sig = bytes.fromhex(leg["signature_hex"])
@@ -209,6 +221,8 @@ def _verify_mad_leg(doc, mad_pin, msg, reasons):
     if not mad_pin or leg.get("key_id") != mad_pin.get("key_id"):
         reasons.append("mad_key_unpinned")
         return
+    if not re.fullmatch(r"[0-9a-f]+", str(leg.get("public_key_hex",""))) or not re.fullmatch(r"[0-9a-f]+", str(leg.get("signature_hex",""))):
+        reasons.append("mad_leg_hex_not_strict_lowercase"); return
     try:
         pk = bytes.fromhex(leg["public_key_hex"])
         sig = bytes.fromhex(leg["signature_hex"])
@@ -263,11 +277,11 @@ def _check_delegated_inner(doc, pinned, revocation, wallet, chain_id,
         reasons.append("wallet_mismatch")
     if body["chain_id"] != chain_id:
         reasons.append("chain_mismatch_cross_chain_replay")
-    if not isinstance(amount_usd, int) or amount_usd <= 0:
+    if isinstance(amount_usd, bool) or not isinstance(amount_usd, int) or amount_usd <= 0:
         reasons.append("amount_malformed")
     elif amount_usd > body["max_trade_usd"]:
         reasons.append("over_max_trade_limit")
-    if str(body["merkle_root"]).lower() != str(merkle_root).lower():
+    if not merkle_root or str(body["merkle_root"]).lower() != str(merkle_root).lower():
         reasons.append("merkle_root_mismatch")
     if body["epoch"] != revocation.get("epoch"):
         reasons.append("revocation_epoch_changed_reverify")
@@ -329,6 +343,8 @@ def _check_delegated_inner(doc, pinned, revocation, wallet, chain_id,
     # pass otherwise allows. Scope is present here (d_ok was True).
     if scope is None:
         return False, ["delegation_scope_unreadable"]
+    if tx is None:
+        return True, []
     try:
         ok, reason = tx.try_record(pass_hash, wallet, amount_usd,
                                    scope["max_daily_usd"], _utc_day(now))
@@ -352,12 +368,25 @@ def check_delegated_gate_pass(doc, pinned, revocation, wallet, chain_id,
     now = datetime.now(timezone.utc).timestamp() if now is None else now
     if revocation is None:
         return False, ["revocation_unreadable_fail_closed"]
+    from twin_seal import validate_revocation
+    bad = validate_revocation(revocation, require_delegation=True)
+    if bad:
+        return False, bad
     if state is None:
         return False, ["gate_state_missing_fail_closed"]
+    allow, reasons = _check_delegated_inner(
+        doc, pinned, revocation, wallet, chain_id, amount_usd,
+        merkle_root, now, None)
+    if not allow:
+        return False, reasons
+    # Re-derive pass hash + scope cap, record under lock only.
+    import hashlib as _h
+    pass_hash = _h.sha256(canonical(doc["body"])).hexdigest()
+    cap = doc["delegation"]["body"]["scope"]["max_daily_usd"]
     try:
         with state.transaction() as tx:
-            return _check_delegated_inner(
-                doc, pinned, revocation, wallet, chain_id, amount_usd,
-                merkle_root, now, tx)
+            ok, reason = tx.try_record(pass_hash, wallet, amount_usd, cap,
+                                       _utc_day(now))
+            return (True, []) if ok else (False, [reason])
     except GateStateError:
         return False, ["gate_state_unreadable_fail_closed"]

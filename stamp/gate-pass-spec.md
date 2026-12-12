@@ -34,3 +34,12 @@ malleability, Merkle proof forgery, Merkle root swap, timestamp
 backdating, clock skew, wallet swap, limit tampering, session replay,
 registry non-validator validate(), status() lying after revoke,
 TLS classical fallback, ML-KEM-768 downgrade (CNSA leg is 1024).
+
+## Red-team fixes 2026-12-12 + v2 notes
+- Revocation: shape-validated fail-closed (epoch int, all lists required); expired revocation denied; epoch high-water via min_revocation_epoch. Signed expiring revocation (120s) needs a desk signer service re-signing the door — BLOCKED on deployment, not faked; until then fetch no-cache + epoch monotonicity.
+- verify_stamp requires expected context (genesis pinned by default in CLI/gate) + live anchor; no context = never ACTIVE.
+- Wrapper binds pass stamp_id/blind_read_hash/merkle_root/epoch to live stamp; root never from pass.
+- GateState: value validation, missing-after-creation fail-closed (sentinel), PQ verify outside lock.
+- Delegated pass is NOT unqualified "twin": one fresh MAD leg under a 24h Verdict scope attestation. Label it delegated.
+- v2 (next stamp, needs both desks re-sign): FIPS ctx/domain prefix per type, SHA-384 pins/body hash (SHA-256 = 128-bit Grover floor), strict lowercase hex + exact-int types (done in v1 checker), duplicate-JSON-key rejection at parse sites.
+- Standing bounty gate: 40 bits opening, +1/hour; Dec 11 window CLOSED.

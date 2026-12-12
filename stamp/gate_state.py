@@ -62,6 +62,10 @@ class GateState:
             with open(self.path, "r", encoding="utf-8") as fh:
                 data = json.load(fh)
         except FileNotFoundError:
+            if os.path.exists(self.path + ".created"):
+                raise GateStateError(
+                    "state file missing after creation — fail closed "
+                    "(deletion resets replay/cap; restore from backup)")
             return {"version": 1, "spent": {}, "daily": {}}
         except Exception as exc:
             raise GateStateError(f"state file unreadable/corrupt {self.path}: {exc}")
@@ -71,6 +75,14 @@ class GateState:
         daily = data.get("daily")
         if not isinstance(spent, dict) or not isinstance(daily, dict):
             raise GateStateError(f"state file wrong shape {self.path}")
+        for k, v in daily.items():
+            if isinstance(v, bool) or not isinstance(v, int) or v < 0:
+                raise GateStateError(f"daily accumulator corrupt for {k}")
+        for k, v in spent.items():
+            if not isinstance(v, dict) or isinstance(
+                    v.get("amount_usd"), bool) or not isinstance(
+                    v.get("amount_usd"), int) or v["amount_usd"] <= 0:
+                raise GateStateError(f"spent record corrupt for {k}")
         return data
 
     def _save_locked(self, data):
@@ -82,6 +94,8 @@ class GateState:
                 fh.flush()
                 os.fsync(fh.fileno())
             os.replace(tmp, self.path)
+            fd2 = os.open(self.path + ".created", os.O_CREAT | os.O_WRONLY, 0o600)
+            os.close(fd2)
         except Exception as exc:
             try:
                 os.unlink(tmp)
@@ -113,9 +127,9 @@ class GateState:
         "over_daily_limit" means NOT recorded and the trade must be denied.
         Raises GateStateError on unreadable/corrupt state (fail closed).
         """
-        if not isinstance(amount_usd, int) or amount_usd <= 0:
+        if isinstance(amount_usd, bool) or not isinstance(amount_usd, int) or amount_usd <= 0:
             raise ValueError("amount_usd must be a positive int")
-        if not isinstance(max_daily_usd, int) or max_daily_usd <= 0:
+        if isinstance(max_daily_usd, bool) or not isinstance(max_daily_usd, int) or max_daily_usd <= 0:
             raise ValueError("max_daily_usd must be a positive int")
         with self.transaction() as tx:
             return tx.try_record(pass_hash, wallet, amount_usd,
@@ -163,7 +177,7 @@ class _Transaction:
             return False, "pass_already_used_replay"
         key = f"{wallet}|{day}"
         used = daily.get(key, 0)
-        if not isinstance(used, int):
+        if isinstance(used, bool) or not isinstance(used, int) or used < 0:
             raise GateStateError(f"daily accumulator corrupt for {key}")
         if used + amount_usd > max_daily_usd:
             return False, "over_daily_limit"

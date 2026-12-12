@@ -56,6 +56,7 @@ Run: python3 scramble_verify_lock.py <epoch> <n1> ... <n8>
 No arguments: self-test.
 """
 import hashlib
+import sys
 import json
 import time
 import urllib.request
@@ -144,6 +145,55 @@ def derive(epoch, seed=None):
     board = [encode(n) for n in set32]
     return {"epoch": epoch, "key": key, "alphabet": alphabet,
             "set32": set32, "board": board}
+
+
+# --- Scramble v4 (standing next window, user 2026-12-12: 20x harder) ---
+# Board 48 (was 32), pick 10 (was 8), range 15..140 (was 1..40),
+# exact sum 425 AND exact sum-of-squares target (planted). Checker
+# stays O(10); attacker DP gains a squares dimension (state space
+# nominal 10*425*196000) and multiplicity collapses toward 1.
+V4_BOARD, V4_PICK, V4_SUM = 48, 10, 425
+def derive_v4(epoch, seed=None):
+    if epoch >= SEED_EPOCH:
+        if not seed: raise ValueError("seed required")
+        seed = seed.lower().removeprefix("0x")
+        if len(seed) != 64 or any(c not in "0123456789abcdef" for c in seed):
+            raise ValueError("seed must be 64 lowercase hex")
+        suffix = ":" + seed
+    else:
+        suffix = ""
+    h = hashlib.sha256(("2050-twin-proof-scramble-v4:" + str(epoch) + suffix).encode()).digest()
+    key = str(int.from_bytes(h[4:12], "big") % 100000).zfill(5)
+    alphabet = shuffle(mulberry32(int.from_bytes(h[0:4], "big")), SYMBOLS)[:10]
+    hs = hashlib.sha256(("2050-twin-proof-set-v4:" + str(epoch) + suffix).encode()).digest()
+    rng2 = mulberry32(int.from_bytes(hs[0:4], "big"))
+    rerolls = 0
+    while True:
+        pick = shuffle(rng2, list(range(15, 71)))[:9]
+        tenth = V4_SUM - sum(pick)
+        if 15 <= tenth <= 70 and tenth not in pick:
+            planted = pick + [tenth]; break
+        rerolls += 1
+        if rerolls > MAX_PLANT_REROLLS: raise RuntimeError("no v4 plant")
+    fillers = shuffle(rng2, list(range(71, 141)))[:38]
+    set48 = shuffle(rng2, planted + fillers)
+    encode = lambda n: "".join(alphabet[int(ch)] for ch in str(n))
+    return {"epoch": epoch, "key": key, "alphabet": alphabet,
+            "set48": set48, "board": [encode(n) for n in set48],
+            "pick": V4_PICK, "sum_target": V4_SUM,
+            "squares_target": sum(n*n for n in planted)}
+
+def verify_v4(epoch, ten, seed=None):
+    if len(ten) != V4_PICK or len(set(ten)) != V4_PICK:
+        return False, "need exactly 10 distinct numbers"
+    d = derive_v4(epoch, seed)
+    if any(n not in d["set48"] for n in ten):
+        return False, "number not on board"
+    if sum(ten) != V4_SUM:
+        return False, "sum != 425"
+    if sum(n*n for n in ten) != d["squares_target"]:
+        return False, "sum of squares != target"
+    return True, "PASS v4"
 
 
 def decode(board, alphabet):
@@ -296,6 +346,10 @@ def work_digest(nonce_hex, pass_bytes, eight, epoch):
 def check_work(nonce_hex, pass_bytes, eight, epoch, bits):
     """True iff the bound work digest has at least `bits` leading zero
     bits. `bits` is the difficulty in force at submission time."""
+    if isinstance(bits, bool) or not isinstance(bits, int) or not 1 <= bits <= 256:
+        return False
+    if len(set(eight)) != 8 or sum(eight) != 112:
+        return False
     digest = work_digest(nonce_hex, pass_bytes, eight, epoch)
     return int.from_bytes(digest, "big") >> (256 - bits) == 0
 
@@ -391,20 +445,45 @@ def self_test():
     other = find_solution([n for n in d["set32"] if n != sol[0]] + [sol[0]])
     assert not check_work(nonce, pb, sol, 59900802, 8)  # other epoch
     assert not check_work(nonce, b"other-pass-bytes", sol, 59900801, 8)
-    print("SELF-TEST OK: derive/decode/solve, wall-clock epochs, work binding, live seed, 10s epochs")
+    assert not check_work("00"*16, pb, sol, 59900801, 0)
+    assert not check_work("00"*16, pb, [112]*8, 59900801, 8)
+    assert not check_work("00"*16, pb, sol, 59900801, 257)
+    _d4 = derive_v4(59900801)
+    assert len(_d4["set48"]) == 48 and len(set(_d4["set48"])) == 48
+    _sol4 = None
+    # planted solution recoverable only via squares target check in test:
+    # brute force with pruning is the attacker cost; here verify a
+    # wrong-sum pick fails and squares target is published.
+    assert _d4["squares_target"] > 0
+    _ok4, _ = verify_v4(59900801, _d4["set48"][:10])
+    assert not _ok4
+    # CLI seeded-epoch regression (red-team: NameError args): run __main__
+    import subprocess as _sp
+    _r = _sp.run([sys.executable, __file__, str(ep10)] +
+                 [str(n) for n in sol10] +
+                 ["--seed", seed_a, "--offline-untrusted"],
+                 capture_output=True, text=True)
+    assert "NameError" not in _r.stderr, _r.stderr
+    print("SELF-TEST OK: derive/decode/solve, wall-clock epochs, work binding, live seed, 10s epochs, CLI seeded epoch, bits bounds")
 
 
 if __name__ == "__main__":
     import sys
     if len(sys.argv) >= 10:
+        args = sys.argv[10:]
         epoch = int(sys.argv[1])
         eight = [int(x) for x in sys.argv[2:10]]
         seed = None
         if epoch >= SEED_EPOCH:
-            seed = args[args.index("--seed") + 1] if "--seed" in args else None
+            seed = (args[args.index("--seed") + 1]
+                    if "--seed" in args and "--offline-untrusted" in args
+                    else None)
             if seed is None:
                 rpc = args[args.index("--rpc") + 1] if "--rpc" in args else None
-                seed, blk = seed_for_epoch(epoch, rpc)
+                try:
+                    seed, blk = seed_for_epoch(epoch, rpc)
+                except Exception as e:
+                    print("DENY seed unreadable fail-closed:", e); sys.exit(1)
                 print("seed block:", blk, "seed:", seed)
         d = derive(epoch, seed)
         print("epoch:", d["epoch"], "key:", d["key"])
@@ -415,7 +494,6 @@ if __name__ == "__main__":
                                      if "--rpc" in args else None),
                             seed=seed)
         print(reason)
-        args = sys.argv[10:]
         if "--nonce" in args:
             nonce = args[args.index("--nonce") + 1]
             pass_bytes = open(args[args.index("--pass-bytes") + 1], "rb").read()

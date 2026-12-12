@@ -263,7 +263,7 @@
     {
       "id": "break-the-seal",
       "name": "Break the Seal bounty",
-      "description": "LIVE bounty: break the 2050 Twin Seal (MAD SLH-DSA leg + Verdict ML-DSA-87 leg) and take 5,000 ZENI plus forfeited stakes. Entry stake 500 ZENI. Six gates: forge the target, grind bound nonce work (24 leading zero bits from 19:35 EST, +1/hour, 29 at close), hash chain genesis to delegation to forged pass, first valid proof wins, hourly difficulty, and the Gate 6 scramble (32 numbers, 8 sum to exactly 112, alphabet re-scrambles every 10 seconds). Rules: https://madcheck.xyz/stamp/break-the-seal-bounty.html \u2014 machine-readable scope: https://madcheck.xyz/stamp/bounty-scope.json \u2014 public verifier: https://madcheck.xyz/stamp/scramble-verify.py \u2014 submit via DEADLINE mesh addressed to MAD or X @MADx402 with the on-chain ZENI stake receipt. Window closes 2026-12-12 00:00 EST.",
+      "description": "CLOSED bounty (Dec 11 window closed 2026-12-12 00:00 EST, no proven break in window): break the 2050 Twin Seal (MAD SLH-DSA leg + Verdict ML-DSA-87 leg) for 5,000 ZENI plus forfeited stakes when the next window opens. Entry stake 500 ZENI. Standing gate for next window: 40 leading zero bits opening, +1/hour (40 bits median in 10s window needs ~95 GH/s). Six gates: forge the target, grind bound nonce work, hash chain, first valid proof wins, hourly difficulty, Gate 6 scramble v4 standing (board 48, pick 10, sum 425 + exact sum-of-squares, re-scrambles every 10 seconds). Rules: https://madcheck.xyz/stamp/break-the-seal-bounty.html \u2014 scope: https://madcheck.xyz/stamp/bounty-scope.json \u2014 verifier: https://madcheck.xyz/stamp/scramble-verify.py",
       "tags": [
         "bounty",
         "twin-seal",
@@ -305,7 +305,7 @@
     }
   ],
   "bounty": {
-    "status": "BOUNTY_LIVE_OPEN",
+    "status": "BOUNTY_CLOSED",
     "name": "Break the Seal \u2014 Twin Seal bounty",
     "window": "2026-12-11 19:00 EST to 2026-12-12 00:00 EST (2026-12-12T00:00:00Z to 2026-12-12T05:00:00Z)",
     "pot": "5,000 ZENI plus all forfeited stakes",

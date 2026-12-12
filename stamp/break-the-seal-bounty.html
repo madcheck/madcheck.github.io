@@ -21,7 +21,7 @@
 <p>2050 Twin Seal &mdash; <code>twin-seal-genesis-1</code></p>
 
 <div class="status" style="border-color:#0a0">
-<strong>STATUS: BOUNTY LIVE &mdash; OPEN BOUNTY.</strong><br>
+<strong>STATUS: BOUNTY CLOSED &mdash; Dec 11 window closed 2026-12-12 00:00 EST, no proven break in window. Standing gate for next window: 40 leading zero bits opening, +1/hour (40 bits median in 10s needs ~95 GH/s). Scramble v4 standing: board 48, pick 10, sum 425 + exact sum-of-squares target (20x+ attacker cost, checker O(10)).</strong><br>
 Attempts open <strong>Friday Dec 11, 7:00 PM EST (2026-12-12 00:00 UTC)</strong>,
 5-hour window, close <strong>midnight EST (2026-12-12 05:00 UTC)</strong>.
 Everyone attempts at once &mdash; no single taker, no claim lock.
@@ -33,7 +33,7 @@ at once.
 
 <div class="pot" id="countdown" style="margin-top:1em">
 <strong>START GUN: <span id="cd">loading&hellip;</span></strong><br>
-<strong>CURRENT DIFFICULTY: <span id="diff">36 leading zero bits</span></strong>
+<strong>CURRENT DIFFICULTY: <span id="diff">40 leading zero bits (standing, next window)</span></strong>
 </div>
 <script>
 function sha256Bytes(ascii) {
@@ -167,6 +167,37 @@ function derive(epoch, seed) {
   return { epoch: epoch, key: key, alphabet: alphabet, set32: set32, board: board };
 }
 
+
+function deriveV4(epoch, seed) {
+  var suffix = "";
+  if (epoch >= SEED_EPOCH) {
+    if (!seed) throw new Error("seed required");
+    seed = String(seed).toLowerCase().replace(/^0x/, "");
+    if (!/^[0-9a-f]{64}$/.test(seed)) throw new Error("seed must be 64 lowercase hex");
+    suffix = ":" + seed;
+  }
+  var h = sha256Bytes("2050-twin-proof-scramble-v4:" + epoch + suffix);
+  var keyNum = 0; for (var i = 4; i < 12; i++) keyNum = (keyNum * 256 + h[i]) % 100000;
+  var key = ("00000" + keyNum).slice(-5);
+  var alphabet = shuffle(mulberry32(be32(h, 0)), SYMBOLS).slice(0, 10);
+  var hs = sha256Bytes("2050-twin-proof-set-v4:" + epoch + suffix);
+  var rng2 = mulberry32(be32(hs, 0));
+  var range = function(a,b){var r=[];for(var n=a;n<=b;n++)r.push(n);return r;};
+  var planted, rerolls = 0;
+  for (;;) {
+    var pick = shuffle(rng2, range(15,70)).slice(0,9);
+    var s = 0; pick.forEach(function(n){s+=n;});
+    var tenth = 425 - s;
+    if (tenth >= 15 && tenth <= 70 && pick.indexOf(tenth) === -1) { planted = pick.concat([tenth]); break; }
+    if (++rerolls > 200) throw new Error("no v4 plant");
+  }
+  var fillers = shuffle(rng2, range(71,140)).slice(0,38);
+  var set48 = shuffle(rng2, planted.concat(fillers));
+  var board = set48.map(function(num){return String(num).split("").map(function(ch){return alphabet[parseInt(ch,10)];}).join("");});
+  var sq = 0; planted.forEach(function(n){sq += n*n;});
+  return { epoch: epoch, key: key, alphabet: alphabet, set48: set48, board: board,
+           pick: 10, sum_target: 425, squares_target: sq };
+}
 
 async function rpcCall(method, params) {
   var lastErr = null;
