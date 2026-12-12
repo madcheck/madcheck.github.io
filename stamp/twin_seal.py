@@ -104,7 +104,11 @@ def canonical(obj):
 
 
 def _ts(s):
-    return datetime.fromisoformat(s.replace("Z", "+00:00")).timestamp()
+    # Round5: naive timestamps DENY (TZ-shift hole). Explicit offset/Z required.
+    if not isinstance(s,str): raise ValueError("timestamp not str")
+    dt=datetime.fromisoformat(s.replace("Z", "+00:00"))
+    if dt.tzinfo is None: raise ValueError("naive timestamp denied")
+    return dt.timestamp()
 
 
 def _utc_day(now):
@@ -136,6 +140,9 @@ def _verify_leg(name, leg, pin, msg, reasons):
         return
     if hashlib.sha256(pk).hexdigest() != pin.get("pk_sha256"):
         reasons.append(f"{name}_pk_pin_mismatch")
+        return
+    if pin.get("pk_sha384") and hashlib.sha384(pk).hexdigest() != pin["pk_sha384"]:
+        reasons.append(f"{name}_pk_sha384_pin_mismatch")
         return
     try:
         if name == "verdict":
@@ -342,6 +349,12 @@ def _check_gate_pass_inner(doc, pinned, revocation, wallet, chain_id,
         reasons.append("revocation_epoch_changed_reverify")
     if body["stamp_id"] in revocation.get("revoked_stamp_ids", []):
         reasons.append("stamp_revoked_cached_pass_void")
+    if body["epoch"] in revocation.get("revoked_epochs", []):
+        reasons.append("epoch_revoked_cached_pass_void")
+    _legs=doc.get("legs") if isinstance(doc,dict) else {}
+    for _ln,_leg in (_legs.items() if isinstance(_legs,dict) else []):
+        if isinstance(_leg,dict) and _leg.get("key_id") in revocation.get("revoked_key_ids",[]):
+            reasons.append(f"{_ln}_key_revoked_cached_pass_void")
     try:
         msg = canonical(body)
     except Exception:
@@ -395,9 +408,18 @@ def check_gate_pass(doc, pinned, revocation, wallet, chain_id, amount_usd,
         return False, reasons
     try:
         with state.transaction() as tx:
+            # Round5 TOCTOU: re-judge time INSIDE lock vs wall clock;
+            # caller now= can only make the check stricter, never looser.
+            eff=max(now, datetime.now(timezone.utc).timestamp())
+            bad=validate_revocation(revocation)
+            if bad: return False,bad
+            try:
+                if _ts(doc["body"]["expires_at"])<=eff: return False,["pass_expired_recheck_in_lock"]
+                if _ts(doc["body"]["issued_at"])>eff: return False,["pass_not_yet_valid_recheck_in_lock"]
+            except Exception: return False,["pass_time_unreadable_recheck_in_lock"]
             ok, reason = tx.try_record(pass_hash, wallet, amount_usd,
                                        doc["body"]["max_daily_usd"],
-                                       _utc_day(now))
+                                       _utc_day(eff))
             return (True, []) if ok else (False, [reason])
     except GateStateError:
         return False, ["gate_state_unreadable_fail_closed"]

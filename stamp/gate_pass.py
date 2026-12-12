@@ -24,9 +24,11 @@ _state = None
 _anchor = None
 HERE = os.path.dirname(os.path.abspath(__file__))
 MAD_PIN = {"key_id": "mad-slh-1",
-           "pk_sha256": "f9a06777708154aa3c09927d30846d0dcafc01573261797942828cf176904c7b"}
+           "pk_sha256": "f9a06777708154aa3c09927d30846d0dcafc01573261797942828cf176904c7b",
+           "pk_sha384": "0bcb15fbb449fac2da7bb840f252bbb60a1a9b12d82aef86d27dd149bfed6c69eb35d9f025598fdf38ff497ab0cd7176"}
 VERDICT_PIN = {"key_id": "verdict-pq-87-1",
-               "pk_sha256": "32e55dbd4f6b634a5a5a0aeb429c12c1d80a569da9ba381723a8dd9a0db031e5"}
+               "pk_sha256": "32e55dbd4f6b634a5a5a0aeb429c12c1d80a569da9ba381723a8dd9a0db031e5",
+               "pk_sha384": "c7f27c9a783b5de4d73a44c5e892b909c7da0bab8f22ee0ebfe3a69c951baf6f2c9855c3b52e0379bccbca5deb4b0f48"}
 PINNED = {"mad": MAD_PIN, "verdict": VERDICT_PIN}
 STAMP_URL = "https://madcheck.xyz/stamp/twin-seal.json"
 REVOCATION_URL = "https://madcheck.xyz/stamp/revocation.json"
@@ -94,10 +96,23 @@ def verify_live_stamp(stamp, rev):
                         min_revocation_epoch=MIN_REVOCATION_EPOCH)
 
 
-def _live_stamp_body(stamp_body=None):
+GENESIS_BINDING = {"stamp_id": "twin-seal-genesis-1", "epoch": 1,
+                   "merkle_root": "0xe46c67782e424cbf6ac5ebed8fec659ae3d9ebce24635be9330719fbf7995a32",
+                   "blind_read_hash": "cc34c532a684695035de2edad62a6a1cef41e95b596c3ba4da9acd94febf68f5"}
+def _live_stamp_body(stamp_body=None, rev=None):
+    """Round5: trade path binds a VERIFIED stamp, never a caller dict.
+    A supplied stamp_body is accepted only if its binding fields match
+    the pinned genesis exactly; otherwise fetch live and verify both
+    legs + revocation + anchor before trusting its body."""
     if stamp_body:
+        for k, v in GENESIS_BINDING.items():
+            if str(stamp_body.get(k)).lower() != str(v).lower():
+                raise ValueError(f"stamp_body_not_verified_genesis:{k}")
         return stamp_body
-    stamp, _rev = fetch_live()
+    stamp, live_rev = fetch_live()
+    active, reasons = verify_live_stamp(stamp, rev if rev is not None else live_rev)
+    if not active:
+        raise ValueError(f"live_stamp_not_active:{reasons}")
     return stamp["body"]
 
 
@@ -117,7 +132,10 @@ def per_trade_check(pass_doc, rev, wallet, chain_id, amount_usd, now=None,
     GateState (state=, default the module state file). The old `spent`
     set is accepted for caller compat but no longer enforced — the state
     file owns spent passes now."""
-    sb = _live_stamp_body(stamp_body)
+    try:
+        sb = _live_stamp_body(stamp_body, rev)
+    except Exception as e:
+        return False, [f"stamp_unverified_fail_closed:{e}"]
     bad = _bind_to_stamp(pass_doc, sb)
     if bad:
         return False, bad
@@ -137,7 +155,10 @@ def per_trade_check_delegated(pass_doc, rev, wallet, chain_id, amount_usd,
     the checker from the shared GateState (state=, default the module
     state file). ledger_records/spent are accepted for caller compat but
     no longer enforced — the state file owns both now."""
-    sb = _live_stamp_body(stamp_body)
+    try:
+        sb = _live_stamp_body(stamp_body, rev)
+    except Exception as e:
+        return False, [f"stamp_unverified_fail_closed:{e}"]
     bad = _bind_to_stamp(pass_doc, sb)
     if bad:
         return False, bad
@@ -166,7 +187,8 @@ def gated_trade(pass_doc, rev, wallet, chain_id, amount_usd, action, now=None,
     pinned (delegated only) lets the battery run against test keys;
     production callers omit it.
     """
-    now_dt = now or datetime.now(timezone.utc)
+    wall = datetime.now(timezone.utc)
+    now_dt = max(now, wall) if now else wall  # caller now= never loosens
     spent_set = set(spent) if spent is not None else set()
     if spent_path is not None:
         spent_set |= load_spent(spent_path, now_dt.timestamp())
@@ -177,11 +199,12 @@ def gated_trade(pass_doc, rev, wallet, chain_id, amount_usd, action, now=None,
         kw["pinned"] = pinned
     allow, reasons = checker(pass_doc, rev, wallet, chain_id,
                              amount_usd, now=now_dt, **kw)
-    receipt = {"pass_body_sha256": pass_doc["body_sha256"],
+    receipt = {"pass_body_sha256": hashlib.sha256(canonical(pass_doc["body"])).hexdigest(),
                "wallet": wallet, "chain_id": chain_id,
                "amount_usd": amount_usd, "allow": allow,
                "check_reasons": reasons,
-               "checked_at": now_dt.strftime("%Y-%m-%dT%H:%M:%SZ")}
+               "checked_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+               "assurance": "delegated-one-fresh-SLH-leg+24h-ML-scope" if delegated else "twin-both-legs-fresh"}
     if not allow:
         receipt["executed"] = False
         return receipt

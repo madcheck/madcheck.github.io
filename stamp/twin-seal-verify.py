@@ -8,8 +8,8 @@ PENDING-anchor, never ACTIVE). Exit 0 ACTIVE, 2 PENDING/UNPINNED, 1 INVALID.
 Requires dilithium-py pyspx; twin_seal.py + anchor.py beside this file."""
 import argparse, json, os, sys, urllib.request
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from twin_seal import verify_stamp, GENESIS_CONTEXT, strict_json_loads, MIN_REVOCATION_EPOCH
-MAD_PIN = {"key_id": "mad-slh-1", "pk_sha256": "f9a06777708154aa3c09927d30846d0dcafc01573261797942828cf176904c7b"}
+from twin_seal import verify_stamp, GENESIS_CONTEXT, strict_json_loads, strict_json_loads, MIN_REVOCATION_EPOCH
+MAD_PIN = {"key_id": "mad-slh-1", "pk_sha256": "f9a06777708154aa3c09927d30846d0dcafc01573261797942828cf176904c7b", "pk_sha384": "0bcb15fbb449fac2da7bb840f252bbb60a1a9b12d82aef86d27dd149bfed6c69eb35d9f025598fdf38ff497ab0cd7176"}
 ap = argparse.ArgumentParser(); ap.add_argument("stamp")
 ap.add_argument("--verdict-key-id"); ap.add_argument("--verdict-pk-sha256")
 ap.add_argument("--revocation", default="https://madcheck.xyz/stamp/revocation.json")

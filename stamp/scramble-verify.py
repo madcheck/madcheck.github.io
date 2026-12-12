@@ -255,8 +255,7 @@ def seed_for_epoch(epoch, rpc_url=None):
     """LOCK [S4]: the seed for `epoch` is the hash of the FIRST
     Avalanche C-Chain block with timestamp >= epoch start
     (epoch*epoch_len).
-    Direct estimate (~2s/block from the tip) plus a 1-block walk —
-    2-5 RPC calls, no binary search. Returns (seed_hex_no_0x,
+    Binary search over block timestamps — O(log n) RPC calls. Returns (seed_hex_no_0x,
     block_number). Raises RuntimeError if no such block exists yet or
     the RPC fails — the caller fails closed."""
     rpc_url = rpc_url or DEFAULT_RPC
@@ -265,22 +264,17 @@ def seed_for_epoch(epoch, rpc_url=None):
     latest_ts, _ = _block_ts(rpc_url, latest)
     if latest_ts is None or latest_ts < start:
         raise RuntimeError("seed block for epoch %d not mined yet" % epoch)
-    cand = max(0, latest - max(0, (latest_ts - start) // 2))
-    cts, _ = _block_ts(rpc_url, cand)
-    if cts >= start:
-        while cand > 0:
-            pts, _ = _block_ts(rpc_url, cand - 1)
-            if pts < start:
-                break
-            cand -= 1
-    else:
-        while True:
-            cand += 1
-            if cand > latest:
-                raise RuntimeError("seed block for epoch %d not found" % epoch)
-            cts, _ = _block_ts(rpc_url, cand)
-            if cts >= start:
-                break
+    # Round5: binary search first block ts>=start — O(log n) RPC,
+    # never a linear walk (1h-old epoch was ~1,390 calls).
+    lo, hi = 0, latest
+    while lo < hi:
+        mid = (lo + hi) // 2
+        mts, _ = _block_ts(rpc_url, mid)
+        if mts is None or mts < start:
+            lo = mid + 1
+        else:
+            hi = mid
+    cand = lo
     _, h = _block_ts(rpc_url, cand)
     return h.lower().removeprefix("0x"), cand
 

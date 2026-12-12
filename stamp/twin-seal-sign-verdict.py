@@ -25,7 +25,25 @@ if a.stamp.startswith("http"):
     doc = json.load(urllib.request.urlopen(a.stamp, timeout=20))
 else:
     doc = json.load(open(a.stamp))
+# Round5 signer-oracle guard: never sign doc-supplied bytes blind.
+# Body must be a schema-exact Twin Seal doc, canonical(body) must equal
+# the sign bytes, context pinned. Anything else: refuse, sign nothing.
+assert a.key_id == "verdict-pq-87-1", "key-id must be verdict-pq-87-1"
+_body = doc.get("body") if isinstance(doc, dict) else None
+assert isinstance(_body, dict), "no body — refusing to sign"
+_SCHEMAS = {
+ "2050-twin-seal-stamp": {"type","version","stamp_id","subject","chain_id","anchor_contract","merkle_root","blind_read_hash","epoch","issued_at","expires_at"},
+ "2050-twin-seal-gate-pass": {"type","version","wallet","chain_id","max_trade_usd","max_daily_usd","issued_at","expires_at","session_nonce","stamp_id","blind_read_hash","merkle_root","epoch"},
+ "2050-twin-seal-delegation": {"type","version","delegation_id","delegator_key_id","delegate_key_id","scope","issued_at","expires_at","nonce"},
+}
+assert _body.get("type") in _SCHEMAS and set(_body) == _SCHEMAS[_body["type"]], "body schema/type not pinned — refusing"
+if _body["type"] == "2050-twin-seal-stamp":
+    assert _body["stamp_id"]=="twin-seal-genesis-1" and _body["chain_id"]==43114 and _body["epoch"]==1, "stamp context not genesis — refusing"
+if _body["type"] == "2050-twin-seal-delegation":
+    assert _body["delegator_key_id"]=="verdict-pq-87-1", "delegator not pinned — refusing"
+_canon = json.dumps(_body, sort_keys=True, separators=(",",":"), ensure_ascii=False).encode("utf-8")
 msg = doc["sign_exactly_these_bytes_utf8"].encode("utf-8")
+assert msg == _canon, "sign bytes != canonical(body) — refusing oracle"
 assert hashlib.sha256(msg).hexdigest() == doc["body_sha256"], "body hash mismatch — do not sign"
 raw = open(os.path.expanduser(a.secret), "rb").read().strip()
 try:

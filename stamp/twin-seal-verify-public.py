@@ -46,9 +46,9 @@ from datetime import datetime, timezone
 # in place by a stranger.
 PINNED = {
     "verdict": {"key_id": "verdict-pq-87-1",
-                "pk_sha256": "32e55dbd4f6b634a5a5a0aeb429c12c1d80a569da9ba381723a8dd9a0db031e5"},
+                "pk_sha256": "32e55dbd4f6b634a5a5a0aeb429c12c1d80a569da9ba381723a8dd9a0db031e5", "pk_sha384": "c7f27c9a783b5de4d73a44c5e892b909c7da0bab8f22ee0ebfe3a69c951baf6f2c9855c3b52e0379bccbca5deb4b0f48"},
     "mad": {"key_id": "mad-slh-1",
-            "pk_sha256": "f9a06777708154aa3c09927d30846d0dcafc01573261797942828cf176904c7b"},
+            "pk_sha256": "f9a06777708154aa3c09927d30846d0dcafc01573261797942828cf176904c7b", "pk_sha384": "0bcb15fbb449fac2da7bb840f252bbb60a1a9b12d82aef86d27dd149bfed6c69eb35d9f025598fdf38ff497ab0cd7176"},
 }
 LEGS = {
     "verdict": {"alg": "ML-DSA-87", "pk_bytes": 2592, "sig_bytes": 4627},
@@ -89,7 +89,19 @@ def canonical(obj):
 
 
 def _ts(s):
-    return datetime.fromisoformat(s.replace("Z", "+00:00")).timestamp()
+    if not isinstance(s,str): raise ValueError("ts not str")
+    dt=datetime.fromisoformat(s.replace("Z", "+00:00"))
+    if dt.tzinfo is None: raise ValueError("naive timestamp denied")
+    return dt.timestamp()
+
+def strict_loads(text):
+    def nd(pairs):
+        o={}
+        for k,v in pairs:
+            if k in o: raise ValueError(f"duplicate JSON key {k}")
+            o[k]=v
+        return o
+    return json.loads(text, object_pairs_hook=nd)
 
 
 def fetch_json(url, timeout=30):
@@ -100,7 +112,7 @@ def fetch_json(url, timeout=30):
         "Cache-Control": "no-cache", "Pragma": "no-cache",
         "User-Agent": "twin-seal-verify-public/1.0 (+https://madcheck.xyz)"})
     with urllib.request.urlopen(req, timeout=timeout) as r:
-        return json.loads(r.read().decode("utf-8")), dict(r.headers.items())
+        return strict_loads(r.read().decode("utf-8")), dict(r.headers.items())
 
 
 def _verify_leg(name, leg, pin, msg, reasons):
@@ -126,6 +138,9 @@ def _verify_leg(name, leg, pin, msg, reasons):
     if hashlib.sha256(pk).hexdigest() != pin.get("pk_sha256"):
         reasons.append(f"{name}_pk_pin_mismatch")
         return
+    if pin.get("pk_sha384") and hashlib.sha384(pk).hexdigest()!=pin["pk_sha384"]:
+        reasons.append(f"{name}_pk_sha384_pin_mismatch")
+        return
     try:
         if name == "verdict":
             ok = ML_DSA_87 is not None and ML_DSA_87.verify(pk, msg, sig)
@@ -145,11 +160,28 @@ def verify_stamp(doc, revocation, now=None):
         return False, ["crypto_library_missing_fail_closed"]
     if revocation is None:
         return False, ["revocation_unreadable_fail_closed"]
+    # Round5: same revocation shape as canonical verifier — empty/
+    # stripped/expired revocation is NOT clean, it is fail-closed.
+    _re=revocation.get("revocation_epoch") if isinstance(revocation,dict) else None
+    if isinstance(_re,bool) or not isinstance(_re,int) or _re<2:
+        return False,["revocation_epoch_regression_fail_closed"]
+    try:
+        if _ts(revocation["expires_at"])<=now: return False,["revocation_expired_fail_closed"]
+        if _ts(revocation["issued_at"])>now+300: return False,["revocation_issued_in_future_fail_closed"]
+    except Exception:
+        return False,["revocation_issued_expires_missing_fail_closed"]
+    for _k in ("revoked_stamp_ids","revoked_epochs","revoked_key_ids","revoked_delegation_ids"):
+        _v=revocation.get(_k)
+        if not isinstance(_v,list) or any(isinstance(x,bool) or not isinstance(x,(str,int)) for x in _v):
+            return False,[f"revocation_{_k}_malformed_fail_closed"]
     body = doc.get("body") if isinstance(doc, dict) else None
     if not isinstance(body, dict) or set(body) != BODY_KEYS:
         return False, ["body_schema_mismatch"]
     if body["type"] != "2050-twin-seal-stamp" or body["version"] != 1:
         reasons.append("body_type_version_mismatch")
+    # Genesis context pinned (cross-context ACTIVE denied)
+    if body.get("stamp_id")!="twin-seal-genesis-1" or body.get("chain_id")!=43114 or body.get("epoch")!=1 or str(body.get("anchor_contract","")).lower()!="0x5a9cd9c7c6decc411ed3629e8a3de37b875dcd37" or body.get("subject")!={"name":"2050 Twin Seal","id":"mad+verdict"}:
+        reasons.append("genesis_context_mismatch")
     if not HEX64.match(str(body["blind_read_hash"])):
         reasons.append("blind_read_hash_malformed")
     if not HEX64.match(str(body["merkle_root"]).removeprefix("0x")):
@@ -200,7 +232,7 @@ def main():
     out, rev_headers = {}, {}
     try:
         if a.stamp_file:
-            doc = json.load(open(a.stamp_file))
+            doc = strict_loads(open(a.stamp_file).read())
             out["stamp_source"] = f"file:{a.stamp_file}"
         else:
             doc, _ = fetch_json(a.stamp_url)
@@ -210,17 +242,13 @@ def main():
         return 2
     try:
         rev_raw, rev_headers = fetch_json(a.revocation_url)
-        rev = {"epoch": rev_raw.get("epoch", 1),
-               "revoked_stamp_ids": rev_raw.get("revoked_stamp_ids", []),
-               "revoked_epochs": rev_raw.get("revoked_epochs", []),
-               "revoked_key_ids": rev_raw.get("revoked_key_ids", []),
-               "revoked_delegation_ids": rev_raw.get("revoked_delegation_ids", [])}
+        rev = rev_raw  # Round5: whole door, no defaults inventing clean lists
         out["revocation_source"] = a.revocation_url
         out["revocation_headers"] = {k: rev_headers.get(k) for k in
                                      ("Cache-Control", "Age", "Date", "ETag", "Last-Modified")
                                      if rev_headers.get(k)}
-        out["revocation_epoch"] = rev["epoch"]
-        out["revocation_counts"] = {k: len(rev[k]) for k in
+        out["revocation_epoch"] = rev.get("revocation_epoch")
+        out["revocation_counts"] = {k: len(rev.get(k) or []) for k in
                                     ("revoked_stamp_ids", "revoked_epochs",
                                      "revoked_key_ids", "revoked_delegation_ids")}
     except Exception as e:
@@ -251,7 +279,7 @@ def main():
         print(f"revocation: LIVE fetch {a.revocation_url} "
               f"(Cache-Control: {rev_headers.get('Cache-Control')}, "
               f"Age: {rev_headers.get('Age')}, Date: {rev_headers.get('Date')})")
-        print(f"revocation: epoch {rev['epoch']}, revoked counts {out['revocation_counts']}")
+        print(f"revocation: revocation_epoch {rev.get('revocation_epoch')}, expires {rev.get('expires_at')}, revoked counts {out['revocation_counts']}")
         if verdict_door:
             print(f"verdict door: {out.get('verdict_door_body_sha256', out['verdict_door'])}")
         if active:

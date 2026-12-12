@@ -64,7 +64,10 @@ HEX16 = "0123456789abcdef"
 
 
 def _ts(s):
-    return datetime.fromisoformat(s.replace("Z", "+00:00")).timestamp()
+    if not isinstance(s,str): raise ValueError("timestamp not str")
+    dt=datetime.fromisoformat(s.replace("Z", "+00:00"))
+    if dt.tzinfo is None: raise ValueError("naive timestamp denied")
+    return dt.timestamp()
 
 
 def _fmt(dt):
@@ -195,6 +198,8 @@ def verify_delegation(delegation, verdict_pin, now=None):
         return False, reasons + ["delegation_leg_wrong_size"]
     if hashlib.sha256(pk).hexdigest() != verdict_pin.get("pk_sha256"):
         return False, reasons + ["delegation_pk_pin_mismatch"]
+    if verdict_pin.get("pk_sha384") and hashlib.sha384(pk).hexdigest()!=verdict_pin["pk_sha384"]:
+        return False, reasons + ["delegation_pk_sha384_pin_mismatch"]
     try:
         from dilithium_py.ml_dsa import ML_DSA_87
         msg = canonical(body)
@@ -234,6 +239,9 @@ def _verify_mad_leg(doc, mad_pin, msg, reasons):
         return
     if hashlib.sha256(pk).hexdigest() != mad_pin.get("pk_sha256"):
         reasons.append("mad_pk_pin_mismatch")
+        return
+    if mad_pin.get("pk_sha384") and hashlib.sha384(pk).hexdigest()!=mad_pin["pk_sha384"]:
+        reasons.append("mad_pk_sha384_pin_mismatch")
         return
     try:
         from pyspx import shake_256s as slh
@@ -287,6 +295,13 @@ def _check_delegated_inner(doc, pinned, revocation, wallet, chain_id,
         reasons.append("revocation_epoch_changed_reverify")
     if body["stamp_id"] in revocation.get("revoked_stamp_ids", []):
         reasons.append("stamp_revoked_cached_pass_void")
+    if body["epoch"] in revocation.get("revoked_epochs", []):
+        reasons.append("epoch_revoked_cached_pass_void")
+    _rk=set(revocation.get("revoked_key_ids",[]))
+    _legs=doc.get("legs") if isinstance(doc,dict) else {}
+    for _ln,_leg in (_legs.items() if isinstance(_legs,dict) else []):
+        if isinstance(_leg,dict) and _leg.get("key_id") in _rk:
+            reasons.append(f"{_ln}_key_revoked_cached_pass_void")
 
     # --- Delegation certificate: present, bound to this pass, valid. ---
     delegation = doc.get("delegation")
@@ -324,6 +339,8 @@ def _check_delegated_inner(doc, pinned, revocation, wallet, chain_id,
                 reasons.append("stamp_out_of_delegation_scope")
             if dbody["delegation_id"] in revoked_dels:
                 reasons.append("delegation_revoked")
+            if dbody.get("delegator_key_id") in _rk or dbody.get("delegate_key_id") in _rk:
+                reasons.append("delegation_key_revoked_cached_pass_void")
             if dbody["delegate_key_id"] != (pinned or {}).get("mad", {}).get("key_id"):
                 reasons.append("delegation_delegate_not_pinned_mad_key")
     try:
@@ -385,8 +402,15 @@ def check_delegated_gate_pass(doc, pinned, revocation, wallet, chain_id,
     cap = doc["delegation"]["body"]["scope"]["max_daily_usd"]
     try:
         with state.transaction() as tx:
+            eff=max(now, datetime.now(timezone.utc).timestamp())
+            bad=validate_revocation(revocation, require_delegation=True)
+            if bad: return False,bad
+            try:
+                if _ts(doc["body"]["expires_at"])<=eff: return False,["pass_expired_recheck_in_lock"]
+                if _ts(doc["delegation"]["body"]["expires_at"])<=eff: return False,["delegation_expired_recheck_in_lock"]
+            except Exception: return False,["pass_time_unreadable_recheck_in_lock"]
             ok, reason = tx.try_record(pass_hash, wallet, amount_usd, cap,
-                                       _utc_day(now))
+                                       _utc_day(eff))
             return (True, []) if ok else (False, [reason])
     except GateStateError:
         return False, ["gate_state_unreadable_fail_closed"]
