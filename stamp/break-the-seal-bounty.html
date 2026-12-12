@@ -113,6 +113,12 @@ var SYMBOLS = ["\u03b1", "\u03b2", "\u03b3", "\u03b4", "\u03b5", "\u03b6", "\u03
 // starts, so no future board can be pre-derived. The rule is public
 // and deterministic — anyone can re-derive the seed from the chain.
 var SEED_EPOCH = 59901132;
+// LOCK [S5]: 10-second epochs from 2026-12-12T00:25:00Z (19:25 EST).
+// Clock-derived numbering keeps the eras disjoint: 30s epochs are
+// floor(now/30) (~59.9M), 10s epochs floor(now/10) (~179.7M).
+var EPOCH_LEN_CUTOVER = Date.parse("2026-12-12T00:25:00Z");
+function epochLenForEpoch(epoch) { return epoch >= 100000000 ? 10 : 30; }
+function epochLen(now) { return now >= EPOCH_LEN_CUTOVER ? 10 : 30; }
 var RPC_URL = "https://api.avax.network/ext/bc/C/rpc";
 var seedCache = {};
 var seedPending = {};
@@ -180,7 +186,7 @@ async function seedForEpoch(epoch) {
   if (seedCache[epoch]) return seedCache[epoch];
   if (seedPending[epoch]) return seedPending[epoch];
   var p = (async function () {
-    var start = epoch * 30;
+    var start = epoch * epochLenForEpoch(epoch);
     var latest = parseInt(await rpcCall("eth_blockNumber", []), 16);
     var lb = await rpcCall("eth_getBlockByNumber", ["0x" + latest.toString(16), false]);
     var lts = parseInt(lb.timestamp, 16);
@@ -213,8 +219,9 @@ async function seedForEpoch(epoch) {
 
 var scLastEpoch = -1;
 function renderScramble(now) {
-  var epoch = Math.floor(now / 1000 / 30);
-  var secsLeft = 30 - (Math.floor(now / 1000) % 30);
+  var len = epochLen(now);
+  var epoch = Math.floor(now / 1000 / len);
+  var secsLeft = len - (Math.floor(now / 1000) % len);
   document.getElementById("sc-count").textContent = secsLeft + "s";
   if (epoch === scLastEpoch) return;
   scLastEpoch = epoch;
@@ -337,8 +344,8 @@ spam gets expensive twice over.</p>
   <strong>5 seconds</strong> on the desk's own VM (measured live:
   1,745,262 hashes in 4.65s, ~375k hashes/sec Python
   <code>hashlib</code> single-thread), about a second in Node/OpenSSL.
-  Seconds, not milliseconds, and the grind fits inside the 30-second
-  scramble window with room to decrypt, solve, and submit. Difficulty
+  Seconds, not milliseconds, and the grind fits inside the 10-second
+  scramble window from 19:25 EST (30-second window before) with room to decrypt, solve, and submit. Difficulty
   rises 1 bit per hour survived (22, 23, 24, 25, 26 at close) &mdash;
   later hours cost more. Work ground under the old 23-bit opening still
   validates: more leading zeros than required always passes.</li>
@@ -407,7 +414,7 @@ survives inside the window. Survival makes the seal look stronger
 must meet that hour's bit count. The live difficulty is shown above in
 the start-gun box and updates every second.</p>
 
-<h3>Gate 6 &mdash; THE SCRAMBLE: decrypt the alphabet, solve in 30 seconds</h3>
+<h3>Gate 6 &mdash; THE SCRAMBLE: decrypt the alphabet, solve in 10 seconds</h3>
 <div class="pot" id="scramble" style="margin-top:1em">
 <strong>SCRAMBLE BOARD &mdash; EPOCH <span id="sc-epoch">loading&hellip;</span></strong><br>
 KEY: <code id="sc-key">loading&hellip;</code> &nbsp; ROTATES IN: <span id="sc-count">loading&hellip;</span><br>
@@ -416,7 +423,7 @@ BOARD: <span id="sc-board">loading&hellip;</span>
 </div>
 <p><strong>Stack order for an attempt:</strong> pay the stake &rarr; grind
 the nonce &rarr; decrypt the alphabet &rarr; solve the 8-of-32 sum to 112
-inside the 30-second window &rarr; present the hash chain &rarr; hit the
+inside the 10-second window &rarr; present the hash chain &rarr; hit the
 target. All inside the 5-hour race, difficulty tightening hourly.</p>
 <p>The board shows <strong>32 numbers</strong>. Find <strong>8 of them
 that sum to exactly 112</strong>. The set is generated so at least one
@@ -431,9 +438,12 @@ every window: it might read <code>68914</code> in one window and
 <code>13254</code> in the next. You must decrypt the alphabet to even
 read the numbers, and the numbers are a math problem on top of it:
 decrypt it from the alphabet to even understand the message.</p>
-<p>The alphabet <strong>re-scrambles every 30 seconds</strong>: a new
-mapping every 30 seconds, seeded deterministically from the 30-second
-epoch, so anyone can re-derive it for a given epoch after the fact. From
+<p>The alphabet <strong>re-scrambles every 10 seconds</strong>: a new
+mapping every 10 seconds, seeded deterministically from the 10-second
+epoch, so anyone can re-derive it for a given epoch after the fact.
+<strong>From 19:25 EST the board rotates every 10 seconds (was 30)</strong>
+&mdash; same rules, faster race. Epochs before 19:25 EST verify under the
+30-second rule. From
 <strong>epoch 59901132 (19:06 EST)</strong> the board also takes a
 <strong>live seed</strong>: the hash of the first Avalanche C-Chain block
 with timestamp &ge; epoch start. That block does not exist before the
@@ -441,12 +451,12 @@ epoch starts, so no future board can be pre-derived &mdash; the seed is
 public (re-derive it from the chain via the public Avalanche RPC) but it
 is unknowable in advance. When the alphabet rotates, the whole board
 re-encodes and the 32-number set re-rolls. <strong>Time limit:</strong>
-you must submit the 8-number solution inside the current 30-second
+you must submit the 8-number solution inside the current 10-second
 alphabet window. If the alphabet rotates mid-solve, you start over under
 the new mapping.</p>
 <ul>
   <li><strong>Derivation (public, deterministic):</strong>
-  epoch = floor(unix_seconds / 30).
+  epoch = floor(unix_seconds / 10) from 19:25 EST (floor(unix_seconds / 30) before).
   <code>h = SHA-256("2050-twin-proof-scramble:" + epoch)</code> &mdash;
   KEY = first 5 decimal digits of int(h[4:12]) mod 100000, zero-padded.
   <strong>Live seed (from epoch 59901132, 19:06 EST):</strong>
@@ -454,7 +464,7 @@ the new mapping.</p>
   and <code>hs = SHA-256("2050-twin-proof-set:" + epoch + ":" + seed)</code>,
   where <code>seed</code> is the 64 lowercase hex characters (no 0x) of
   the hash of the first Avalanche C-Chain block with timestamp &ge;
-  epoch * 30. Epochs before 59901132 use the epoch-only hashes.
+  epoch * epoch length (10 seconds from 19:25 EST, 30 seconds before). Epochs before 59901132 use the epoch-only hashes.
   Alphabet = Fisher-Yates shuffle of 16 symbols
   (&alpha; &beta; &gamma; &delta; &epsilon; &zeta; &eta; &theta;
   &lambda; &mu; &pi; &sigma; &phi; &psi; &Omega; &Xi;) with mulberry32
@@ -493,11 +503,11 @@ the new mapping.</p>
   prepared attacker can no longer hold a future epoch's solution or
   pre-grind its bound work &mdash; the board only becomes derivable once
   the epoch's first block lands (~2s in), and the solution must still
-  arrive inside its own 30-second epoch with stake receipt, bound nonce
+  arrive inside its own 10-second epoch (30-second epoch before 19:25 EST) with stake receipt, bound nonce
   work and hash chain attached. Epochs 59901120&ndash;59901131 (19:00&ndash;19:06
   EST) still run the epoch-only derivation, so pre-grinding is possible
   for those ten minutes only. Residuals: a solver fast enough to
-  decrypt + solve + grind inside one live 30s window can still win on
+  decrypt + solve + grind inside one live 10s window can still win on
   speed &mdash; that is the race, by design; an Avalanche reorg inside
   the first seconds of an epoch could change the seed block (finality
   ~1&ndash;2s makes this negligible, and the desk re-checks against the
@@ -650,7 +660,7 @@ verified and fixed.</strong></p>
   exact canonical pass bytes (Gate 1, both legs verifying); your fresh
   per-attempt nonce and the work digest meeting the difficulty in force
   at submission time (Gate 2); the 8 decoded scramble numbers + the
-  alphabet epoch solved under, submitted inside that 30-second window
+  alphabet epoch solved under, submitted inside that 10-second window
   (Gate 6); and the full hash chain from the genesis stamp through
   delegation 1 to the forged pass (Gate 3). A submission missing any
   gate does not count.</li>
@@ -685,12 +695,12 @@ breaks is a marketing budget, not a bounty.</p>
 Bounty LIVE, open bounty, pot 5,000 ZENI + forfeited stakes.
 Attempts open 2026-12-12 00:00 UTC (Fri Dec 11, 7:00 PM EST), close
 2026-12-12 05:00 UTC (midnight EST). Entry stake 500 ZENI.
-Six gates live: TARGET (binary, both legs) / NONCE (23 leading zero bits
-at open, +1/hour, 28 at close) / HASH CHAIN (genesis &rarr; delegation 1
+Six gates live: TARGET (binary, both legs) / NONCE (21 leading zero bits
+at open, +1/hour, 26 at close) / HASH CHAIN (genesis &rarr; delegation 1
 &rarr; forged pass) / RACE (everyone at once, first valid proof takes it)
  / DIFFICULTY ADJUSTMENT (survival tightens the bar) / THE SCRAMBLE
 (32 numbers, 8 sum to 112, cryptographic alphabet, re-scrambles every
-30 seconds).
+10 seconds).
 Seal: <code>twin-seal-genesis-1</code> &mdash;
 <a href="twin-seal.json">twin-seal.json</a> &mdash;
 <a href="revocation.json">revocation.json</a></p>

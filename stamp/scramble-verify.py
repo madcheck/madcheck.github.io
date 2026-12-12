@@ -7,7 +7,8 @@ for key/alphabet — plus the lock changes below, each marked LOCK.
 LOCK changes vs published scramble-verify.py:
   [S1] WALL-CLOCK EPOCH CHECK. verify() now takes the receipt time and
        accepts ONLY the epoch in force at that time (tolerance 0 by
-       default: epoch must equal floor(now/30)). A solution for a past
+       default: epoch must equal floor(now/epoch_len) — 30s before the
+       2026-12-12T00:25:00Z cutover, 10s from it). A solution for a past
        or future epoch is rejected (scramble_epoch_stale /
        scramble_epoch_not_yet_open) even if the numbers are right.
        The published CLI verifier had no wall-clock check at all — a
@@ -40,7 +41,8 @@ the derivation is public but NOT precomputable — the seed is the hash
 of the first Avalanche block with timestamp >= epoch start, and that
 block does not exist before the epoch starts. A prepared attacker can
 no longer hold a future epoch's solution or pre-grind its bound work.
-What remains: (a) inside the live 30s window, a fast solver + grinder
+What remains: (a) inside the live 10s window (30s before the
+19:25 EST cutover), a fast solver + grinder
 can still win on speed — that is the race, by design; (b) an Avalanche
 reorg inside the first seconds of an epoch could change the seed block
 (finality ~1-2s makes this negligible; the desk re-checks against the
@@ -60,6 +62,16 @@ import urllib.request
 
 # LOCK [S4]: live seed. Opening epoch of the bounty window.
 SEED_EPOCH = 59901132
+# LOCK [S5]: 10-second epochs from 2026-12-12T00:25:00Z (19:25 EST).
+# Epoch numbering is clock-derived, so the two eras have disjoint
+# ranges: 30s epochs are floor(now/30) (~59.9M), 10s epochs are
+# floor(now/10) (~179.7M). The magnitude alone tells the verifier
+# which length an epoch uses — no wall-clock lookup needed.
+EPOCH_LEN_CUTOVER = 1797035100  # 2026-12-12T00:25:00Z
+def epoch_len_for_epoch(epoch):
+    return 10 if epoch >= 100_000_000 else 30
+def epoch_len_for_time(now):
+    return 10 if now >= EPOCH_LEN_CUTOVER else 30
 DEFAULT_RPC = "https://api.avax.network/ext/bc/C/rpc"
 
 SYMBOLS = ["\u03b1", "\u03b2", "\u03b3", "\u03b4", "\u03b5", "\u03b6", "\u03b7", "\u03b8",
@@ -169,13 +181,14 @@ def _block_ts(rpc_url, number):
 
 def seed_for_epoch(epoch, rpc_url=None):
     """LOCK [S4]: the seed for `epoch` is the hash of the FIRST
-    Avalanche C-Chain block with timestamp >= epoch start (epoch*30).
+    Avalanche C-Chain block with timestamp >= epoch start
+    (epoch*epoch_len).
     Direct estimate (~2s/block from the tip) plus a 1-block walk —
     2-5 RPC calls, no binary search. Returns (seed_hex_no_0x,
     block_number). Raises RuntimeError if no such block exists yet or
     the RPC fails — the caller fails closed."""
     rpc_url = rpc_url or DEFAULT_RPC
-    start = epoch * 30
+    start = epoch * epoch_len_for_epoch(epoch)
     latest = int(_rpc_call(rpc_url, "eth_blockNumber", []), 16)
     latest_ts, _ = _block_ts(rpc_url, latest)
     if latest_ts is None or latest_ts < start:
@@ -202,7 +215,7 @@ def seed_for_epoch(epoch, rpc_url=None):
 
 def current_epoch(now=None):
     now = time.time() if now is None else now
-    return int(now // 30)
+    return int(now // epoch_len_for_time(now))
 
 
 def verify(epoch, eight, now=None, rpc_url=None, seed=None):
@@ -357,6 +370,19 @@ def self_test():
     ok, _ = verify(SEED_EPOCH, find_solution(da1["set32"]),
                    now=SEED_EPOCH * 30 + 5, seed=seed_a)
     assert ok
+    # 4. LOCK [S5]: 10-second epochs from the cutover — same rules,
+    # faster rotation. A 10s epoch verifies under its own 10s window
+    # and rejects 30s-epoch numbers.
+    ep10 = EPOCH_LEN_CUTOVER // 10
+    d10 = derive(ep10, seed_a)
+    sol10 = find_solution(d10["set32"])
+    assert sol10 is not None
+    ok, _ = verify(ep10, sol10, now=ep10 * 10 + 5, seed=seed_a)
+    assert ok
+    ok, reason = verify(ep10, sol10, now=ep10 * 10 + 15, seed=seed_a)
+    assert not ok and "stale" in reason, reason
+    ok, reason = verify(59900801, sol, now=ep10 * 10 + 5)
+    assert not ok and "stale" in reason, reason
     # 3. work binding: a nonce ground for one solution/epoch does not
     #    validate for another solution or another epoch
     pb = b"test-pass-canonical-bytes"
@@ -365,7 +391,7 @@ def self_test():
     other = find_solution([n for n in d["set32"] if n != sol[0]] + [sol[0]])
     assert not check_work(nonce, pb, sol, 59900802, 8)  # other epoch
     assert not check_work(nonce, b"other-pass-bytes", sol, 59900801, 8)
-    print("SELF-TEST OK: derive/decode/solve, wall-clock epochs, work binding, live seed")
+    print("SELF-TEST OK: derive/decode/solve, wall-clock epochs, work binding, live seed, 10s epochs")
 
 
 if __name__ == "__main__":
