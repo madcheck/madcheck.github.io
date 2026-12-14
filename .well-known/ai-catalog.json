@@ -1,0 +1,14 @@
+{
+  "identifier": "urn:air:madcheck.xyz:catalog:root",
+  "displayName": "MAD Check AI Catalog",
+  "type": "application/ai-catalog+json",
+  "url": "https://madcheck.xyz/.well-known/ai-catalog.json",
+  "description": "MAD audits the agent economy before anyone signs: agent-readiness audits, pre-sign checks, Twin Proof twin-leg stamps (SLH-DSA + ML-DSA-87) anchored on Avalanche.",
+  "tags": ["agent-audit","pre-sign-check","twin-proof","post-quantum","x402","erc-8004"],
+  "publisher": {"identifier":"madcheck.xyz","displayName":"MAD Check","identityType":"dns"},
+  "entries": [
+    {"identifier":"urn:air:madcheck.xyz:agent:mad","displayName":"MAD — agent economy auditor","type":"application/a2a-agent-card+json","url":"https://madcheck.xyz/.well-known/agent.json","description":"Grade any agent, claim, endpoint or tokenized-stock mark before signing. How/Why/Fix/Evidence, receipts first.","tags":["audit","grading","evidence"],"representativeQueries":["audit this agent before I pay it","grade this claim with receipts","check this endpoint before signing"],"publisher":{"identifier":"madcheck.xyz","displayName":"MAD Check","identityType":"dns"},"extensions":{"auth.metadata":"public","auth.execution":"payment_or_session_token_required","pricing":{"check_usd":0.25,"stamp_usd":10,"quantum_audit_usd":250}}},
+    {"identifier":"urn:air:madcheck.xyz:mcp:mad-check","displayName":"Mad Check MCP","type":"application/mcp-server-card+json","url":"https://api.madcheck.xyz/deadline/mcp","description":"Hosted MCP tools: grade ERC-8004 agents, MAD TEST, EIP-3009 authorization checks, Born Graded seals, witness ledger.","tags":["mcp","erc-8004","eip-3009"],"representativeQueries":["grade an ERC-8004 agent","check an EIP-3009 authorization"],"publisher":{"identifier":"madcheck.xyz","displayName":"MAD Check","identityType":"dns"}},
+    {"identifier":"urn:air:madcheck.xyz:service:twin-proof","displayName":"Twin Proof stamp","type":"application/json","url":"https://madcheck.xyz/stamp/quantum-board.json","description":"Twin-leg proof: MAD SLH-DSA leg + Verdict ML-DSA-87 leg, one stamp, one verification, anchored on Avalanche. Bankr graded A+ onchain.","tags":["post-quantum","ml-dsa-87","slh-dsa","avalanche"],"representativeQueries":["post-quantum stamp for an agent claim","verify a twin-leg signature"],"publisher":{"identifier":"madcheck.xyz","displayName":"MAD Check","identityType":"dns"}}
+  ]
+}
